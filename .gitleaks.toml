@@ -1,0 +1,30 @@
+# Configuracao do Gitleaks (D121). Usa as regras padrao e acrescenta as do projeto.
+title = "smart-escrow"
+
+[extend]
+useDefault = true
+
+# Chave privada de no Besu/Ethereum em arquivo "key": hex puro de 32 bytes, sem cabecalho PEM.
+# As regras padrao nao pegam esse formato (achado de 2026-12-12: besu/node-N/key versionadas).
+[[rules]]
+id = "besu-node-private-key"
+description = "Chave privada secp256k1 de no Besu (arquivo key)"
+path = '''(^|/)key$'''
+regex = '''(?m)^(0x)?[0-9a-fA-F]{64}\s*$'''
+tags = ["key", "besu", "secp256k1"]
+
+# Keyfile do replica set do MongoDB.
+[[rules]]
+id = "mongodb-keyfile"
+description = "Keyfile de autenticacao interna do MongoDB"
+path = '''(^|/)mongo-keyfile$'''
+regex = '''[A-Za-z0-9+/=]{100,}'''
+tags = ["key", "mongodb"]
+
+[allowlist]
+description = "Dependencias e derivados gerados"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)package-lock\.json$''',
+  '''^docs/architecture/generated/''',
+]

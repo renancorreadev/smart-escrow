@@ -25,5 +25,6 @@ recebe só a linha de status apontando o que o complementa ou substitui.
 | [0017](0017-devsecops-e-ci-cd.md) | DevSecOps desde o primeiro commit, CI/CD no GitHub Actions | aceito | D121 |
 | [0018](0018-beacon-versionado-por-grupo.md) | Beacon versionado por grupo de negociações | aceito; LLD pendente (P28) | D122 |
 | [0019](0019-ativacao-patrocinio-e-recuperacao.md) | Ativação pausada, patrocínio de 5 min com teto diário, controles de recuperação | aceito | D118–D120 |
+| [0020](0020-laboratorio-de-infraestrutura.md) | Laboratório com mTLS em tudo, Vault por certificado e signer via SunPKCS11 | aceito | D123–D131 |
 
 Não há candidatos a ADR pendentes. Os riscos R1, R2 e R4 têm prazo no ADR 0017; R5 está no ADR 0016.

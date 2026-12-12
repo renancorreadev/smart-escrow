@@ -14,11 +14,12 @@ desenho estabilizar.
 | Estados | `uml/state/negociacao-on-chain.mmd`, `negociacao-off-chain.mmd`, `atestacao.mmd`, `transacao.mmd` | rascunho; validado |
 | Invariantes | `security/invariants.md` (16 on-chain, 18 off-chain, cada uma com o teste) | rascunho |
 | Revisão geral | `review/2026-12-11-revisao-geral.md` | 10 achados: 7 corrigidos, 3 decididos (D59–D61) |
-| ADRs | `adr/0001` a `adr/0019` (índice em `adr/README.md`) | aceitos; 0016–0019 da revisão externa de 2026-12-12 |
+| ADRs | `adr/0001` a `adr/0020` (índice em `adr/README.md`) | aceitos; 0016–0019 da revisão externa e 0020 do laboratório, em 2026-12-12 |
 | Revisão externa | decisões D113–D122, riscos R1–R5, pendências P27–P29 | registrada em 2026-12-12 |
 | Roteiro do processo | `../engineering/processo-de-design.md` | passo a passo reutilizável em outros projetos |
+| Laboratório | `../../stack/README.md`, ADR 0020 (D123–D131) | de pé em 2026-12-12; testes de fumaça PASS |
 | Sequências | `uml/sequence/01` criação (smart account, bundler, paymaster), `02` atestação, `03` reconciliação de nonce, `04` Pix, emissão do BRL, entrega, liquidação e payout, `05` disputa, reembolso e devolução *pull* | sincronizado com o LLD em 2026-12-12; validado |
-| Modelo de dados | `data/model.dbml` (27 coleções em 5 bancos, com `pix_receipts` e `payouts`), `data/kafka-topics.md`, `data/README.md` (classificação e DFD de informação) | sincronizado; validado |
+| Modelo de dados | `data/model.dbml` (29 coleções em 5 bancos, com `pix_receipts`, `payouts` e o estado do signer da D131), `data/kafka-topics.md`, `data/README.md` (classificação e DFD de informação) | sincronizado; validado |
 | Threat model (STRIDE) | `security/threat-model.md` (DFD + 52 ameaças, 13 ativos) | sincronizado com o LLD e a revisão externa em 2026-12-12; DFD validado |
 
 ## Princípio do produto
@@ -191,6 +192,16 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D120 | (Revisão externa) **Recuperação de conta:** aviso ao cliente em pelo menos dois canais quando a recuperação começa; enquanto ela está pendente, o signer não patrocina operações nem emite voucher para a conta. O modelo de confiança passa a dizer que **o uso da conta é não custodial, mas a recuperação é controlada pelo banco**. Limite de recuperações por período não foi adotado | o dono percebe e cancela; o atacante não aproveita a janela, porque a conta não tem ETH para operar sem patrocínio |
 | D121 | (Revisão externa) **DevSecOps:** Gitleaks, Semgrep, Slither e assinatura de imagem com cosign desde o primeiro commit, em CI/CD no GitHub Actions com actions fixadas por SHA. Vault PKI antes da homologação; Vault Transit nos campos classificados como CONFIDENCIAL antes da homologação; unseal de produção antes da produção. Fecha o R3 | o maior risco do threat model é perder o controle do software |
 | D122 | (Revisão externa) **Beacon versionado por grupo já no MVP:** a factory mantém um registro de grupos, cada um com o seu `UpgradeableBeacon` e uma versão. Cada escrow nasce no grupo ativo e fica preso a ele; upgrade, criação de grupo e troca do grupo ativo passam pelo Timelock. O desenho detalhado volta ao LLD (P28). Complementa a D20 e o ADR 0002 | um upgrade com defeito atinge um grupo, e não todas as negociações; a versão de cada escrow fica rastreável |
+| D123 | (Infra) Laboratório com **MongoDB replica set de 1 nó** e **Kafka KRaft de 1 nó**; topologia de produção (3+ nós, `min.insync.replicas=2`) na fase de hardening | transações e ordem por partição funcionam; cabe na memória do Mac |
+| D124 | (Infra) **mTLS em tudo** com uma CA de laboratório gerada por script (`stack/pki/gen-lab-pki.sh`). O CN do certificado é a identidade no Kafka (principal e ACL), no Vault (login) e no simulador do banco | a ACL por tópico (D57) e o privilégio mínimo ficam testáveis desde o laboratório, como em produção |
+| D125 | (Infra) Vault em modo dev com um listener mTLS; serviços entram pelo próprio certificado (auth `cert`). Credencial dinâmica do MongoDB nasce no banco do serviço, com `revocation_statements` no mesmo banco | sem segredo de bootstrap nos serviços; a revogação funciona de verdade (achado do teste de fumaça) |
+| D126 | (Infra) Configuração como **scripts idempotentes** (mongosh, vault, kafka-acls) e um único `stack/compose.yaml` em seções, com uma pasta por serviço. **Organização do compose substituída pela D132** | o Andromeda não aceitava `include` nem âncoras; rodar de novo nunca quebra o ambiente |
+| D127 | (Infra) Keycloak em modo `start` (só HTTPS), realms sem papéis (D33), clientes confidenciais com `private_key_jwt`, PKCE S256, PAR e DPoP; o perfil FAPI 2.0 é aplicado junto com os BFFs (P32) | o `start-dev` mantém o HTTP aberto; autenticação forte sem misturar autorização no IdP |
+| D128 | (PoC P29) O signer usa o **SunPKCS11 do JDK** para assinar com secp256k1 no HSM; chaves `sensitive`, não extraíveis e só para assinar; low-s e recovery id calculados na aplicação com o web3j | provado com 200 assinaturas e verificação independente pelo `cast`; nenhuma dependência PKCS#11 de terceiros no componente mais crítico |
+| D129 | (Infra) **Simulador do banco** em Node + viem, fora de produção: Pix, prova de conciliação EIP-712 (D114), payout idempotente, MED e KYC com webhooks | permite testar o fluxo financeiro de ponta a ponta sem o banco |
+| D130 | (Infra) CI no GitHub Actions com actions fixadas por SHA: gitleaks com regras do projeto (chave de nó Besu, keyfile), semgrep, shellcheck, validação dos diagramas e do compose, build e PoC do HSM; o job de contratos liga quando houver `foundry.toml` | os gates da D121 rodam desde o primeiro commit |
+| D131 | (Infra) A base do signer ganha `used_conciliation_proofs` (id do Pix usado uma vez, D114) e `lease_epochs` (maior época por endereço, D116), com papel de banco só-acréscimo | as invariantes I-O16 e I-O17 precisam de estado durável no signer |
+| D132 | (Infra) Um `compose.yaml` por pasta de serviço (`stack/<servico>/`), juntados por `include` em `stack/compose.yaml`; caminhos relativos à pasta de cada arquivo. Substitui a parte de organização da D126 | o Andromeda passou a aceitar `include` e âncoras, filtrando todos os serviços juntos; cada serviço fica com compose, configuração, scripts e testes no mesmo lugar |
 
 ## Riscos residuais aceitos no MVP (revisar antes de produção)
 
@@ -223,8 +234,14 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
   a decisão do árbitro, e a plataforma não abre disputa.
 - **P28** Voltar ao LLD para a D122: registro de grupos na factory, endereço CREATE2 que depende do beacon do grupo
   (D25), validação do emissor no indexer, storage ERC-7201 da factory e a carência da P27, se ela for on-chain.
-- **P29** Antes de qualquer código Java: PoC de assinatura secp256k1 pelo SoftHSM2 via PKCS#11, com normalização do
-  `s` baixo e cálculo do `v` de recuperação na aplicação (proposta pelo revisor externo; a numeração dele não é a nossa).
+- ~~**P29** PoC de assinatura secp256k1 pelo SoftHSM2 via PKCS#11~~ → **fechada em 2026-12-12** (D128):
+  `poc/hsm-secp256k1/README.md`.
+- **P30** As chaves privadas dos 4 validadores do Besu de laboratório (`besu/node-N/key`) entraram no commit `a31728d`
+  e estão no GitHub público. Tirar do índice (`git rm --cached`), recriar as chaves da rede do laboratório e registrar
+  a exceção do commit antigo no `.gitleaks.toml`. Impacto baixo (rede só local), mas chave publicada é chave queimada.
+- **P31** Modo de assinatura das imagens com cosign (sem chave, com log público de transparência, ou com chave fora
+  do Git), antes de publicar imagens.
+- **P32** Perfil FAPI 2.0 do Keycloak e chaves `private_key_jwt` dos BFFs, junto com a escrow-api.
 
 ## Validar e visualizar
 

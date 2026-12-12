@@ -1,1 +1,3 @@
 networkFiles/
+# chaves privadas dos validadores do laboratorio: nunca no Git
+node-*/key

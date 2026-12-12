@@ -1,0 +1,15 @@
+{
+  "name": "smartescrow-lab-smoke",
+  "private": true,
+  "description": "Testes de fumaca da stack do laboratorio, rodados no sandbox",
+  "type": "module",
+  "scripts": {
+    "smoke:vault-mongo": "node vault-mongo.smoke.mjs",
+    "smoke:bank-sim": "node bank-sim.smoke.mjs",
+    "smoke:keycloak": "bash keycloak.smoke.sh"
+  },
+  "dependencies": {
+    "mongodb": "6.20.0",
+    "viem": "2.58.13"
+  }
+}

@@ -1,0 +1,25 @@
+# Donos das areas criticas (D45, ADR 0015). Com a regra de protecao da branch main exigindo revisao dos donos
+# e duas aprovacoes, ninguem muda sozinho o que assina, o que custodia ou o que autoriza.
+# Hoje ha um unico dono; a segunda aprovacao exige incluir outra pessoa (ou um time) nas linhas abaixo.
+
+*                               @renancorreadev
+
+# O que assina e onde ficam as chaves
+/poc/hsm-secp256k1/             @renancorreadev
+/stack/pki/                     @renancorreadev
+/stack/vault/                   @renancorreadev
+
+# O que autoriza: ACLs de mensageria, papeis de banco e identidade
+/stack/kafka/                   @renancorreadev
+/stack/mongo/                   @renancorreadev
+/stack/keycloak/                @renancorreadev
+
+# Contratos e decisoes de arquitetura
+/contracts/                     @renancorreadev
+/docs/architecture/adr/         @renancorreadev
+/docs/architecture/security/    @renancorreadev
+
+# O proprio pipeline e as regras de varredura
+/.github/                       @renancorreadev
+/.gitleaks.toml                 @renancorreadev
+/.semgrepignore                 @renancorreadev

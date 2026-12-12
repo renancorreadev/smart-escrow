@@ -423,6 +423,23 @@ Table audit_anchors {
 TableGroup signer {
   signer_passkeys
   signing_log
+  used_conciliation_proofs
+  lease_epochs
+}
+
+Table used_conciliation_proofs {
+  _id string [pk, note: 'pixId da prova (keccak256 do id end-to-end): uma prova de conciliacao vale uma vez (D114, I-O17)']
+  escrow string [not null, note: 'endereco do escrow financiado']
+  amount string [not null, note: 'unidades do BRL (6 casas)']
+  chain_id long [not null]
+  used_at date [not null]
+  Note: 'So-acrescimo (papel signerService). Sem dado pessoal: o id bancario so entra como hash.'
+}
+
+Table lease_epochs {
+  _id string [pk, note: 'chainId:endereco do signer']
+  max_epoch long [not null, note: 'maior epoca do lease ja vista; pedido com epoca menor e recusado (D116, I-O16)']
+  updated_at date [not null]
 }
 
 Table signer_passkeys {

@@ -1,0 +1,33 @@
+# Dados: MongoDB, replica set de 1 no (D123), TLS obrigatorio com certificado de cliente (D124).
+# Usuarios e papeis por banco: setup.js (idempotente). Caminhos relativos a stack/mongo/.
+services:
+  mongo:
+    image: mongo:8.0.40
+    hostname: mongo
+    env_file: ../secrets/lab.env
+    # O keyfile precisa ser 400 e do usuario mongodb: copiado na subida, porque o bind mount nao preserva dono.
+    command:
+      - bash
+      - -c
+      - >-
+        install -m 400 -o mongodb -g mongodb /secrets/mongo-keyfile /tmp/keyfile &&
+        exec docker-entrypoint.sh mongod --replSet rs0 --keyFile /tmp/keyfile --bind_ip_all
+        --tlsMode requireTLS --tlsCertificateKeyFile /pki/mongo.pem --tlsCAFile /pki/ca.crt
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ../pki/out:/pki:ro
+      - ../secrets:/secrets:ro
+      - .:/setup:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mongosh --quiet --tls --tlsCAFile /pki/ca.crt --tlsCertificateKeyFile /pki/mongo-admin.pem
+          "mongodb://localhost:27017/?directConnection=true" --eval "db.adminCommand('ping').ok" | grep -q 1
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  mongo-data:

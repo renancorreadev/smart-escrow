@@ -92,8 +92,8 @@ workspace "Smart Escrow" "Escrow tokenizado EVM: pagamento em BRL (recibo de rea
                 signController = component "SignController" "Endpoints de tx (cliente mTLS do tx-manager) e de voucher e patrocinio (cliente mTLS da escrow-api)" "Spring MVC" "Adapter-In"
                 signingPolicy = component "SigningPolicy" "Chain id, seletor por papel, destino conferido offline por CREATE2, limites de gas e valor = 0; dominio e deadline do voucher; tx de cancelamento (D49)" "Java" "Domain"
                 approvalVerifier = component "ApprovalProofVerifier" "Confere as assercoes WebAuthn dos aprovadores: atestacao acima da alcada (D40) e recuperacao de conta (D109)" "Java / WebAuthn" "Domain,Security"
-                conciliationVerifier = component "ConciliationProofVerifier" "Para BRL_MINTER: confere a prova assinada pelo sistema de conciliacao do banco (escrowId, valor, id do Pix) (D81, D86)" "Java" "Domain,Security"
-                sponsorshipPolicy = component "SponsorshipPolicy" "Para PAYMASTER_SIGNER: conta cadastrada, destino e seletor permitidos, simulacao sem revert, sistema nao pausado, limite por conta, validade de 30 min (D110, D112)" "Java" "Domain,Security"
+                conciliationVerifier = component "ConciliationProofVerifier" "Para BRL_MINTER: confere a prova tipada do sistema de conciliacao do banco (dominio, finalidade, escrow, valor, id do Pix, validade; id usado uma vez) (D81, D114)" "Java" "Domain,Security"
+                sponsorshipPolicy = component "SponsorshipPolicy" "Para PAYMASTER_SIGNER: conta cadastrada, destino e seletor permitidos, simulacao sem revert, sistema nao pausado, limite por conta, validade de 5 min; conta em recuperacao nao e patrocinada (D110, D119, D120)" "Java" "Domain,Security"
                 passkeyRegistry = component "OperatorPasskeyRegistry" "Chaves publicas das passkeys dos operadores; so aceita registro com duas assinaturas do time de seguranca (D59)" "Java" "Security"
                 pkcs11Signer = component "Pkcs11Signer" "Assina o hash no HSM (CKM_ECDSA), normaliza low-s e calcula o recovery id (v)" "SunPKCS11 / SoftHSM2" "Adapter-Out"
                 signAudit = component "SigningAuditLog" "Registra quem pediu, o que foi assinado e a decisao da politica; nunca o material da chave" "Java" "Adapter-Out"
@@ -126,7 +126,7 @@ workspace "Smart Escrow" "Escrow tokenizado EVM: pagamento em BRL (recibo de rea
             bootstrap = container "DeploymentBootstrap" "So no deploy: configura papeis e grantDelay, entrega o admin ao Timelock e renuncia na mesma tx (D96, D101)" "Solidity / uso unico" "Contract,Deploy,TO-BE"
 
             // ------------------------------------------------------------ On-chain: terceiros
-            beacon = container "EscrowBeacon" "Aponta todas as negociacoes para a implementacao atual; dono = Timelock" "OpenZeppelin UpgradeableBeacon" "Contract,Terceiro,TO-BE"
+            beacon = container "EscrowBeacon" "Um beacon por grupo de negociacoes, com versao; cada escrow fica preso ao grupo em que nasceu; dono = Timelock (D122)" "OpenZeppelin UpgradeableBeacon" "Contract,Terceiro,TO-BE"
             accessManager = container "AccessManager" "Papeis; admin = Timelock; Safe administra os papeis operacionais com grantDelay de 48 h e revoga na hora (D101)" "OpenZeppelin AccessManager" "Contract,Terceiro,TO-BE"
             timelock = container "TimelockController" "Atraso de 48 h para upgrade, despausa, taxa, allowlist e papeis administrativos; so o Safe executa (D97)" "OpenZeppelin" "Contract,Terceiro,TO-BE"
             safe = container "Safe multisig" "Governanca 2 de 3: proposer e executor do Timelock; pausa e revogacao imediatas" "Safe" "Contract,Terceiro,TO-BE"

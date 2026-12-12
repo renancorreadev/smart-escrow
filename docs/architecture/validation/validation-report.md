@@ -1,6 +1,6 @@
 # Relatório de validação dos diagramas
 
-Gerado por `docs/architecture/tooling/validate.mjs` em 2026-12-12T04:47:19.309Z. PASS = a ferramenta rodou e não achou erro
+Gerado por `docs/architecture/tooling/validate.mjs` em 2026-12-12T05:42:36.772Z. PASS = a ferramenta rodou e não achou erro
 (não prova correção de negócio). NOT RUN = não rodou, com o motivo. Revisão humana continua necessária.
 
 Resumo: 39 PASS, 0 FAIL, 1 NOT RUN.
@@ -9,7 +9,7 @@ Resumo: 39 PASS, 0 FAIL, 1 NOT RUN.
 | --- | --- | --- | --- |
 | c4/workspace.dsl | structurizr | NOT RUN | validar com o structurizr-cli da stack (architecture-diagrams-as-code) |
 | data/README.md | mermaid (bloco 1) | PASS | flowchart-v2 |
-| data/model.dbml | @dbml/core | PASS | 27 tabelas |
+| data/model.dbml | @dbml/core | PASS | 29 tabelas |
 | security/threat-model.md | mermaid (bloco 1) | PASS | flowchart-v2 |
 | solidity/catalogs/call-graph.md | mermaid (bloco 1) | PASS | flowchart-v2 |
 | solidity/contract-dependencies.mmd | mermaid | PASS | flowchart-v2 |

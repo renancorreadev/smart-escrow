@@ -1,0 +1,112 @@
+# CI do Smart Escrow (D121, ADR 0017). Actions fixadas por SHA; permissoes minimas; sem deploy nem segredos.
+# Os jobs de contratos e de Java entram quando esse codigo existir (contracts/ e services/).
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: varredura de segredos (gitleaks)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # historico inteiro: segredo removido continua no historico
+      - name: instalar gitleaks 8.30.1 (checksum conferido)
+        run: |
+          curl -sSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c -
+          tar xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+      - name: gitleaks no historico
+        run: ./gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 .
+
+  sast:
+    name: SAST (semgrep)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install semgrep==1.189.0
+      - name: semgrep
+        run: >-
+          semgrep scan --error --metrics=off
+          --config p/default --config p/dockerfile --config p/github-actions --config p/secrets
+
+  docs:
+    name: diagramas e documentacao
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm --prefix docs/architecture/tooling ci
+      - run: npm --prefix docs/architecture/tooling run check
+      - name: C4 (Structurizr DSL)
+        run: >-
+          docker run --rm -v "$PWD/docs/architecture:/docs" structurizr/cli:2025.11.09
+          validate -workspace /docs/c4/workspace.dsl
+
+  stack:
+    name: stack do laboratorio (compose e scripts)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: PKI descartavel so para validar o compose
+        run: bash stack/pki/gen-lab-pki.sh
+      - run: docker compose -f stack/compose.yaml config --quiet
+      - name: shellcheck
+        run: >-
+          shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh
+          stack/tests/*.sh poc/hsm-secp256k1/*.sh
+
+  bank-sim:
+    name: simulador do banco
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm --prefix simulators/bank-sim ci
+      - run: node --check simulators/bank-sim/src/server.mjs
+      - run: docker build -t smartescrow/bank-sim:ci simulators/bank-sim
+
+  hsm-poc:
+    name: PoC do HSM (build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker build -t smartescrow/hsm-poc:ci poc/hsm-secp256k1
+      - name: provisiona e verifica num token descartavel
+        run: |
+          docker run --rm -e HSM_SO_PIN=ci-so-pin-0000 -e HSM_USER_PIN=ci-user-pin-0000 \
+            --entrypoint bash smartescrow/hsm-poc:ci /poc/run.sh
+
+  contracts:
+    name: contratos (fmt, build, test, slither)
+    runs-on: ubuntu-24.04
+    if: ${{ hashFiles('foundry.toml') != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+      - run: forge fmt --check
+      - run: forge build --sizes
+      - run: forge test -vvv
+      - uses: crytic/slither-action@b52cc1cbfee9ca3e8722dd5224299d16c9a6b80f # v0.4.2
+        with:
+          fail-on: medium

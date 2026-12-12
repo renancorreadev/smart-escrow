@@ -1,0 +1,26 @@
+# Banco: simulador de Pix, conciliacao assinada, payout, MED e KYC (D129). Dubles dos sistemas externos do banco
+# (C1); webhooks vao para a escrow-api. Codigo em simulators/bank-sim. Caminhos relativos a stack/bank-sim/.
+services:
+  bank-sim:
+    build: ../../simulators/bank-sim
+    image: smartescrow/bank-sim:0.1.0
+    hostname: bank-sim
+    environment:
+      WEBHOOK_BASE_URL: "https://escrow-api:8443"
+    ports:
+      - "127.0.0.1:8445:8443"
+    volumes:
+      - ../pki/out:/pki:ro
+      - bank-sim-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('net').connect(8443,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  bank-sim-data:

@@ -1,0 +1,22 @@
+# Segredos: Vault em modo dev com listener mTLS (D125). Login dos servicos pelo certificado (auth cert) e
+# credenciais dinamicas do MongoDB por servico (D27). Estado em memoria: depois de cada restart, rode setup.sh.
+# Caminhos relativos a stack/vault/.
+services:
+  vault:
+    image: hashicorp/vault:1.21.4
+    hostname: vault
+    env_file: ../secrets/lab.env
+    environment:
+      VAULT_DEV_LISTEN_ADDRESS: "127.0.0.1:8200"
+      SKIP_SETCAP: "true"
+    command: ["server", "-dev", "-config=/setup/lab.hcl"]
+    ports:
+      - "127.0.0.1:8210:8210"
+    volumes:
+      - ../pki/out:/pki:ro
+      - .:/setup:ro
+    healthcheck:
+      test: ["CMD-SHELL", "VAULT_ADDR=http://127.0.0.1:8200 vault status > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12

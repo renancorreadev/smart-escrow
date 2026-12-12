@@ -1,15 +1,13 @@
-# Stack de laboratorio do Smart Escrow.
-# Por enquanto so ferramentas de documentacao; MongoDB, Kafka e signer entram na etapa de infraestrutura.
-services:
-  structurizr-cli:
-    image: structurizr/cli:2025.11.09
-    entrypoint: ["sleep", "infinity"]
-    volumes:
-      - ../docs/architecture:/docs
-
-  structurizr:
-    image: structurizr/lite:2025.11.08
-    ports:
-      - "127.0.0.1:8083:8080"
-    volumes:
-      - ../docs/architecture/c4:/usr/local/structurizr
+# Stack de laboratorio do Smart Escrow: so junta as partes. Cada servico tem o proprio compose.yaml na sua pasta,
+# ao lado da configuracao, dos scripts e dos testes dele; caminhos relativos a pasta de cada arquivo (D132).
+#
+# Antes do primeiro `up`: stack/pki/gen-lab-pki.sh (CA, certificados mTLS e senhas de laboratorio em
+# stack/pki/out e stack/secrets, fora do Git). Nada daqui vale fora do laboratorio. Veja stack/README.md.
+include:
+  - docs/compose.yaml       # Structurizr (C4)
+  - mongo/compose.yaml      # dados
+  - kafka/compose.yaml      # mensageria
+  - vault/compose.yaml      # segredos
+  - keycloak/compose.yaml   # identidade
+  - bank-sim/compose.yaml   # simulador do banco
+  - hsm-poc/compose.yaml    # HSM (PoC P29)

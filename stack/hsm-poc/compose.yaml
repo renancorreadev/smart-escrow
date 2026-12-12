@@ -1,0 +1,12 @@
+# Chaves: SoftHSM2 com uma chave secp256k1 por papel (PoC P29, D128). Codigo em poc/hsm-secp256k1.
+# Caminhos relativos a stack/hsm-poc/.
+services:
+  hsm-poc:
+    build: ../../poc/hsm-secp256k1
+    image: smartescrow/hsm-poc:0.1.0
+    env_file: ../secrets/lab.env
+    volumes:
+      - softhsm-tokens:/var/lib/softhsm/tokens
+
+volumes:
+  softhsm-tokens:

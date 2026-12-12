@@ -5,7 +5,7 @@ contrato da negociação e, na liquidação (DvP), o BRL é queimado e o banco p
 
 - Arquitetura, decisões e riscos: [`docs/architecture/README.md`](docs/architecture/README.md)
 - Apresentação para o time: [`docs/tutoriais/arquitetura-smart-escrow.html`](docs/tutoriais/arquitetura-smart-escrow.html)
-- Contratos e oráculos: [`blockchain/README.md`](blockchain/README.md)
+- Contratos (código on-chain): [`blockchain/README.md`](blockchain/README.md)
 - Microserviços: [`services/README.md`](services/README.md)
 - Laboratório: [`stack/README.md`](stack/README.md) (`make help`)
 - Regras de engenharia: [`CLAUDE.md`](CLAUDE.md)
@@ -22,15 +22,15 @@ Este repositório junta a arquitetura, o laboratório e a integração. Cada ser
 
 ```
 smart-escrow/
-├── blockchain/
-│   ├── contracts/          submódulo smart-escrow-contracts (Foundry)
-│   └── oracles/            oráculos (futuro), um submódulo por oráculo
-├── services/               microserviços (futuro), um submódulo por serviço
+├── blockchain/             só código que roda na chain
+│   └── contracts/          submódulo smart-escrow-contracts (Foundry)
+├── services/               processos off-chain, um submódulo por serviço
 │   ├── escrow-api/
 │   ├── tx-manager/
 │   ├── event-indexer/
 │   ├── audit-service/
-│   └── signer-service/
+│   ├── signer-service/
+│   └── oracle-<x>/         oráculos, quando existirem
 ├── stack/                  laboratório: um compose por serviço
 │   ├── besu/               rede Besu QBFT (o Andromeda lê a configuração daqui)
 │   ├── simulators/         dublês de sistemas externos (bank-sim)

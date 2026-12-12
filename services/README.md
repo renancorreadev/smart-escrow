@@ -11,6 +11,16 @@ cada pasta só tem um `.gitkeep`, para mostrar a estrutura.
 | `event-indexer/` | `smart-escrow-event-indexer` | eventos dos contratos com checkpoint, reorg e validação do emissor por CREATE2 |
 | `audit-service/` | `smart-escrow-audit-service` | cadeia de auditoria por hash e âncora Merkle on-chain |
 | `signer-service/` | `smart-escrow-signer-service` | assinatura no HSM (SunPKCS11, D128), com a política de cada papel; nasce da `poc/hsm-secp256k1` |
+| `oracle-<x>/` | `smart-escrow-oracle-<x>` | oráculo: processo que leva dados de fora para a chain. Nenhum foi desenhado (D146) |
+
+**Oráculos.** Um oráculo é um processo off-chain, com chave e assinatura, como o tx-manager. Por isso fica aqui,
+e não em `blockchain/` (D146). Antes de criar um, ele passa pelo mesmo caminho do resto do sistema:
+- decisão numerada e ADR;
+- threat model (fonte do dado, assinatura, frescor, manipulação);
+- LLD da função on-chain que o consome.
+
+No desenho atual, o que vem de fora chega assinado por quem é a fonte (prova de conciliação do banco, D114), e não
+por oráculo genérico.
 
 ## Como uma pasta vira serviço
 

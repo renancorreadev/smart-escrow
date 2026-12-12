@@ -1,6 +1,6 @@
 # Relatório de validação dos diagramas
 
-Gerado por `docs/architecture/tooling/validate.mjs` em 2026-12-12T15:09:19.284Z. PASS = a ferramenta rodou e não achou erro
+Gerado por `docs/architecture/tooling/validate.mjs` em 2026-12-12T16:30:10.553Z. PASS = a ferramenta rodou e não achou erro
 (não prova correção de negócio). NOT RUN = não rodou, com o motivo. Revisão humana continua necessária.
 
 Resumo: 42 PASS, 0 FAIL, 1 NOT RUN.

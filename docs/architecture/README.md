@@ -262,9 +262,9 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 - **P35** GitHub App (ou token dedicado) para o release-please: com o token padrão do Actions, o PR de release não
   dispara os checks obrigatórios e trava na proteção da `main`. Criar o App com `contents` e `pull-requests: write`
   e guardar como segredo `RELEASE_PLEASE_TOKEN` em cada repositório; sem ele, o workflow é pulado.
-- **P36** Segredo `ISSUES_SYNC_TOKEN` no `smart-escrow` para o `issues-sync` (D156): token com Issues RW nos
-  repositórios de `.issues/*/repo.yml` e Contents + Pull requests RW no `smart-escrow` (pode ser o mesmo GitHub App
-  da P35). Sem ele, o workflow é pulado e a sincronização é feita à mão pelo `issues.py render` + `gh issue edit`.
+- ~~**P36** Segredo `ISSUES_SYNC_TOKEN` para o `issues-sync`~~ → **fechada em 2026-12-12**: fine-grained PAT
+  com Issues, Pull requests e Contents RW só nos repositórios do projeto; o primeiro sync manual respondeu "nada a
+  sincronizar". Renovar antes de expirar (90 dias).
 - **P37** Escopo `project` nas contas do GitHub para criar o board do GitHub Projects (colunas e roadmap por marco)
   e o `issues-sync` adicionar cada issue a ele.
 - **P34** Simulador e signer para a reversão: o `bank-sim` ainda não emite a `PaymentReversalOrder` EIP-712, e a

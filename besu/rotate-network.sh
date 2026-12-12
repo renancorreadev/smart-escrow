@@ -56,7 +56,8 @@ for n in $(seq 1 "$NODES"); do
   dir="node-$n"
   others=()
   for m in $(seq 1 "$NODES"); do [ "$m" != "$n" ] && others+=("\"${enodes[$((m - 1))]}\""); done
-  printf '[%s]\n' "$(IFS=,; echo "${others[*]}")" > "$dir/static-nodes.json"
+  joined=$(printf '%s,' "${others[@]}")
+  printf '[%s]\n' "${joined%,}" > "$dir/static-nodes.json"
   # data-path novo e static-nodes (o bootnode do compose ainda aponta para o enode antigo do node-1)
   sed -i -e "s#^data-path=.*#data-path=\"$DATA_PATH\"#" "$dir/config.toml"
   grep -q '^static-nodes-file=' "$dir/config.toml" \

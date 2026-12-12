@@ -46,13 +46,13 @@ fmt-check: ## confere a formatacao
 	$(SANDBOX) 'cd /workspace && forge fmt --check contracts'
 
 lint: ## forge lint
-	$(SANDBOX) 'cd /workspace && forge lint contracts'
+	$(SANDBOX) 'cd /workspace && forge lint contracts --deny warnings'
 
 coverage: ## cobertura (resumo)
 	$(SANDBOX) 'cd /workspace && forge coverage --report summary'
 
 slither: ## analise estatica, sem dependencias nem testes
-	$(SANDBOX) 'cd /workspace && forge build --build-info --force >/dev/null && slither . --ignore-compile --filter-paths "lib/|contracts/test/"'
+	$(SANDBOX) 'cd /workspace && rm -rf out/build-info && forge build --build-info --force >/dev/null && slither . --ignore-compile --fail-low'
 
 contracts-check: fmt-check lint build test slither ## todos os gates de contratos
 
@@ -66,7 +66,7 @@ sast: ## semgrep com os mesmos rulesets do CI
 	$(SANDBOX) 'cd /workspace && semgrep scan --error --metrics=off --quiet --config p/default --config p/dockerfile --config p/github-actions --config p/secrets'
 
 shellcheck: ## scripts da stack e da PoC
-	$(SANDBOX) 'cd /workspace && shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh'
+	$(SANDBOX) 'cd /workspace && shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh .github/scripts/*.sh'
 
 docs-check: ## diagramas Mermaid, DBML e BPMN
 	$(SANDBOX) 'cd /workspace && npm --prefix docs/architecture/tooling run check'

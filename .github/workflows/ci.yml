@@ -1,5 +1,11 @@
 # CI do Smart Escrow (D121, ADR 0017). Actions fixadas por SHA; permissoes minimas; sem deploy nem segredos.
-# Os jobs de contratos e de Java entram quando esse codigo existir (contracts/ e services/).
+#
+# Cada job publica uma secao no summary da execucao (.github/scripts/ci_summary.py) e os achados viram anotacoes
+# inline no pull request. Cada ferramenta roda com `set +e`: o resumo e escrito mesmo quando ela falha, e o passo
+# termina com o codigo de saida dela. O job "resumo do CI" consolida tudo numa tabela.
+#
+# Os nomes dos 7 jobs sao checks obrigatorios da protecao da main (.github/branch-protection.json): nao renomeie
+# sem atualizar a protecao.
 name: ci
 
 on:
@@ -13,6 +19,9 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  SUMMARY: .github/scripts/ci_summary.py
 
 jobs:
   secrets:
@@ -28,7 +37,13 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c -
           tar xzf gitleaks_8.30.1_linux_x64.tar.gz gitleaks
       - name: gitleaks no historico
-        run: ./gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 .
+        run: |
+          set +e
+          ./gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 \
+            --report-format json --report-path gitleaks.json .
+          code=$?
+          python3 "$SUMMARY" gitleaks gitleaks.json --exit-code "$code"
+          exit "$code"
 
   sast:
     name: SAST (semgrep)
@@ -40,9 +55,13 @@ jobs:
           python-version: "3.12"
       - run: pip install semgrep==1.189.0
       - name: semgrep
-        run: >-
-          semgrep scan --error --metrics=off
-          --config p/default --config p/dockerfile --config p/github-actions --config p/secrets
+        run: |
+          set +e
+          semgrep scan --error --metrics=off --json --output semgrep.json \
+            --config p/default --config p/dockerfile --config p/github-actions --config p/secrets
+          code=$?
+          python3 "$SUMMARY" semgrep semgrep.json --exit-code "$code"
+          exit "$code"
 
   docs:
     name: diagramas e documentacao
@@ -53,11 +72,30 @@ jobs:
         with:
           node-version: "24"
       - run: npm --prefix docs/architecture/tooling ci
-      - run: npm --prefix docs/architecture/tooling run check
+      - name: Mermaid, DBML e BPMN
+        run: |
+          set +e
+          npm --prefix docs/architecture/tooling run check
+          code=$?
+          {
+            echo "### 📐 Diagramas (Mermaid, DBML, BPMN) $([ $code -eq 0 ] && echo '✅ PASS' || echo '❌ FAIL')"
+            echo
+            echo "<details><summary>Relatório de validação</summary>"
+            echo
+            cat docs/architecture/validation/validation-report.md 2>/dev/null || echo "relatório não gerado"
+            echo
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
       - name: C4 (Structurizr DSL)
-        run: >-
-          docker run --rm -v "$PWD/docs/architecture:/docs" structurizr/cli:2025.11.09
-          validate -workspace /docs/c4/workspace.dsl
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          docker run --rm -v "$PWD/docs/architecture:/docs" structurizr/cli:2025.11.09 \
+            validate -workspace /docs/c4/workspace.dsl > c4.txt 2>&1
+          code=$?
+          python3 "$SUMMARY" text c4.txt --exit-code "$code" --title "🏛️ C4 (Structurizr DSL)"
+          exit "$code"
 
   stack:
     name: stack do laboratorio (compose e scripts)
@@ -66,11 +104,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: PKI descartavel so para validar o compose
         run: bash stack/pki/gen-lab-pki.sh
-      - run: docker compose -f stack/compose.yaml config --quiet
+      - name: compose
+        run: |
+          set +e
+          docker compose -f stack/compose.yaml config --services > compose.txt 2>&1
+          code=$?
+          sed -i 's/^/PASS  servico /' compose.txt
+          python3 "$SUMMARY" text compose.txt --exit-code "$code" --title "🐳 Compose da stack"
+          exit "$code"
       - name: shellcheck
-        run: >-
-          shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh
-          stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          shellcheck -S warning -f json1 stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh \
+            stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh .github/scripts/*.sh > shellcheck.json
+          code=$?
+          python3 "$SUMMARY" shellcheck shellcheck.json --exit-code "$code"
+          exit "$code"
 
   bank-sim:
     name: simulador do banco
@@ -80,9 +130,17 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-      - run: npm --prefix simulators/bank-sim ci
-      - run: node --check simulators/bank-sim/src/server.mjs
-      - run: docker build -t smartescrow/bank-sim:ci simulators/bank-sim
+      - name: dependencias, sintaxe e imagem
+        run: |
+          set +e
+          {
+            npm --prefix simulators/bank-sim ci --no-audit --no-fund && echo "PASS  npm ci (lockfile)"
+            node --check simulators/bank-sim/src/server.mjs && echo "PASS  sintaxe do servidor"
+            docker build -q -t smartescrow/bank-sim:ci simulators/bank-sim > /dev/null && echo "PASS  imagem Docker"
+          } > bank-sim.txt 2>&1
+          code=$([ "$(grep -c '^PASS' bank-sim.txt)" -eq 3 ] && echo 0 || echo 1)
+          python3 "$SUMMARY" text bank-sim.txt --exit-code "$code" --title "🏦 Simulador do banco"
+          exit "$code"
 
   hsm-poc:
     name: PoC do HSM (build)
@@ -92,8 +150,12 @@ jobs:
       - run: docker build -t smartescrow/hsm-poc:ci poc/hsm-secp256k1
       - name: provisiona e verifica num token descartavel
         run: |
+          set +e
           docker run --rm -e HSM_SO_PIN=ci-so-pin-0000 -e HSM_USER_PIN=ci-user-pin-0000 \
-            --entrypoint bash smartescrow/hsm-poc:ci /poc/run.sh
+            --entrypoint bash smartescrow/hsm-poc:ci /poc/run.sh > hsm.txt 2>&1
+          code=$?
+          python3 "$SUMMARY" text hsm.txt --exit-code "$code" --title "🔐 PoC do HSM (SoftHSM2 + secp256k1)"
+          exit "$code"
 
   contracts:
     name: contratos (fmt, lint, build, test, slither)
@@ -107,12 +169,81 @@ jobs:
       - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
         with:
           version: v1.10.1 # a mesma do sandbox (docs/engineering/setup-report.md)
-      - run: forge fmt --check contracts
-      - run: forge lint contracts
-      - run: forge build --sizes --build-info
-      - run: forge test -vvv
-      - uses: crytic/slither-action@b52cc1cbfee9ca3e8722dd5224299d16c9a6b80f # v0.4.2
+      - name: forge fmt
+        run: |
+          set +e
+          forge fmt --check contracts > fmt.txt 2>&1
+          code=$?
+          python3 "$SUMMARY" fmt fmt.txt --exit-code "$code"
+          exit "$code"
+      - name: forge lint
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          # sem --deny warnings o forge lint sai com 0 mesmo com avisos (achado de 2026-12-12)
+          forge lint contracts --deny warnings --json > lint.json 2> lint.err
+          code=$?
+          [ "$code" -ne 0 ] && cat lint.err
+          python3 "$SUMMARY" lint lint.json --exit-code "$code"
+          exit "$code"
+      - name: forge build (tamanhos)
+        id: build
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          forge build --sizes --json > sizes.json 2> build.err
+          code=$?
+          [ "$code" -ne 0 ] && cat build.err
+          python3 "$SUMMARY" sizes sizes.json --exit-code "$code"
+          exit "$code"
+      - name: forge test
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set +e
+          forge test --json > test.json 2> test.err
+          code=$?
+          python3 "$SUMMARY" tests test.json --exit-code "$code"
+          # no log, os traces das falhas para depurar
+          [ "$code" -ne 0 ] && forge test --rerun -vvv
+          exit "$code"
+      - name: forge coverage
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set +e
+          forge coverage --report lcov --report-file lcov.info > coverage.txt 2>&1
+          code=$?
+          [ "$code" -ne 0 ] && cat coverage.txt
+          python3 "$SUMMARY" coverage lcov.info --exit-code "$code"
+          exit "$code"
+      # Slither instalado com a mesma versao do sandbox: a slither-action roda num container sem `forge`, e o
+      # crytic-compile chama `forge config` mesmo com --ignore-compile. Filtro de caminhos em slither.config.json.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         with:
-          ignore-compile: true
-          fail-on: low
-          slither-args: --filter-paths "lib/|contracts/test/"
+          python-version: "3.12"
+      - name: slither
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          pip install --quiet slither-analyzer==0.11.6
+          set +e
+          # build-info limpo e recente: build-info velho (arquivo apagado) derruba o Slither
+          rm -rf out/build-info && forge build --build-info --force > /dev/null
+          slither . --ignore-compile --fail-low --json slither.json
+          code=$?
+          python3 "$SUMMARY" slither slither.json --exit-code "$code"
+          exit "$code"
+
+  summary:
+    name: resumo do CI
+    if: ${{ always() }}
+    needs: [secrets, sast, docs, stack, bank-sim, hsm-poc, contracts]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+      - name: tabela consolidada
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 "$SUMMARY" overview

@@ -1,40 +1,60 @@
-# Processo de design de um sistema blockchain corporativo
+# Processo de design e engenharia de um sistema blockchain corporativo
 
-Roteiro reutilizável, extraído do caminho que fizemos no Smart Escrow entre 2026-12-10 e 2026-12-12. A primeira
-parte é o **método**: as etapas em ordem, cada uma com o objetivo, as skills do Andromeda, os artefatos e o critério
-para dar a etapa como pronta. A segunda é o **registro do Smart Escrow**: o que aconteceu em cada etapa e as
-decisões que saíram dela. A terceira reúne as **lições** que valem para o próximo projeto.
+Roteiro reutilizável, extraído do caminho que fizemos no Smart Escrow entre 2026-12-10 e 2026-12-12. Ele leva um
+pedido de negócio até o primeiro PR de código, com design revisado, laboratório de pé, repositórios com esteira e
+cada entrega rastreada.
 
-> Status: AS-IS do processo seguido. Nada foi implementado até aqui; todo o produto continua TO-BE.
+| Parte | O que tem |
+| --- | --- |
+| [1. Método](#parte-1-o-método) | as etapas em ordem, cada uma com objetivo, skills do Andromeda, artefatos e critério de pronto |
+| [2. Configuração de referência](#parte-2-configuração-de-referência) | o que copiar e configurar num projeto novo: arquivos, GitHub, segredos e ambientes |
+| [3. Registro do Smart Escrow](#parte-3-registro-do-smart-escrow) | o que aconteceu em cada etapa e as decisões que saíram dela |
+| [4. Lições](#parte-4-lições-para-o-próximo-projeto) | o que evitar e o que repetir |
+| [Checklist](#checklist-para-começar-um-projeto-novo) | a lista para abrir um projeto novo |
+
+> Status: AS-IS do processo seguido até o início da implementação dos contratos. Design, laboratório, base de
+> engenharia, meta-repo, fluxo Git, ambientes e rastreio das entregas estão prontos; o produto continua TO-BE.
 
 ## Visão geral
 
 ```mermaid
 flowchart LR
-    E0[0 Kickoff] --> E1[1 C1 Contexto]
-    E1 --> E2[2 C2 Containers]
-    E2 --> E3[3 Segurança e threat model]
-    E3 --> E4[4 C3 e C4]
-    E4 --> E5[5 Convenções de nomes]
-    E5 --> E6[6 Sequências]
-    E6 --> E7[7 Estados e invariantes]
-    E7 --> E8[8 ADRs]
-    E8 --> E9[9 Modelo de dados]
-    E9 --> E10[10 Revisão geral]
-    E10 --> E11[11 LLD dos contratos]
-    E11 --> E12[12 Sincronização]
-    E12 --> E13[13 Material para o time]
-    E13 --> E14[14 Revisão externa]
-    E14 --> E15[15 Base de engenharia]
+    subgraph D[Design]
+        E0[0 Kickoff] --> E1[1 C1 Contexto]
+        E1 --> E2[2 C2 Containers]
+        E2 --> E3[3 Segurança]
+        E3 --> E4[4 C3 e C4]
+        E4 --> E5[5 Nomes]
+        E5 --> E6[6 Sequências]
+        E6 --> E7[7 Estados]
+        E7 --> E8[8 ADRs]
+        E8 --> E9[9 Dados]
+        E9 --> E10[10 Revisão geral]
+        E10 --> E11[11 LLD]
+        E11 --> E12[12 Sincronização]
+        E12 --> E13[13 Material do time]
+        E13 --> E14[14 Revisão externa]
+    end
+    subgraph G[Engenharia]
+        E15[15 Base de engenharia] --> E16[16 Laboratório]
+        E16 --> E17[17 Meta-repo e esteiras]
+        E17 --> E18[18 Fluxo Git e ambientes]
+        E18 --> E19[19 Plano de entregas]
+        E19 --> E20[20 Ciclo de uma entrega]
+    end
+    E14 --> E15
+    E20 -->|próxima issue| E20
 ```
 
-Duas regras valem para todas as etapas:
+Três regras valem para todas as etapas:
 
 - **Decisão sempre numerada** (D1, D2, …) na tabela do `docs/architecture/README.md`, com o motivo em uma linha.
   Quando uma decisão muda, a linha antiga ganha "substituída pela Dxx" e a nova entra no fim; nunca se reescreve a
   antiga.
 - **Pergunta aberta também numerada:** pendência (P), hipótese (H), risco residual (R), item do LLD (OPEN,
   CONFLICT, PROP). Ninguém precisa lembrar de nada: o que não está decidido está escrito.
+- **Escolha com formulário:** cada rodada de decisões vai ao usuário como formulário, com vantagem e desvantagem
+  concretas por opção e uma recomendada. A resposta vira D numerada no mesmo dia.
 
 ## Parte 1: o método
 
@@ -42,12 +62,12 @@ Duas regras valem para todas as etapas:
 
 - **Objetivo:** transformar o pedido em requisitos e fixar as escolhas que mudam tudo o que vem depois.
 - **Como:** um formulário de decisões com 6 a 8 perguntas (stack, custódia, o que é tokenizado, regra de
-  liquidação, onde ficam as chaves, rede, estratégia de upgrade, notação dos diagramas). Cada opção tem vantagem e
-  desvantagem concretas e uma recomendada.
+  liquidação, onde ficam as chaves, rede, estratégia de upgrade, notação dos diagramas). Inclua já a **pergunta do
+  dinheiro**: como ele entra, onde fica, como sai e o que acontece quando dá errado.
 - **Skills:** `solidity-architect`, `blockchain-architect`, `architecture-diagrams-as-code`.
 - **Artefatos:** `docs/architecture/README.md` com as primeiras decisões e a estrutura de `docs/architecture/`
   (c4, uml, data, security, adr, tooling, validation).
-- **Pronto quando:** stack, modelo de custódia e escopo on-chain estão decididos.
+- **Pronto quando:** stack, modelo de custódia, escopo on-chain e caminho do dinheiro estão decididos.
 
 ### Etapa 1: C1 Contexto, desenhado junto
 
@@ -146,7 +166,8 @@ Duas regras valem para todas as etapas:
   3. Desenhar por grupo de funções, nesta ordem: deploy e criação; fluxos de valor; caminhos de exceção
      (disputa, reembolso, devolução); governança; contratos satélites; smart account e paymaster.
   4. Fechar os catálogos: funções, storage (ERC-7201), constantes, eventos, erros, controle de acesso, transições
-     de estado, grafo de chamadas e rastreabilidade para testes.
+     de estado, grafo de chamadas e **rastreabilidade para testes** (requisito → nó do fluxo → erro → nome do teste
+     → invariante). É dessa matriz que saem as issues da etapa 19.
   5. Relatório de cobertura com a ordem de implementação.
 - **Skills:** `solidity-low-level-design`, `solidity-architect`, `solidity-upgradeability`,
   `architecture-state-machine`.
@@ -183,17 +204,238 @@ Duas regras valem para todas as etapas:
   4. Registrar as decisões, os ADRs novos, as invariantes e as ameaças.
 - **Pronto quando:** cada ponto da revisão virou decisão, pendência ou discordância justificada.
 
-### Etapa 15: base de engenharia (próxima)
+### Etapa 15: base de engenharia
 
 - **Objetivo:** o projeto pronto para receber código, com qualidade e segurança desde o primeiro commit.
-- **Skills:** `solidity-configuration`, `solidity-ci-cd`, `blockchain-quality-ci`, `java-supply-chain-security`.
-- **Artefatos:** `CLAUDE.md`, `foundry.toml` com versões fixadas, `Makefile`, `.github/workflows/`, `CODEOWNERS`,
-  `docs/engineering/testing-strategy.md`.
+- **Como:**
+  1. **Toolchain por formulário, com pesquisa.** Versão do solc conferida no `docs/bugs.json` do Solidity, a última
+     estável do OpenZeppelin, o EntryPoint compatível com a smart account escolhida e a `evm_version` **igual à da
+     rede-alvo**. Confira o genesis da rede: aqui o Besu estava em London enquanto o compilador ia para Osaka.
+  2. **Dependências como submódulos fixados por tag** (`forge install …@vX.Y.Z`), com remappings explícitos.
+  3. **`foundry.toml` com perfis** (`default`, `ci`, profundo), relatórios de gás e cobertura.
+  4. **`CLAUDE.md`** com as regras do projeto: fluxo, comandos de qualidade, definição de pronto, o que nunca
+     fazer (broadcast fora do dev, segredo no Git).
+  5. **`Makefile` com os mesmos gates do CI**, todos rodando no sandbox: `make check` local = CI.
+  6. **CI desde o primeiro commit:** gitleaks com regras do projeto (chave de nó, keyfile), semgrep, shellcheck,
+     validação dos diagramas e do compose, Foundry (fmt, lint, build, test, coverage, Slither). Actions fixadas
+     por SHA, permissões mínimas, um summary por job e um resumo consolidado (`.github/scripts/ci_summary.py`).
+  7. **Dois code owners e proteção da `main`:** `CODEOWNERS` por área crítica e `branch-protection.json`
+     versionado, aplicado por script **depois** do primeiro CI verde, porque o check precisa existir antes de ser
+     exigido.
+- **Skills:** `solidity-configuration`, `solidity-ci-cd`, `solidity-code-style`, `solidity-security`,
+  `blockchain-quality-ci`, `java-supply-chain-security`.
+- **Artefatos:** `CLAUDE.md`, `foundry.toml`, `Makefile`, `.github/workflows/ci.yml`, `.github/scripts/`,
+  `.github/CODEOWNERS`, `.github/branch-protection.json`, `.gitleaks.toml`, `.semgrepignore` e
+  `docs/engineering/setup-report.md` (versões, motivos e bugs conhecidos).
+- **Pronto quando:** `make check` passa no sandbox, o CI fica verde e a `main` só aceita PR aprovado pelo outro
+  code owner.
 
-Depois dela vem a implementação, na ordem do relatório de cobertura do LLD. As provas de conceito das incógnitas
-técnicas (aqui, o HSM) correm em paralelo.
+### Etapa 16: laboratório de infraestrutura
 
-## Parte 2: registro do Smart Escrow
+- **Objetivo:** todos os sistemas do C2 rodando localmente com os mesmos controles de produção, para testar de
+  ponta a ponta sem depender de ninguém.
+- **Como:**
+  1. **Uma pasta por serviço em `stack/`** (compose, configuração, scripts e testes), juntadas por `include` em
+     `stack/compose.yaml`. Imagens com tag fixa, portas só em `127.0.0.1`.
+  2. **mTLS em tudo**, com uma CA de laboratório gerada por script. O CN do certificado é a identidade no Kafka
+     (ACL), no Vault (auth `cert`) e nos simuladores.
+  3. **Configuração por scripts idempotentes** (mongosh, vault, kafka-acls): rodar de novo nunca quebra.
+  4. **Dublês dos sistemas externos** em `stack/simulators/` (aqui, o banco: Pix, conciliação, payout, MED, KYC).
+  5. **Rede blockchain do laboratório** com a mesma tecnologia de produção (Besu QBFT, 4 validadores) e um
+     script que confere a EVM (`check-evm.sh`: `PUSH0`, `MCOPY`, precompiles).
+  6. **Provas de conceito das incógnitas** em `poc/` (aqui, assinatura secp256k1 no HSM via PKCS#11), com
+     verificação independente.
+  7. **Testes de fumaça** de cada serviço (`stack/tests/`) e um alvo `make lab-smoke`.
+- **Skills:** `solidity-enterprise`, `blockchain-besu-enterprise`, `blockchain-key-management`,
+  `blockchain-cybersecurity`.
+- **Artefatos:** `stack/`, `poc/`, ADR do laboratório e decisões de infraestrutura no README.
+- **Pronto quando:** `make lab-smoke` passa, a EVM da rede confere com o compilador e a PoC está provada.
+
+### Etapa 17: meta-repo e esteiras
+
+- **Objetivo:** cada serviço com repositório, esteira e aprovações próprias, sem perder a visão do sistema.
+- **Como:**
+  1. **Um repositório por serviço** (`<projeto>-<servico>`), ligado ao repositório principal por submódulo. O
+     principal guarda arquitetura, laboratório, integração e entregas.
+  2. **Estrutura do principal pelo critério "onde o código executa":** `blockchain/` só para código on-chain;
+     `services/` para tudo que é processo off-chain (microserviços, oráculos), um submódulo por serviço; `stack/`,
+     `poc/`, `deploy/`, `scripts/`, `docs/`, `.issues/`.
+  3. **Extração com histórico** quando um projeto nasce dentro do principal (`scripts/repos/extract-*.sh`).
+  4. **Esteiras como workflows reutilizáveis** no principal (`reusable-security.yml`, `reusable-foundry.yml`,
+     `reusable-pr-title.yml`), chamados pelos serviços **fixados por SHA** e com o mesmo `ci-ref`. Corrigir um gate
+     é um bump de SHA, revisado em cada serviço.
+  5. **Integração no principal:** o CI valida cada submódulo no commit em que ele está fixado.
+  6. **ABI e endereços como pacote versionado** publicado pela esteira dos contratos; o serviço nunca lê o
+     código Solidity.
+  7. **Ponteiro do submódulo é sempre um commit fixo.** Atualizar é um PR `chore(deps): <servico> -> <sha>`.
+- **Skills:** `solidity-ci-cd`, `blockchain-quality-ci`, `architecture-decision-records`.
+- **Artefatos:** `.gitmodules`, `services/README.md`, `blockchain/README.md`, workflows reutilizáveis, ADR do
+  meta-repo e ADR da distribuição de ABI.
+- **Pronto quando:** o repositório do serviço tem CI verde chamando os reutilizáveis, o principal integra o
+  submódulo e as duas `main` estão protegidas.
+
+### Etapa 18: fluxo Git, versões e ambientes
+
+- **Objetivo:** um processo profissional de entrega, mesmo antes de existir homologação e produção.
+- **Como:**
+  1. **Trunk-based:** `main` sempre liberável, branches curtas por tipo, squash e branch apagada no merge.
+  2. **Conventional Commits no título do PR**, conferido no CI. O squash usa o título, e dele saem versão e
+     changelog (release-please por repositório).
+  3. **Release do sistema como BOM:** a tag `system-vX.Y.Z` no principal lista o commit e a tag de cada submódulo.
+  4. **Ambientes em arquivo:** `deploy/environments/{dev,homolog,prod}/environment.yaml`, sem segredos e validados
+     no CI (regras de promoção, aprovação, dados sintéticos, chainId único).
+  5. **GitHub Environments:** dev sem aprovação; homolog e prod com 1 aprovação e `prevent_self_review`.
+  6. **Promover o mesmo artefato** de dev para homolog e prod; correção urgente na `main` primeiro e
+     `release/x.y` só quando prod não pode receber a `main`.
+- **Skills:** `solidity-ci-cd`, `solidity-deployment`, `architecture-decision-records`.
+- **Artefatos:** ADR de fluxo e ambientes, `docs/engineering/git-workflow.md`, `docs/engineering/environments.md`,
+  `deploy/environments/`, `scripts/deploy/validate_environments.py`, `scripts/release/bom.sh`, workflows
+  `release-please.yml`, `release-bom.yml` e `reusable-pr-title.yml`.
+- **Pronto quando:** o check de título é obrigatório nos repositórios, os ambientes existem no GitHub e o
+  validador passa no CI.
+
+### Etapa 19: plano de entregas e rastreio
+
+- **Objetivo:** ver por etapas o que está sendo entregue, no repositório e no GitHub, sem os dois divergirem.
+- **Como:**
+  1. **Formulário de plano:** estratégia de fatiamento (por dependência ou fatia vertical), o que fica para depois,
+     tamanho do PR, profundidade de testes e revisão de segurança.
+  2. **Marcos (milestones) por fase** e **uma issue por entrega**, com as funções do LLD, os testes previstos da
+     matriz de rastreabilidade (com os nomes exatos) e a definição de pronto.
+  3. **`.issues/<repositorio>/<marco>/NNNN-slug.md` é a fonte da verdade.** O front matter tem id, número, marco,
+     labels, **ADRs**, dependências, status e PR. O `INDEX.md` gerado mostra o progresso por marco e por ADR.
+  4. **Sync automático** (`issues-sync`): cria e atualiza issues, marcos e labels `adr:NNNN` e `marco:Mx`; traz o
+     status (PR aberto → em andamento, fechada → feita); importa para `inbox/` o que foi aberto pelo site; devolve
+     os arquivos por PR.
+  5. **Épico fixado** por repositório, templates de issue (entrega, bug, achado de segurança) e de PR com
+     `Closes #n`. Falha explorável em código implantado vai por security advisory privado.
+- **Skills:** `solidity-low-level-design` (matriz de rastreabilidade), `solidity-testing`, `btt`.
+- **Artefatos:** `.issues/`, `scripts/issues/issues.py`, `.github/workflows/issues-sync.yml`,
+  `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`.
+- **Pronto quando:** `make issues-check` passa e o primeiro sync manual responde "nada a sincronizar".
+
+### Etapa 20: ciclo de uma entrega
+
+O laço que se repete para cada issue, do primeiro contrato ao último serviço:
+
+1. **Branch no repositório do serviço** (`feat/<escopo>`), a partir da `main` atualizada.
+2. **Carregar só as skills do passo:**
+   - contratos: `solidity-development`, `solidity` e `develop-secure-contracts`;
+   - testes: `solidity-testing`, `foundry` e `btt`.
+3. **Conferir o LLD** da função. Uma divergência vira decisão registrada antes do código, nunca depois.
+4. **Árvore BTT e testes** com os nomes da matriz de rastreabilidade, e fuzz nos parâmetros de valor e de tempo.
+5. **Implementar a menor mudança** que faz os testes passarem, com NatSpec.
+6. **Gates no sandbox:** fmt, lint, build, test, coverage e Slither.
+7. **Revisão de segurança do diff**, numa etapa separada da implementação:
+   - `differential-review` e `solidity-auditor`;
+   - `fp-check` para cada suspeita;
+   - cada achado confirmado ganha um teste de regressão.
+8. **PR** com título Conventional e `Closes #n`. O CI passa e o outro code owner aprova; merge com squash.
+9. **Bump do submódulo** no principal (`chore(deps): <servico> -> <sha>`). O sync marca a issue como feita, e o
+   épico e o índice se atualizam.
+10. **Fim do marco:**
+    - o release-please gera a versão;
+    - no fim do núcleo há uma auditoria independente (`audit-context-building`, `entry-point-analyzer`,
+      `spec-to-code-compliance`, `variant-analysis`, `mutation-testing`);
+    - deploy só no dev (`solidity-deployment`).
+
+## Parte 2: configuração de referência
+
+O que fazer, nesta ordem, para que um projeto novo nasça com a mesma configuração do Smart Escrow. Os caminhos são
+os deste repositório, prontos para copiar e adaptar.
+
+### 2.1 Contas e papéis no GitHub
+
+| Papel | Conta | Faz | Não faz |
+| --- | --- | --- | --- |
+| Admin e aprovador | dona dos repositórios (aqui `renancorreadev`) | aplica proteção, ambientes e segredos; aprova PRs | aprovar o próprio PR |
+| Autor | segunda conta, colaboradora com escrita (aqui `trazorCripto`) | abre branches e PRs | administrar o repositório |
+
+O GitHub não deixa aprovar o próprio PR, e a proteção exige o code owner que não fez o último push. Duas contas
+tornam o maker-checker real desde o laboratório. No Andromeda, `ghctl <projeto> --as <conta>` escolhe a conta por
+comando.
+
+### 2.2 Configuração de cada repositório
+
+| Item | Valor | Como |
+| --- | --- | --- |
+| Merge | só squash; título do commit = título do PR; mensagem = corpo do PR; apagar branch no merge | `gh api -X PATCH repos/<dono>/<repo>` com `allow_squash_merge`, `squash_merge_commit_title=PR_TITLE`, `squash_merge_commit_message=PR_BODY`, `delete_branch_on_merge` |
+| Proteção da `main` | `.github/branch-protection.json` versionado (abaixo) | `.github/scripts/protect-main.sh`, **depois** do primeiro CI verde |
+| Code owners | `.github/CODEOWNERS` com as duas contas por área crítica | arquivo no repositório |
+| Ambientes | `dev` (só branches protegidas); `homolog` e `prod` (1 revisor, `prevent_self_review: true`) | `gh api -X PUT repos/<dono>/<repo>/environments/<nome>` |
+| Templates | `.github/ISSUE_TEMPLATE/` (entrega, bug, segurança, `config.yml` sem issue em branco) e `pull_request_template.md` | arquivos no repositório |
+| Labels | `contrato`, `seguranca`, `deploy`, `epico`, `adr:NNNN`, `marco:Mx` | o `issues-sync` cria as que faltam |
+
+Campos da proteção (`branch-protection.json`):
+
+```json
+{
+  "required_status_checks": { "strict": true, "checks": [{ "context": "titulo do PR / conventional commits" }] },
+  "enforce_admins": true,
+  "required_pull_request_reviews": {
+    "required_approving_review_count": 1,
+    "require_code_owner_reviews": true,
+    "dismiss_stale_reviews": true,
+    "require_last_push_approval": true
+  },
+  "required_linear_history": true,
+  "required_conversation_resolution": true,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}
+```
+
+A lista `checks` leva **todos** os jobs obrigatórios, pelo nome exato que aparece no PR. No Smart Escrow:
+
+| Repositório | Checks obrigatórios |
+| --- | --- |
+| principal | título do PR, gitleaks, semgrep, diagramas e documentação, stack do laboratório, simulador do banco, PoC do HSM, contratos (integração) |
+| serviço de contratos | título do PR, gitleaks, semgrep, foundry (fmt, lint, build, test, coverage, slither) |
+
+Renomear um job sem atualizar a proteção trava todos os PRs: o check antigo fica esperando para sempre.
+
+### 2.3 Segredos
+
+| Segredo | Onde | Para quê | Permissões |
+| --- | --- | --- | --- |
+| `ISSUES_SYNC_TOKEN` | principal | `issues-sync` | fine-grained PAT (ou GitHub App) só nos repositórios do projeto: Issues RW, Pull requests RW, Contents RW, Metadata R |
+| `RELEASE_PLEASE_TOKEN` | cada repositório | PR de release que dispara os checks | GitHub App com Contents e Pull requests RW |
+
+O `GITHUB_TOKEN` do Actions não serve para esses dois: não escreve em outro repositório, e um PR aberto com ele
+não dispara os checks obrigatórios. Os workflows que dependem de segredo **pulam com aviso no summary** quando ele
+não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
+
+### 2.4 Arquivos para copiar num projeto novo
+
+| Arquivo | O que adaptar |
+| --- | --- |
+| `CLAUDE.md` | nome do projeto, fluxo, comandos de qualidade, definição de pronto |
+| `Makefile` | nome do container do sandbox e caminhos dos projetos |
+| `.github/workflows/ci.yml` | jobs do que existe no projeto; manter os nomes iguais aos da proteção |
+| `.github/workflows/reusable-*.yml` | nada (são genéricos); os serviços chamam por SHA |
+| `.github/workflows/{release-please,release-bom,issues-sync}.yml` | nada além do nome do repositório nas mensagens |
+| `.github/scripts/{ci_summary.py,protect-main.sh}` | repositório padrão no `protect-main.sh` |
+| `.github/{CODEOWNERS,branch-protection.json}` | contas e áreas críticas; lista de checks |
+| `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | links do advisory e do índice |
+| `.gitleaks.toml`, `.semgrepignore` | regras específicas (chaves de nó, keyfiles) |
+| `release-please-config.json`, `.release-please-manifest.json` | componente e separador da tag |
+| `scripts/release/bom.sh`, `scripts/deploy/validate_environments.py`, `scripts/issues/issues.py`, `scripts/ci/test-pr-title.sh` | `META_REPO` no `issues.py` |
+| `deploy/environments/*/environment.yaml` | chainId, RPC, aprovações, origem dos artefatos |
+| `.issues/README.md` e `.issues/<repo>/repo.yml` | repositórios e marcos do projeto |
+| `docs/architecture/` (estrutura e `tooling/`) | conteúdo do projeto; os validadores vêm prontos |
+| `docs/engineering/{git-workflow,environments}.md` | nomes dos repositórios e ambientes |
+
+### 2.5 Ordem de configuração de um repositório de serviço
+
+1. Criar o repositório `<projeto>-<servico>` (dono: a conta admin) e dar escrita à conta autora.
+2. Ligá-lo como submódulo no principal (`services/<servico>` ou `blockchain/contracts`).
+3. CI chamando os workflows reutilizáveis do principal por SHA; templates; `CODEOWNERS`; release-please.
+4. Primeiro PR com o CI verde; então aplicar `branch-protection.json` e a configuração de merge.
+5. Ambientes, `RELEASE_PLEASE_TOKEN` e o repositório no `ISSUES_SYNC_TOKEN`.
+6. `.issues/<projeto>-<servico>/repo.yml` com os marcos, issues como arquivos, `make issues-index` e PR no
+   principal.
+
+## Parte 3: registro do Smart Escrow
 
 | Etapa | O que aconteceu | Saídas |
 | --- | --- | --- |
@@ -213,9 +455,13 @@ técnicas (aqui, o HSM) correm em paralelo.
 | 12 | Sincronização de C4, sequências, dados e threat model (P26 fechada); ADRs 0009–0015 | 15 ADRs |
 | 13 | Página de apresentação para o time | `docs/tutoriais/arquitetura-smart-escrow.html` |
 | 14 | Revisão externa (nota 8,5/10). Corrigido o erro de premissa do Pix (MED). Entraram carência antes do settle, prova de conciliação tipada, lastro diário, fencing token, ledger na fase financeira, factory nascendo pausada, patrocínio de 5 min com teto diário, controles de recuperação, DevSecOps no 1º commit e beacon por grupo | D113–D122, ADRs 0016–0019, P27–P29 |
-| 15 | Este roteiro, antes de qualquer código | este arquivo |
+| 15 | Base Foundry por formulário: solc 0.8.39, Osaka, pipeline legado, OpenZeppelin 5.7.0, forge-std 1.17.0, EntryPoint v0.7.0. CI com gitleaks, semgrep, Slither e summary por gate; segunda conta GitHub como code owner; `main` protegida | D130, D139, `setup-report.md`, `CLAUDE.md`, `Makefile` |
+| 16 | Laboratório com MongoDB, Kafka, Vault, Keycloak, mTLS em tudo, simulador do banco e PoC do HSM provada com 200 assinaturas. A rede Besu estava em London e foi recriada em Osaka com chaves novas, depois que as antigas foram para o repositório público | D123–D129, D132, D134, D138, ADR 0020, P29 e P30 |
+| 17 | Monorepo virou meta-repo: contratos extraídos com histórico para `smart-escrow-contracts`, workflows reutilizáveis fixados por SHA, `stack/` com Besu e simuladores, `services/` com uma pasta por serviço, oráculos fora de `blockchain/` | D140–D146, ADRs 0021–0022 |
+| 18 | Trunk-based, Conventional Commits conferidos no CI, release-please, BOM do sistema, ambientes dev/homolog/prod em arquivo e no GitHub (1 aprovação em homolog e prod) | D147–D153, ADR 0023 |
+| 19 | Plano dos contratos por dependência, um PR por contrato e o paymaster depois do núcleo. Marcos M1–M5, issues #2–#13 e épico #14 fixado. `.issues/` como fonte da verdade, com sync, templates e labels por ADR | D154–D157, P36 e P37 |
 
-## Parte 3: lições para o próximo projeto
+## Parte 4: lições para o próximo projeto
 
 ### Sobre o processo
 
@@ -224,12 +470,16 @@ técnicas (aqui, o HSM) correm em paralelo.
   ele fica e como ele sai, inclusive quando dá errado?".
 - **Valide premissas regulatórias cedo.** "Pix não tem estorno" estava errado (MED). Toda frase do tipo "X é
   definitivo" ou "X não pode falhar" merece uma checagem explícita.
-- **Faça a revisão externa antes do LLD também, e não só no fim.** A dela custa pouco e acha premissas erradas.
+- **Faça a revisão externa antes do LLD também, e não só no fim.** Ela custa pouco e acha premissas erradas.
 - **Formulário de decisões por rodada, com uma recomendada.** Acelera muito e deixa o motivo registrado.
 - **Nomes de negócio cedo.** Trocar "perna" por "contrapartida" depois de cinco artefatos custou uma rodada inteira.
 - **Separe o "desenho alvo" do "MVP".** O desenho completo continua sendo o alvo; a implementação entra em fases.
+- **Decida a estrutura de repositórios antes do primeiro código.** Passar de monorepo para meta-repo depois da
+  base pronta custou a extração com histórico, o remapeamento do CI e quatro PRs de reorganização.
+- **A matriz de rastreabilidade do LLD vira o backlog.** Com os nomes dos testes já definidos, cada issue nasce com
+  a definição de pronto escrita.
 
-### Sobre as ferramentas
+### Sobre as ferramentas de design
 
 - **Mermaid em sequência:** `;` dentro de uma mensagem separa instruções e quebra o parser. Use vírgula.
 - **Structurizr:** relações implícitas duplicam setas no C1. Declare a relação no nível do sistema antes das
@@ -240,7 +490,42 @@ técnicas (aqui, o HSM) correm em paralelo.
   no sandbox e o `structurizr-cli` pela stack, e registre PASS, FAIL ou NOT RUN.
 - **`generated/` é derivado:** não edite à mão.
 
+### Sobre engenharia, laboratório e GitHub
+
+- **EVM da rede = EVM do compilador.** Confira o genesis antes de fixar `evm_version`; um contrato com `PUSH0`
+  compilado para Osaka não roda numa rede London.
+- **Nunca versione chave de nó ou keyfile.** As chaves dos validadores foram para o repositório público e a rede
+  teve de ser recriada com chaves novas. Regras do gitleaks para esses formatos desde o primeiro commit.
+- **`forge install` com tag:** o índice registra o commit da branch padrão, e só o disco fica na tag. Rode
+  `git add lib/<dep>` depois, para o índice gravar o commit da tag.
+- **Slither no CI:** a action precisa do `forge` instalado antes, e o build-info antigo confunde a análise
+  (`rm -rf out/build-info && forge build --build-info --force`).
+- **Volume do Keycloak e revogação no Vault:** permissões do volume nomeado e `revocation_statements` no mesmo
+  banco da credencial dinâmica só aparecem no teste de fumaça. Teste a revogação, não só a emissão.
+- **Proteção só depois do primeiro CI verde,** e com os nomes exatos dos jobs. Renomear um job exige atualizar o
+  `branch-protection.json` no mesmo PR.
+- **PR de uma branch antiga cheia de conflitos:** se a branch carrega commits que já entraram por squash, crie uma
+  branch nova a partir da `main` com um único commit, em vez de resolver conflito por conflito.
+- **Falha de rede no CI** (Maven Central, registro de imagens): reexecute só o job com `--failed`. Se repetir,
+  ponha cache e retry no job.
+- **Token padrão do Actions:** um PR aberto com ele não dispara os checks obrigatórios e fica travado. Use GitHub
+  App ou fine-grained PAT, e faça o workflow pular quando o segredo não existe.
+- **Semgrep no Python:** `urllib` com URL dinâmica é achado (aceita `file://`). Use `http.client` com host fixo e
+  contexto TLS explícito.
+- **Ponteiro de submódulo é commit fixo por desenho:** é isso que permite a BOM dizer o que foi entregue. Seguir a
+  `main` automaticamente quebraria a reprodutibilidade.
+- **GitHub Projects exige o escopo `project`** no token da conta; sem ele, marcos, issues e épico já dão a visão
+  por etapas.
+- **`ghctl` no Andromeda:**
+  - um comando por chamada, sem pipes nem variáveis;
+  - corpo de PR e de issue sempre por `--body-file`;
+  - `ghctl <projeto> fetch` no lugar de `git fetch`;
+  - no merge, nada de `--delete-branch`: depois do merge, rode `fetch` e `git switch -C main origin/main`;
+  - em repositório de outra conta, use `--as <conta>` para administrar e aprovar.
+
 ## Checklist para começar um projeto novo
+
+Design:
 
 - [ ] Etapa 0: formulário de decisões e `docs/architecture/README.md` criado
 - [ ] Pergunta do dinheiro respondida: entrada, custódia, saída, falha, devolução e fraude
@@ -255,8 +540,23 @@ técnicas (aqui, o HSM) correm em paralelo.
 - [ ] Modelo de dados com idempotência em índice único
 - [ ] Revisão geral
 - [ ] Revisão externa (antes e depois do LLD)
-- [ ] LLD dos contratos com catálogos e relatório de cobertura
+- [ ] LLD dos contratos com catálogos, matriz de rastreabilidade e relatório de cobertura
 - [ ] Sincronização com todos os validadores passando
 - [ ] Material para o time
-- [ ] Base de engenharia (CLAUDE.md, versões fixadas, Makefile, CI com gates de segurança)
+
+Engenharia:
+
+- [ ] Estrutura de repositórios decidida (meta-repo, um repositório por serviço, critério de pastas)
+- [ ] Toolchain por formulário, com `evm_version` igual à da rede-alvo
+- [ ] `CLAUDE.md`, `Makefile` com os gates do CI e `setup-report.md`
+- [ ] CI com gitleaks (regras do projeto), semgrep, Slither e summary; actions fixadas por SHA
+- [ ] Duas contas, `CODEOWNERS`, configuração de merge e proteção da `main` depois do primeiro CI verde
+- [ ] Laboratório com mTLS, scripts idempotentes, simuladores, rede igual à de produção e `make lab-smoke`
 - [ ] Provas de conceito das incógnitas técnicas
+- [ ] Workflows reutilizáveis chamados por SHA nos repositórios dos serviços
+- [ ] Fluxo trunk-based, check de título, release-please e BOM
+- [ ] Ambientes em `deploy/environments/` validados no CI e GitHub Environments com aprovação
+- [ ] Segredos `ISSUES_SYNC_TOKEN` e `RELEASE_PLEASE_TOKEN`
+- [ ] Plano de entregas por formulário, marcos, issues em `.issues/`, épico fixado e sync respondendo "nada a
+      sincronizar"
+- [ ] Primeira entrega pelo ciclo da etapa 20

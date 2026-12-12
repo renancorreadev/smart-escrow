@@ -1,0 +1,41 @@
+%% TO-BE - Ciclo de vida de uma TransactionIntent no tx-manager (um signer por papel, D39).
+%% UNKNOWN_SUBMISSION e RECONCILIATION_REQUIRED nao sao falha final: a reconciliacao decide.
+stateDiagram-v2
+    [*] --> RECEIVED: tx.requested persistido (insertIfAbsent pela idempotencyKey)
+    RECEIVED --> VALIDATED: destino e funcao conferidos no ChainRegistry
+    RECEIVED --> REJECTED: payload invalido ou chave repetida com outro payload
+    VALIDATED --> SIMULATED: eth_call sem revert
+    VALIDATED --> REJECTED: simulacao reverte
+    SIMULATED --> SIGNED: nonce reservado e signer assinou (bytes e hash gravados antes do envio)
+    SIMULATED --> REJECTED: signer recusou pela politica
+    SIGNED --> SUBMITTED: eth_sendRawTransaction aceito
+    SIGNED --> UNKNOWN_SUBMISSION: timeout ou resposta perdida
+    UNKNOWN_SUBMISSION --> PENDING: hash encontrado no no ou reenvio dos mesmos bytes
+    UNKNOWN_SUBMISSION --> RECONCILIATION_REQUIRED: nonce consumido por hash desconhecido
+    SUBMITTED --> PENDING
+    PENDING --> PENDING: substituicao com mesmo nonce e fee maior (linhagem replacesTxHash)
+    PENDING --> MINED_SUCCESS: receipt status 1
+    PENDING --> MINED_REVERTED: receipt status 0
+    PENDING --> RECONCILIATION_REQUIRED: nonce minerado por hash fora da linhagem
+    PENDING --> DROPPED_SUSPECTED: sumiu do mempool
+    PENDING --> CANCEL_REQUESTED: intencao cancelada antes de minerar
+    CANCEL_REQUESTED --> CANCELLED: tx de valor 0 para o proprio signer minerada com o mesmo nonce (D49)
+    CANCEL_REQUESTED --> MINED_SUCCESS: a original minerou antes do cancelamento
+    DROPPED_SUSPECTED --> RECONCILIATION_REQUIRED
+    MINED_SUCCESS --> FINALIZED: confirmacoes atingidas e evento esperado indexado
+    MINED_SUCCESS --> REORGED: bloco saiu da cadeia canonica
+    MINED_SUCCESS --> RECONCILIATION_REQUIRED: evento ou pos-condicao ausente
+    REORGED --> PENDING
+    RECONCILIATION_REQUIRED --> FINALIZED: resolvido como executado
+    RECONCILIATION_REQUIRED --> REJECTED: resolvido como nao executado
+
+    FINALIZED --> [*]
+    MINED_REVERTED --> [*]
+    REJECTED --> [*]
+    CANCELLED --> [*]
+
+    note right of PENDING
+        REPLACED e status de cada tentativa (hash), nao da intencao.
+        Quando um hash da linhagem minera, a intencao vai para MINED_SUCCESS
+        ou MINED_REVERTED e as demais tentativas ficam REPLACED.
+    end note

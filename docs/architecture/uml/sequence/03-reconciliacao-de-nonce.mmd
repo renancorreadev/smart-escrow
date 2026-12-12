@@ -1,0 +1,69 @@
+%% TO-BE - Reconciliacao de nonce e de transacoes nao terminais, por signer (um endereco por papel, D39)
+%% Regra de ouro: depois de assinada, a tx com aquele nonce precisa ser minerada ou substituida. Nunca fica buraco.
+sequenceDiagram
+    autonumber
+    participant J as ReconciliationJob
+    participant UC as ReconcileTransactionUseCase
+    participant DB as MongoDB
+    participant S as signer-service
+    participant RPC as No RPC
+    participant K as Kafka
+    participant SOC as Alertas (SOC)
+
+    loop a cada intervalo, para cada signer
+        J->>UC: reconciliar(chainId, signer)
+        UC->>RPC: eth_getTransactionCount(signer, latest) e (signer, pending)
+        UC->>DB: maior nonce local registrado e intencoes nao terminais
+        alt nonce latest maior que o maior nonce registrado localmente
+            UC->>DB: RECONCILIATION_REQUIRED e suspende envios deste signer
+            UC-)SOC: alerta critico: a chave foi usada fora do tx-manager
+            Note over SOC: Incidente: pausa e revogacao imediatas pelo Safe (D41)
+        end
+
+        loop cada intencao nao terminal, em ordem de nonce
+            alt SIGNED (crash entre assinar e enviar)
+                UC->>RPC: eth_sendRawTransaction com os mesmos bytes
+                alt already known ou nonce too low
+                    UC->>RPC: eth_getTransactionByHash
+                end
+                UC->>DB: PENDING
+            else UNKNOWN_SUBMISSION (timeout no envio)
+                UC->>RPC: eth_getTransactionByHash
+                alt encontrada
+                    UC->>DB: PENDING
+                else nao encontrada e nonce ainda livre
+                    UC->>RPC: reenvia os mesmos bytes
+                    UC->>DB: PENDING
+                else nonce consumido por outro hash
+                    UC->>DB: RECONCILIATION_REQUIRED
+                    UC-)SOC: alerta: nonce usado por tx desconhecida
+                end
+            else PENDING ha mais que stuckAfter
+                UC->>UC: GasPolicy calcula fees com alta minima de 10%
+                UC->>S: assinar o mesmo payload com o mesmo nonce e fees maiores
+                Note over UC,S: Para ATTESTOR as assercoes WebAuthn continuam validas, pois o actionHash nao inclui fees
+                S-->>UC: tx substituta assinada
+                UC->>DB: grava a substituta com replacesTxHash (linhagem)
+                UC->>RPC: eth_sendRawTransaction da substituta
+            else PENDING com receipt disponivel
+                UC->>RPC: eth_getTransactionReceipt
+                alt status 1
+                    UC->>DB: MINED_SUCCESS e FINALIZED apos confirmacoes, a outra da linhagem vira REPLACED
+                else status 0
+                    UC->>DB: MINED_REVERTED (sem reenvio automatico)
+                end
+                UC-)K: tx.result
+            else MINED_SUCCESS cujo bloco saiu da cadeia (reorg)
+                UC->>DB: REORGED e volta a PENDING
+            end
+        end
+
+        opt intencao com nonce reservado que foi cancelada antes de minerar
+            UC->>S: assinar cancelamento: transferencia de valor 0 para o proprio signer com o mesmo nonce (D49)
+            S-->>UC: tx de cancelamento assinada
+            UC->>RPC: eth_sendRawTransaction
+            Note over UC,RPC: Ocupa o nonce para nao travar as tx seguintes
+        end
+
+        UC->>DB: resync do proximo nonce local a partir do pending, se coerente
+    end

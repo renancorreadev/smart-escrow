@@ -1,0 +1,413 @@
+// TO-BE - Modelo de dados off-chain do Smart Escrow (MongoDB replica set).
+// Uma "Table" por colecao; TableGroup por banco logico (cada servico tem o seu, com usuario dinamico do Vault, D27).
+// Valores uint256 sao string decimal: decimal128 tem 34 digitos e uint256 chega a 78. Nunca double.
+// Classificacao: PUBLICO (tambem on-chain), INTERNO, CONFIDENCIAL, PESSOAL.
+
+Project smart_escrow {
+  database_type: 'MongoDB'
+  Note: 'TO-BE. Estado de negocio (escrow_api), estado transacional (tx_manager), indexacao (event_indexer), auditoria (audit) e registro do signer (signer) em bancos separados.'
+}
+
+// ============================================================ escrow_api
+TableGroup escrow_api {
+  escrows
+  escrow_counterparts
+  attestations
+  attestation_approvals
+  disputes
+  wallet_links
+  siwe_nonces
+  operator_passkeys
+  approval_policies
+  idempotency_keys
+  outbox
+  inbox
+}
+
+Table escrows {
+  _id string [pk, note: 'escrowId (UUID v7). INTERNO; vai on-chain como salt do CREATE2']
+  chain_id long [not null]
+  escrow_address string [unique, note: 'CREATE2 calculado na emissao do voucher. PUBLICO']
+  branch_id string [not null, note: 'agencia; usada na autorizacao fina (D34). INTERNO']
+  buyer_customer_id string [not null, note: 'sub do IdP, realm clientes. INTERNO']
+  seller_customer_id string [not null, note: 'INTERNO']
+  buyer_wallet string [not null, note: 'vinculada por SIWE. PUBLICO']
+  seller_wallet string [not null, note: 'PUBLICO']
+  arbiter_wallet string [not null, note: 'fixado no voucher (D56). PUBLICO']
+  terms_ref string [not null, note: 'referencia ao documento de termos no repositorio documental. CONFIDENCIAL']
+  terms_commitment string [not null, note: 'HMAC(sal secreto, termos) (D43). PUBLICO']
+  payment_token string [note: 'token da allowlist (D47); nulo se o pagamento for off-chain']
+  payment_amount string [not null, note: 'uint256 em string. CONFIDENCIAL off-chain; PUBLICO se on-chain']
+  fee_bps int [not null, note: 'taxa fotografada na criacao on-chain (D64); a mesma que o contrato aplica no settle']
+  deadline date [not null, note: 'prazo para cumprir (D51)']
+  voucher_deadline date
+  state string [not null, note: 'PROPOSED, ACCEPTED, VOUCHER_ISSUED, VOUCHER_EXPIRED, CREATED, READY, DISPUTED, PAYMENT_HELD, SETTLED, REFUNDED, CANCELLED, EXPIRED']
+  voucher_count int [not null, note: 'quantos vouchers ja foram emitidos (D61); auditoria de reemissoes']
+  version long [not null, note: 'lock otimista']
+  created_at date [not null]
+  updated_at date [not null]
+  Indexes {
+    (state, deadline) [name: 'ix_state_deadline']
+    buyer_customer_id [name: 'ix_buyer']
+    seller_customer_id [name: 'ix_seller']
+    (branch_id, state) [name: 'ix_branch_state']
+  }
+}
+
+Table escrow_counterparts {
+  escrow_id string [not null, ref: > escrows._id]
+  counterpart_id string [not null, note: 'id estavel; vai on-chain']
+  side string [not null, note: 'PAYMENT (comprador) ou DELIVERY (vendedor)']
+  kind string [not null, note: 'ON_CHAIN (deposito) ou OFF_CHAIN (atestacao)']
+  asset_address string [note: 'token ou NFT do ativo, se ON_CHAIN']
+  amount string [not null, note: 'uint256 em string; e o valor que o attest confere (D50)']
+  state string [not null, note: 'PENDING, FULFILLED']
+  evidence_commitment string [note: 'HMAC da evidencia, se OFF_CHAIN. PUBLICO']
+  Note: 'Embutido em escrows.counterparts[] (sempre 2). Modelado a parte so para o diagrama.'
+  Indexes {
+    (escrow_id, counterpart_id) [unique, name: 'uq_counterpart']
+  }
+}
+
+Table attestations {
+  _id string [pk, note: 'attestationId']
+  escrow_id string [not null, ref: > escrows._id]
+  counterpart_id string [not null]
+  evidence_ref string [not null, note: 'documento da evidencia no repositorio documental. CONFIDENCIAL']
+  evidence_commitment string [not null]
+  declared_amount string [not null, note: 'define a alcada (D36) e e conferido on-chain (D50)']
+  action_hash string [not null, note: 'hash do payload canonico assinado pelas passkeys']
+  state string [not null, note: 'PENDING_APPROVAL, AWAITING_CHECKER, SUBMITTED, ATTESTED, REJECTED, EXPIRED, FAILED']
+  policy_version long [not null, ref: > approval_policies._id, note: 'alcada vigente quando foi criada']
+  transaction_intent_id string [note: 'id da intencao no tx-manager']
+  created_at date [not null]
+  expires_at date [not null]
+  Indexes {
+    (state, created_at) [name: 'ix_queue']
+    (escrow_id, counterpart_id, state) [name: 'ix_counterpart']
+  }
+}
+
+Table attestation_approvals {
+  attestation_id string [not null, ref: > attestations._id]
+  approver_id string [not null, note: 'sub do IdP, realm funcionarios. INTERNO']
+  role string [not null, note: 'MAKER ou CHECKER']
+  credential_id string [not null, ref: > operator_passkeys._id]
+  assertion binData [not null, note: 'assercao WebAuthn sobre o action_hash; vai ao signer (D40)']
+  approved_at date [not null]
+  Note: 'Embutido em attestations.approvals[]. checker diferente de maker e garantido pela politica e conferido de novo no signer.'
+  Indexes {
+    (attestation_id, approver_id) [unique, name: 'uq_one_approval_per_person']
+    (attestation_id, role) [unique, name: 'uq_one_approval_per_role']
+  }
+}
+
+Table disputes {
+  _id string [pk, note: 'disputeId']
+  escrow_id string [not null, unique, ref: > escrows._id, note: 'no maximo uma disputa por negociacao']
+  arbiter_wallet string [not null]
+  opened_by string [not null, note: 'BUYER ou SELLER']
+  opened_at date [not null, note: 'do evento DisputeOpened (tempo do bloco)']
+  arbitration_deadline date [not null, note: 'opened_at + 24 dias (D54)']
+  evidence_refs array [note: 'documentos das duas partes. CONFIDENCIAL']
+  state string [not null, note: 'OPEN, RESOLVED, EXPIRED']
+  outcome string [note: 'DELIVERY_FULFILLED ou REFUND']
+  Indexes {
+    (arbiter_wallet, state) [name: 'ix_arbiter_queue']
+  }
+}
+
+Table wallet_links {
+  _id string [pk]
+  customer_id string [not null]
+  chain_id long [not null]
+  wallet string [not null, note: 'PUBLICO; a ligacao cliente-carteira e PESSOAL']
+  verified_at date [not null]
+  revoked_at date
+  Note: 'PESSOAL: liga identidade a endereco. Nunca vai on-chain nem para log.'
+  Indexes {
+    (chain_id, wallet) [unique, name: 'uq_wallet_owner', note: 'indice parcial: so links nao revogados']
+    customer_id [name: 'ix_customer']
+  }
+}
+
+Table siwe_nonces {
+  _id string [pk, note: 'nonce SIWE']
+  customer_id string [not null]
+  expires_at date [not null, note: 'indice TTL']
+  used_at date [note: 'uso unico (T04)']
+}
+
+Table operator_passkeys {
+  _id string [pk, note: 'credential_id WebAuthn']
+  operator_id string [not null]
+  public_key binData [not null, note: 'chave publica COSE']
+  sign_count long [not null]
+  status string [not null, note: 'ACTIVE ou REVOKED']
+  enrolled_by string [not null]
+  approved_by string [not null, note: 'maker-checker do time de seguranca (D48)']
+  created_at date [not null]
+  Note: 'Copia da aplicacao para validar a aprovacao na API (D37). O signer tem registro proprio (signer.signer_passkeys).'
+  Indexes {
+    (operator_id, status) [name: 'ix_operator']
+  }
+}
+
+Table approval_policies {
+  _id long [pk, note: 'versao']
+  single_approver_limit string [not null, note: 'R$ 50.000 em centavos (D36)']
+  currency string [not null]
+  proposed_by string [not null]
+  approved_by string [not null, note: 'mudar a alcada exige maker-checker (T11)']
+  effective_from date [not null]
+  Note: 'Versionada e so-append; nunca editada.'
+}
+
+Table idempotency_keys {
+  scope string [not null, note: 'cliente + rota']
+  key string [not null, note: 'Idempotency-Key']
+  payload_hash string [not null, note: 'mesma chave com outro payload devolve 409']
+  response_status int [not null]
+  response_body object [note: 'resposta gravada para repetir; sem dados sensiveis']
+  created_at date [not null]
+  expires_at date [not null, note: 'indice TTL']
+  Indexes {
+    (scope, key) [pk, name: 'pk_idempotency']
+  }
+}
+
+Table outbox {
+  _id string [pk, note: 'eventId (UUID v7)']
+  aggregate_id string [not null]
+  topic string [not null, note: 'ver kafka-topics.md']
+  key string [not null, note: 'chave de particao (ex.: endereco do signer)']
+  payload object [not null, note: 'envelope versionado']
+  created_at date [not null]
+  claimed_by string [note: 'instancia do publisher']
+  lease_until date
+  published_at date
+  Note: 'Gravado na mesma transacao do agregado (D10). Publisher por polling com lease (D19).'
+  Indexes {
+    (published_at, created_at) [name: 'ix_pending']
+  }
+}
+
+Table inbox {
+  consumer string [not null, note: 'ex.: chain-result-consumer, webhook-bolsao']
+  event_id string [not null]
+  processed_at date [not null, note: 'indice TTL longo']
+  Indexes {
+    (consumer, event_id) [pk, name: 'pk_inbox', note: 'deduplicacao de mensagens e webhooks']
+  }
+}
+
+// ============================================================ tx_manager
+TableGroup tx_manager {
+  transaction_intents
+  tx_attempts
+  nonce_leases
+  signer_accounts
+  tx_outbox
+}
+
+Table tx_outbox {
+  _id string [pk, note: 'eventId']
+  aggregate_id string [not null, note: 'id da intencao']
+  topic string [not null, note: 'escrow.tx.result ou audit.events']
+  key string [not null]
+  payload object [not null]
+  created_at date [not null]
+  claimed_by string
+  lease_until date
+  published_at date
+  Note: 'Mesmo papel do outbox da escrow-api: tx.result e eventos de auditoria (ex.: SigningRefused) no mesmo commit da mudanca de estado (I-O7).'
+  Indexes {
+    (published_at, created_at) [name: 'ix_tx_outbox_pending']
+  }
+}
+
+Table transaction_intents {
+  _id string [pk]
+  idempotency_key string [not null, unique]
+  payload_hash string [not null]
+  source_topic string [not null, note: 'o papel precisa bater com o topico (ACL, D42)']
+  chain_id long [not null]
+  signer_role string [not null, note: 'ATTESTOR, SETTLER, KYC_REGISTRAR, AUDIT_ANCHOR']
+  signer_address string [not null]
+  to string [not null]
+  data string [not null, note: 'calldata hex']
+  approval_proof object [note: 'assercoes WebAuthn; obrigatorio para ATTESTOR (D40)']
+  state string [not null, note: 'ver uml/state/transacao.mmd']
+  nonce long
+  gas_limit string
+  version long [not null]
+  created_at date [not null]
+  updated_at date [not null]
+  Indexes {
+    (chain_id, signer_address, state) [name: 'ix_reconcile']
+  }
+}
+
+Table tx_attempts {
+  intent_id string [not null, ref: > transaction_intents._id]
+  tx_hash string [not null, unique]
+  raw_tx binData [not null, note: 'bytes assinados, gravados antes do envio (I-O10)']
+  max_fee_per_gas string [not null]
+  max_priority_fee_per_gas string [not null]
+  replaces_tx_hash string
+  status string [not null, note: 'SENT, MINED, REPLACED']
+  kind string [not null, note: 'ORIGINAL, REPLACEMENT, CANCELLATION (D49)']
+  sent_at date
+  Note: 'Embutido em transaction_intents.attempts[].'
+}
+
+Table nonce_leases {
+  chain_id long [not null]
+  signer_address string [not null]
+  nonce long [not null]
+  intent_id string [not null, unique, ref: - transaction_intents._id]
+  state string [not null, note: 'RESERVED, USED, RELEASED, CANCELLED']
+  expires_at date [not null]
+  Indexes {
+    (chain_id, signer_address, nonce) [pk, name: 'uq_nonce_per_signer', note: 'I-O1']
+  }
+}
+
+Table signer_accounts {
+  chain_id long [not null]
+  role string [not null]
+  address string [not null]
+  next_nonce long [not null]
+  suspended boolean [not null, note: 'divergencia de nonce suspende os envios (I-O2)']
+  suspended_reason string
+  Indexes {
+    (chain_id, role) [pk, name: 'pk_signer_account']
+    (chain_id, address) [unique, name: 'uq_signer_address']
+  }
+}
+
+// ============================================================ event_indexer
+TableGroup event_indexer {
+  checkpoints
+  processed_events
+  known_escrows
+  indexer_outbox
+}
+
+Table indexer_outbox {
+  _id string [pk, note: 'eventId']
+  aggregate_id string [not null, note: 'endereco do escrow']
+  topic string [not null, note: 'escrow.chain.events ou audit.events']
+  key string [not null]
+  payload object [not null]
+  created_at date [not null]
+  claimed_by string
+  lease_until date
+  published_at date
+  Note: 'Gravado na mesma transacao de processed_events e do checkpoint; publicacao em ordem por escrow.'
+  Indexes {
+    (published_at, created_at) [name: 'ix_indexer_outbox_pending']
+  }
+}
+
+Table checkpoints {
+  chain_id long [not null]
+  stream string [not null, note: 'ex.: factory, escrows, audit-anchor']
+  last_block long [not null]
+  last_block_hash string [not null, note: 'detecta reorg']
+  updated_at date [not null]
+  Indexes {
+    (chain_id, stream) [pk, name: 'pk_checkpoint']
+  }
+}
+
+Table processed_events {
+  chain_id long [not null]
+  tx_hash string [not null]
+  log_index int [not null]
+  block_number long [not null]
+  block_hash string [not null]
+  emitter string [not null, note: 'endereco conferido pelo CREATE2']
+  event_name string [not null]
+  published_at date
+  Indexes {
+    (chain_id, tx_hash, log_index) [pk, name: 'pk_event', note: 'deduplicacao']
+    (chain_id, block_number) [name: 'ix_block', note: 'reprocessar em reorg']
+  }
+}
+
+Table known_escrows {
+  chain_id long [not null]
+  escrow_address string [not null]
+  escrow_id string [not null]
+  created_block long [not null]
+  Indexes {
+    (chain_id, escrow_address) [pk, name: 'pk_known_escrow']
+  }
+}
+
+// ============================================================ audit (base separada, so-append)
+TableGroup audit {
+  audit_events
+  audit_anchors
+}
+
+Table audit_events {
+  _id string [pk, note: 'eventId do outbox; deduplica entrega repetida']
+  seq long [not null, unique, note: 'ordem da cadeia']
+  occurred_at date [not null, note: 'UTC']
+  actor_type string [not null, note: 'CUSTOMER, OPERATOR, ARBITER, SERVICE, ANONYMOUS']
+  actor_id string [note: 'so identidade verificada; nulo se nao autenticado']
+  action string [not null]
+  target_type string [not null]
+  target_id string [not null]
+  outcome string [not null, note: 'ATTEMPTED, DENIED, SUCCEEDED, FAILED']
+  correlation_id string [not null, note: 'gerado pelo servidor']
+  prev_hash string [not null]
+  hash string [not null, note: 'hash(prev_hash + evento canonico)']
+  anchor_batch_id string [ref: > audit_anchors._id]
+  Note: 'INTERNO/CONFIDENCIAL. Sem token, senha, corpo de requisicao ou dado pessoal livre. Servicos so fazem append; SOC so le.'
+}
+
+Table audit_anchors {
+  _id string [pk, note: 'batch_id']
+  from_seq long [not null]
+  to_seq long [not null]
+  merkle_root string [not null, note: 'PUBLICO (on-chain, AuditAnchor)']
+  intent_id string [note: 'intencao AUDIT_ANCHOR no tx-manager']
+  tx_hash string
+  block_number long
+  anchored_at date
+  verified_at date [note: 'ultima verificacao do AuditVerifier']
+}
+
+// ============================================================ signer (base propria do signer-service)
+TableGroup signer {
+  signer_passkeys
+  signing_log
+}
+
+Table signer_passkeys {
+  _id string [pk, note: 'credential_id']
+  operator_id string [not null]
+  public_key binData [not null]
+  status string [not null]
+  enrolled_by string [not null]
+  approved_by string [not null]
+  enrollment_signatures array [not null, note: 'duas assinaturas de membros distintos do time de seguranca sobre (credential_id, operator_id, public_key, status) (D59)']
+  Note: 'Registro proprio do signer (D48, D58). Escrito so pela ferramenta de cadastro do time de seguranca; o signer so le e ignora registro sem as duas assinaturas validas.'
+}
+
+Table signing_log {
+  _id string [pk]
+  requested_by string [not null, note: 'sujeito do certificado mTLS']
+  role string [not null]
+  chain_id long [not null]
+  to string [not null]
+  selector string [not null]
+  payload_hash string [not null]
+  decision string [not null, note: 'SIGNED ou REFUSED']
+  reason string
+  decided_at date [not null]
+  Note: 'So-append. Nunca guarda o material da chave nem o payload completo.'
+}

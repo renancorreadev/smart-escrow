@@ -1,0 +1,55 @@
+%% TO-BE - Disputa com arbitro e os tres caminhos de reembolso (D14, D15, D51, D54, D55)
+sequenceDiagram
+    autonumber
+    actor P as Comprador ou vendedor
+    participant WP as Carteira da parte
+    actor A as Arbitro
+    participant WA as Carteira do arbitro
+    actor Q as Qualquer conta
+    participant E as Escrow
+    participant NFT as ReceivableNFT
+    participant API as escrow-api
+    participant IDX as event-indexer
+
+    P->>WP: abrir disputa
+    WP->>E: openDispute(reasonCommitment)
+    E->>E: guardas: Active ou Ready, nao pausado, msg.sender e comprador ou vendedor
+    alt alguma guarda falha
+        E-->>WP: revert
+    end
+    E->>NFT: lock(tokenId)
+    E->>E: estado Disputed e disputeOpenedAt = block.timestamp
+    E-->>WP: emite DisputeOpened
+    IDX-)API: escrow.events (DisputeOpened)
+    API->>API: negociacao DISPUTED, disputa aberta para o arbitro fixado no voucher (D56)
+
+    A->>API: GET /disputes?status=OPEN
+    A->>API: GET /disputes/{disputeId} (evidencias das duas partes)
+    alt arbitro decide dentro de 24 dias (D54)
+        A->>WA: assina a decisao
+        WA->>E: resolveDispute(outcome)
+        E->>E: guardas: Disputed, msg.sender e o arbitro da negociacao, antes de disputeOpenedAt + 24 dias
+        alt outcome = entrega cumprida
+            E->>E: mesmo caminho do settle (entrega, taxa, pagamento ou PaymentHeld)
+            E-->>WA: emite DisputeResolved e Settled ou PaymentHeld
+        else outcome = reembolso
+            E->>E: devolve cada contrapartida on-chain a quem depositou e queima o NFT
+            E-->>WA: emite DisputeResolved e Refunded
+        end
+    else 24 dias sem decisao
+        Q->>E: refund()
+        E->>E: guardas: Disputed e prazo de arbitragem vencido (vale mesmo pausado, D55)
+        E->>E: devolve cada contrapartida on-chain a quem depositou e queima o NFT
+        E-->>Q: emite Refunded
+    end
+
+    Note over Q,E: Sem disputa: em Active apos o deadline, qualquer conta chama refund (D51), mesmo pausado (D55). Em Ready o refund reverte.
+    Q->>E: refund()
+    E->>E: guardas: Active e block.timestamp maior ou igual ao deadline
+    alt Ready, Settled ou antes do deadline
+        E-->>Q: revert
+    end
+    E->>E: CEI: estado Refunded antes de transferir
+    E->>E: devolve cada contrapartida on-chain a quem depositou e queima o NFT
+    E-->>Q: emite Refunded
+    IDX-)API: escrow.events (DisputeResolved, Settled, PaymentHeld ou Refunded)

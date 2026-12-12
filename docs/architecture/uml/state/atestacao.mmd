@@ -1,0 +1,23 @@
+%% TO-BE - Estados de uma atestacao na escrow-api (D36, D37, D40). Recurso: /attestations/{attestationId}
+stateDiagram-v2
+    direction LR
+    [*] --> PENDING_APPROVAL: POST /escrows/{escrowId}/counterparts/{counterpartId}/attestations
+    PENDING_APPROVAL --> SUBMITTED: maker aprova com passkey e valor ate a alcada
+    PENDING_APPROVAL --> AWAITING_CHECKER: maker aprova com passkey e valor acima da alcada
+    PENDING_APPROVAL --> EXPIRED: desafio WebAuthn ou prazo vencido
+    AWAITING_CHECKER --> SUBMITTED: checker aprova (pessoa distinta, sem conflito, dentro da alcada dele)
+    AWAITING_CHECKER --> REJECTED: checker recusa
+    AWAITING_CHECKER --> EXPIRED: prazo de revisao vencido
+    SUBMITTED --> ATTESTED: CounterpartAttested indexado
+    SUBMITTED --> FAILED: tx REJECTED ou MINED_REVERTED (signer recusou, pausa ou valor divergente)
+
+    ATTESTED --> [*]
+    REJECTED --> [*]
+    EXPIRED --> [*]
+    FAILED --> [*]
+
+    note right of FAILED
+        Recusa do signer por falta de prova gera alerta ao SOC
+        (metrica do signer no Prometheus e evento SigningRefused na auditoria):
+        indica possivel comprometimento da escrow-api ou do Kafka.
+    end note

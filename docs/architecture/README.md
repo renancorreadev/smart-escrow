@@ -1,0 +1,214 @@
+# Arquitetura do Smart Escrow
+
+Status geral: **TO-BE** (planejamento; nada implementado). Cada decisão abaixo vira um ADR em `adr/` quando o
+desenho estabilizar.
+
+## Artefatos
+
+| Artefato | Fonte | Status |
+| --- | --- | --- |
+| C1 Contexto | `c4/workspace.dsl` (view `C1-Contexto`) | fechado; validado |
+| C2 Containers | `c4/workspace.dsl` (views `C2-OffChain`, `C2-Seguranca`, `C2-Observabilidade`, `C2-OnChain`) | em revisão; validado |
+| C3 Componentes (hexagonal) | `c4/workspace.dsl` (views `C3-EscrowApi`, `C3-EscrowApi-Seguranca`, `C3-TxManager`, `C3-EventIndexer`, `C3-AuditService`, `C3-Signer`) | em revisão; validado |
+| C4 Code do tx-manager | `uml/class/tx-manager-code.mmd` + regras em `uml/class/tx-manager-code.md` | em revisão; validado |
+| Estados | `uml/state/negociacao-on-chain.mmd`, `negociacao-off-chain.mmd`, `atestacao.mmd`, `transacao.mmd` | rascunho; validado |
+| Invariantes | `security/invariants.md` (16 on-chain, 14 off-chain, cada uma com o teste) | rascunho |
+| Revisão geral | `review/2026-12-11-revisao-geral.md` | 10 achados: 7 corrigidos, 3 decididos (D59–D61) |
+| ADRs | `adr/0001` a `adr/0008` (índice em `adr/README.md`) | aceitos |
+| Sequências | `uml/sequence/01` criação, `02` atestação, `03` reconciliação de nonce, `04` depósito e liquidação, `05` disputa e reembolso | rascunho; validado |
+| Modelo de dados | `data/model.dbml` (23 coleções em 5 bancos), `data/kafka-topics.md`, `data/README.md` (classificação e DFD de informação) | rascunho; validado |
+| Threat model (STRIDE) | `security/threat-model.md` (DFD + 42 ameaças) | rascunho; DFD validado; controles N1–N7 aguardam decisão |
+
+## Princípio do produto
+
+O Smart Escrow é um **escrow tokenizado**. Toda negociação tem sempre um **vendedor** e um **comprador**, e o
+vendedor pode vender **qualquer coisa**, desde que exista um contrato assinado pelas duas partes (D74). O contrato
+fica fora da chain (`terms_ref`); on-chain vai só o compromisso dele (`termsCommitment`, D43).
+
+O comprador paga por **Pix** (D79). O banco congela os reais na conta bolsão e a plataforma emite o mesmo valor em
+**tokens BRL** direto no escrow (D75, D76): é a contrapartida de pagamento, on-chain. A contrapartida de entrega
+pode ser um token custodiado pelo `Escrow` (ERC-20 ou ERC-721) ou algo fora da chain (bem físico, serviço),
+confirmado por atestação. Na liquidação, o BRL é queimado e o banco paga por Pix o detentor do recebível (D77).
+
+Exemplo: um PlayStation 5 por R$ 5.000. Pix de R$ 5.000 → 5.000 BRL no escrow → entrega atestada → BRL queimado →
+Pix de R$ 4.950 ao vendedor (taxa de 1%).
+
+## Convenções de nomes
+
+- **Documentação em português; tudo que vira código em inglês:** rotas, campos de payload, identificadores, enums de
+  estado, eventos de contrato, funções Solidity e tópicos Kafka.
+- **Negociação** é o nome do escrow na linguagem de negócio e na interface ("abrir negociação", "negociação #123").
+  No código, o nome continua `Escrow`.
+- **Contrapartida** (`counterpart`) é cada lado da negociação: a contrapartida de pagamento (comprador) e a
+  contrapartida de entrega (vendedor). Não use "perna", "obrigação", `leg` nem `obligation` (veja o `glossary.md`).
+- Rotas no plural, por recurso, em kebab-case. Ações com ciclo de vida próprio viram sub-recurso, e não verbo na URL.
+
+| Rota | Uso |
+| --- | --- |
+| `POST /wallet-links` | vincula carteira ao usuário por SIWE |
+| `POST /escrows` | o comprador propõe a negociação (`PROPOSED`) |
+| `POST /escrows/{escrowId}/acceptance` | o vendedor aceita os termos (`ACCEPTED`) |
+| `POST /escrows/{escrowId}/voucher` | o comprador obtém o voucher EIP-712 depois do aceite, ou reemite um voucher vencido (D61) |
+| `POST /escrows/{escrowId}/cancellation` | comprador cancela ou vendedor recusa, antes da criação on-chain |
+| `GET /escrows/{escrowId}` | consulta (autorização por objeto) |
+| `POST /escrows/{escrowId}/counterparts/{counterpartId}/attestations` | pede a atestação de uma contrapartida off-chain e devolve o desafio WebAuthn |
+| `GET /attestations?status=AWAITING_CHECKER` | fila do checker |
+| `GET /attestations/{attestationId}` | detalhe e evidência para revisão |
+| `POST /attestations/{attestationId}/approvals` | aprovação do maker ou do checker (asserção da passkey) |
+| `GET /transactions/{transactionId}` | acompanha a transação on-chain |
+| `GET /disputes?status=OPEN` | fila do árbitro (só as disputas atribuídas a ele) |
+| `GET /disputes/{disputeId}` | evidências das duas partes para a decisão |
+| `POST /webhooks/omnibus-account` | movimentação fiat da conta bolsão (mTLS ou HMAC + timestamp + id único) |
+| `POST /webhooks/delivery-evidence` | evidência de entrega das fontes externas |
+| `POST /webhooks/kyc` | mudança de status de KYC vinda do sistema do banco (mTLS) |
+
+## Decisões tomadas (candidatas a ADR)
+
+| # | Decisão | Motivo resumido |
+| --- | --- | --- |
+| D1 | Backend Java 21 + Spring Boot + Web3j, arquitetura hexagonal | tipagem forte, ecossistema Kafka/Mongo, PKCS#11 nativo |
+| D2 | Modelo não custodial: as partes assinam na própria carteira | menor risco e regulação para a plataforma |
+| D3 | A plataforma assina só como **atestador** (contrapartidas off-chain) e **liquidante** (dispara o DvP); papéis ampliados pela D39 | só essas tx passam pela fila e pelo controle de nonce |
+| D4 | Signer próprio com SoftHSM2 via PKCS#11 | a chave nunca sai do HSM; mesma API de HSM real em produção |
+| D5 | Escrow com **contrapartidas genéricas**: on-chain (token, troca atômica) ou off-chain (atestada) | atende qualquer negociação entre duas partes |
+| D6 | Conta bolsão = conta omnibus fiat (banco/Pix); on-chain só vai a referência (hash) | rastreabilidade sem expor dado pessoal ou financeiro |
+| D7 | NFT ERC-721 = recebível do vendedor; quem detém recebe na liquidação | permite cessão e antecipação do recebível |
+| D8 | Contratos UUPS; upgrade e pausa via Safe multisig + TimelockController | correção sem migração, com atraso e quórum |
+| D9 | Laboratório em Anvil (chain id 31337), com Safe implantado no Anvil | rápido; simula reorg e nonce; governança fiel |
+| D10 | MongoDB em replica set; outbox transacional para o Kafka | transação multi-documento e change streams |
+| D11 | Kafka com chave de partição = endereço do signer; nonce alocado com lease no MongoDB | escritor único por endereço, sem buraco nem colisão de nonce |
+| D12 | Diagramas: Structurizr DSL (C4) + Mermaid (o resto) | C4 com fonte única; o resto renderiza na lousa e no Preview |
+| D13 | A plataforma atesta contrapartidas off-chain (HSM) com base em evidência registrada off-chain | UX simples e trilha auditável; a plataforma é ponto de confiança declarado |
+| D14 | Árbitro decide disputas pela própria carteira; o NFT do recebível fica travado durante a disputa | não se negocia recebível contestado |
+| D15 | Escrow expira por prazo; qualquer conta pode chamar o reembolso | sem keeper; fundos nunca ficam presos |
+| D16 | **Substituída pela D84.** Sem account abstraction no MVP; o contrato autoriza por `msg.sender`, o que já funciona com smart accounts | MVP enxuto; EIP-1271 só se houver assinatura off-chain das partes |
+| D17 | Taxa em bps na contrapartida de pagamento, para a tesouraria (Safe); alteração via timelock, com teto fixo no código | receita sem dar poder ilimitado ao admin |
+| D18 | Um repo Maven multi-módulo com 3 deployables (escrow-api, tx-manager, event-indexer) + signer-service; ampliado para 4 deployables pela D38 | escalam separados; o tx-manager é o escritor único de nonce |
+| D19 | Outbox publicado por polling com claim/lease no MongoDB | simples, durável e testável; latência baixa o bastante |
+| D20 | Um contrato por escrow, criado pela factory como **BeaconProxy**; `UpgradeableBeacon` dono do Timelock | isola fundos por escrow e mantém o upgrade único (D8); clone EIP-1167 não é atualizável |
+| D21 | Factory e ReceivableNFT em UUPS, com o mesmo Timelock | regras evoluem sob governança com atraso |
+| D22 | Papéis centralizados num `AccessManager` (OpenZeppelin) consultado por todos os escrows | um lugar para conceder e revogar atestador, liquidante, árbitro e pausa |
+| D23 | O indexer filtra logs por tópico e valida o emissor contra o registro da factory; refinado pela D25 (endereço CREATE2 calculado) | endereços de escrow são dinâmicos; contrato falso não entra na trilha |
+| D24 | Criação do escrow pela parte (carteira) com **voucher EIP-712** assinado pelo HSM (papel `TERMS_APPROVER`: escrowId, partes, hash dos termos, chainId, deadline, uso único) | não custodial, só cliente aprovado (KYC) cria escrow, e o voucher não consome nonce da plataforma |
+| D25 | Escrows criados com **CREATE2** (salt = escrowId; BeaconProxy sem dados de init + `initialize` na mesma tx); o signer calcula o endereço offline e recusa destino divergente | política do signer pura, sem confiar em RPC nem no tx-manager |
+| D26 | Transferência do NFT do recebível só para endereços com KYC (registro de identidade on-chain) | cessão de recebível só entre clientes conhecidos |
+| D27 | Vault no laboratório: credenciais dinâmicas do MongoDB | senha de banco com TTL e revogação automática |
+| D28 | Auditoria com cadeia de hashes + **raiz Merkle ancorada on-chain** periodicamente (papel `AUDIT_ANCHOR` no HSM, endereço próprio) | prova de não adulteração verificável por terceiros, inclusive contra admin do banco |
+| D29 | Observabilidade: OTel Collector + Prometheus + Grafana + Loki + Tempo | métricas, logs e traces correlacionados; alertas de nonce, signer, indexer e outbox |
+| D30 | Supply chain no MVP: SBOM CycloneDX + SCA (OSV-Scanner / Dependency-Check) | saber o que roda e o que está vulnerável |
+| D31 | Spring Boot 4 (Spring Security 7) com Java 21 | versão atual, alvo das skills de segurança e observabilidade |
+| D32 | Keycloak endurecido: admin console/API fora da rede da aplicação, realm master sem uso, sem Dynamic Client Registration, sem impersonation, sem admin delegado (FGAP), patch com prazo | os CVEs de 2026 atacam o plano de administração do IdP |
+| D33 | Realms separados: clientes × funcionários | comprometer um realm não dá acesso ao outro |
+| D34 | O IdP só **autentica**; a autorização fina fica na aplicação, em políticas Java versionadas e testadas | IdP comprometido não decide o que alguém pode fazer |
+| D35 | A aplicação depende só de OIDC/JWT padrão (port de autenticação) | trocar o IdP é configuração, não reescrita |
+| D36 | Ações de operador por **alçada**: até R$ 50.000, um operador com passkey; acima, maker-checker (checker ≠ maker, sem conflito de interesse). Valor ajustável por configuração auditada | simples no dia a dia, com duas pessoas onde o prejuízo é grande |
+| D37 | Passkeys (WebAuthn) cadastradas e validadas **pela aplicação**; a assinatura cobre o hash exato da ação aprovada | IdP comprometido não forja aprovação; o usuário aprova o que vê |
+| D38 | Quarto deployable **audit-service** (ajusta D18): consome `audit.events`, encadeia por hash numa base de auditoria separada e pede a ancoragem Merkle | só ele tem credencial de escrita na auditoria; segregação de quem opera e quem registra |
+| D39 | Uma chave e um endereço por papel no HSM: `ATTESTOR`, `SETTLER`, `TERMS_APPROVER` (só typed data), `KYC_REGISTRAR`, `AUDIT_ANCHOR` | menor privilégio; cada endereço é uma partição Kafka independente, então um papel travado não bloqueia os outros |
+| D40 | (N1) Para assinar como `ATTESTOR`, o signer confere a asserção WebAuthn do operador (e do checker, acima da alçada) sobre o payload final, com as chaves públicas do **registro de passkeys do próprio signer** | escrow-api, tx-manager ou Kafka comprometidos não atestam sozinhos; o maker-checker vale até a assinatura |
+| D41 | (N2) Pausa emergencial e revogação de papel imediatas pelo Safe (sem timelock); despausar, upgrade, taxa e concessão de papel continuam com timelock de 48 h | contém chave vazada em minutos; o poder imediato só serve para parar, nunca para mover fundos |
+| D42 | (N3) Kafka com mTLS e ACL por tópico desde o laboratório; só a escrow-api produz pedidos de atestação e liquidação, e só o audit-service produz pedidos de ancoragem | produtor falso não injeta pedido de tx; o teste de ACL existe desde o início |
+| D43 | (N4) On-chain só vão compromissos com sal secreto (HMAC), nunca hash simples de dado previsível | hash de CPF ou de termos não é revertido por força bruta |
+| D44 | (N6) KYC do detentor revogado com escrow aberto: a contrapartida de pagamento fica retida até regularizar | nunca paga a quem perdeu o KYC; prazo e rito de regularização a definir com compliance |
+| D45 | Duas aprovações + CODEOWNERS nas pastas do signer, dos contratos e das políticas de autorização (reduz R3) | um desenvolvedor ou conta comprometida não muda sozinho o que assina ou o que custodia |
+| D46 | (N5) O voucher fixa o endereço do comprador; a factory exige `msg.sender` igual a ele | quem copia o voucher do mempool não cria o escrow |
+| D47 | (N7) Allowlist de tokens aceitos nas contrapartidas on-chain, mantida pela governança (Safe + timelock) | token com taxa, rebase ou hook não quebra a contabilidade |
+| D48 | Passkeys de operador entram no registro do signer só por um processo separado, com maker-checker do time de segurança; a escrow-api não escreve nesse registro | API comprometida não cadastra passkey falsa e não anula a D40 |
+| D49 | (P15) Tx de cancelamento: o signer aceita, para qualquer papel, uma tx de valor 0 para o próprio endereço com o nonce de uma intenção cancelada | um nonce abandonado não trava as tx seguintes do papel; a operação não move valor |
+| D50 | (P16) `attest(counterpartId, evidenceCommitment, declaredAmount)` reverte se `declaredAmount` divergir do valor registrado da contrapartida | o signer aplica a alçada sobre um valor garantido on-chain, sem confiar na escrow-api nem no RPC |
+| D51 | (P21) O deadline é o prazo para **cumprir**: `refund` só em `Active` depois do deadline; em `Ready`, só `settle`, a qualquer momento | nunca se desfaz uma negociação em que as duas partes já cumpriram |
+| D52 | (P17) O vendedor aceita os termos na API (`ACCEPTED`) antes de o voucher ser emitido | ninguém cria negociação on-chain contra um vendedor que não concordou |
+| D53 | (P20) Em `Ready`, `settle` pode ser chamado pelo `SETTLER`, pelo comprador, pelo vendedor ou pelo detentor do NFT | se a plataforma parar, as partes liquidam sozinhas |
+| D54 | (P18) Prazo de arbitragem de **24 dias** a partir da abertura da disputa; vencido sem decisão, qualquer conta pode chamar o reembolso | fundos nunca ficam presos numa disputa |
+| D55 | (P19) Com o sistema pausado, o `refund` continua liberado (após o deadline em `Active`, ou após o prazo de arbitragem em `Disputed`) | a pausa contém o incidente sem prender o dinheiro do cliente |
+| D56 | (P22) O árbitro de cada negociação é fixado no voucher na criação, escolhido de uma lista aprovada (papel `ARBITER` no AccessManager, concedido via timelock); a factory confere o papel | as partes sabem quem decide desde o início; nenhum papel novo no HSM |
+| D57 | Pedidos de tx em dois tópicos: `escrow.tx.requested` (só a escrow-api produz) e `audit.anchor.requested` (só o audit-service produz); o tx-manager confere o papel do signer contra o tópico de origem (refina D42) | a ACL do Kafka é por tópico, não por partição; com um tópico só, a escrow-api poderia pedir tx de ancoragem |
+| D58 | (P23) Registro de passkeys do signer em base própria no MongoDB (`signer_passkeys`): o signer só lê; só a ferramenta de cadastro do time de segurança escreve | revogação imediata, com a mesma operação (Vault, backup) dos outros bancos |
+| D59 | (R-08) Cada passkey do registro do signer leva a assinatura de **dois membros do time de segurança** (chaves de cadastro); o signer ignora passkey sem as duas assinaturas válidas | escrever no banco não basta: um admin do MongoDB não anula a D40 |
+| D60 | (R-09) O recebível é um direito **condicionado à entrega**: se a negociação for reembolsada, o NFT é queimado sem pagamento. A transferência do NFT fica travada nos **3 dias** antes do deadline enquanto a negociação estiver `Active` (e sempre em `Disputed`) | risco explícito para quem compra o recebível; ninguém compra um recebível na véspera do reembolso |
+| D61 | (R-10) Voucher vencido sem criação pode ser reemitido (mesmo `escrowId`, novo deadline), sem refazer o aceite do vendedor; a negociação só expira de vez se o próprio prazo dela vencer antes da criação | o CREATE2 e o uso único se referem ao `escrowId`, então reemitir não abre brecha |
+| D62 | (LLD CONFLICT-02) As instâncias de `Escrow` consultam `accessManager.hasRole(roleId, msg.sender)` e exigem atraso de execução zero; o modificador `restricted` fica só nos contratos de endereço fixo | nenhuma configuração no `AccessManager` por negociação; a factory não vira admin |
+| D63 | (LLD OPEN-03, decidido pelo assistente a pedido do usuário) Contrapartidas on-chain aceitam **ERC-20 e ERC-721** da allowlist; ERC-1155 fica de fora | pagamentos (stablecoins, tokens regulados ERC-3643) são ERC-20; ativo único é ERC-721; ERC-1155 traria callback obrigatório e um terceiro caminho de custódia |
+| D64 | (LLD OPEN-04) A taxa é **fotografada na criação** da negociação | as partes sabem a taxa desde o início; mudança de taxa só vale para negociações novas |
+| D65 | (LLD OPEN-05, parcial) Taxa inicial de **1% (100 bps)**; o valor do teto `MAX_FEE_BPS` continua em aberto | — |
+| D66 | (LLD OPEN-06) `EscrowFactory.revokeVoucher(escrowId)` pelo `TERMS_APPROVER` quando a negociação é cancelada off-chain com voucher emitido; o papel passa a enviar tx além de assinar typed data (ajusta D39) | negociação cancelada na API não pode mais ser criada on-chain |
+| D67 | (LLD OPEN-08) `resolveDispute` também exige o papel `ARBITER`: árbitro revogado não decide | árbitro comprometido ou afastado não decide; substituição pela D71 |
+| D68 | (LLD CONFLICT-01) Pausa global num único flag da `EscrowFactory`, consultado por `Escrow`, `ReceivableNFT` e `IdentityRegistry`; uma tx do Safe pausa tudo | `Pausable` por instância exigiria uma tx por negociação aberta durante o incidente |
+| D69 | (LLD OPEN-05) `MAX_FEE_BPS = 100` (1%), igual à taxa inicial: a taxa só pode **baixar** sem upgrade | garantia máxima ao cliente; subir a taxa exige nova implementação, com timelock |
+| D70 | **Aposentada pela D85.** (LLD OPEN-07) Negociação com as duas contrapartidas off-chain é permitida: o contrato é a fonte da verdade de **quando** e **para quem** (detentor do NFT) o banco libera o dinheiro da conta bolsão, sem DvP atômico | cobre a venda de qualquer coisa (bem físico, serviço) paga por Pix |
+| D71 | (LLD OPEN-09) Árbitro revogado com disputa aberta: a governança nomeia um substituto via timelock e o prazo de 24 dias continua contando | revogar não basta para decidir a disputa; a troca fica pública 48 h antes de valer |
+| D72 | (LLD) Aprovadas as propostas PROP-01/02 (storage ERC-7201; uma negociação por `Escrow`, contrapartidas em campos fixos), PROP-06 (fronteiras de tempo) e PROP-07/08/10 (`escrowId` `bytes32` = salt = `tokenId`; KYC com `validUntil`; KYC checado na criação, na transferência do NFT e no settle) | — |
+| D73 | (LLD) Aprovadas PROP-09 (âncora sequencial), PROP-11 (`releaseHeldPayment` por qualquer conta) e PROP-12 (taxa à tesouraria já no settle); o `AuditAnchor` passa a ser **UUPS** (substitui PROP-13), com o mesmo timelock | o endereço da âncora é permanente para quem verifica a auditoria |
+| D74 | O vendedor assina on-chain (EIP-712, na própria carteira) o aceite do `termsCommitment`; a factory confere essa assinatura, além do voucher, na criação | prova on-chain de que as duas partes aceitaram o mesmo contrato |
+| D75 | **Token de recibo BRL:** o comprador paga por Pix na conta bolsão; o banco congela os reais vinculados à negociação e a plataforma emite tokens **BRL** 1:1 direto no escrow. **Muda o sentido da D2:** as partes continuam sem entregar chaves, mas o dinheiro fica sob custódia do banco | sem parceiro de on-ramp, sem câmbio, sem stablecoin; o escrow funciona igual com a contrapartida de pagamento on-chain |
+| D76 | O token BRL é **restrito**: só a plataforma emite, só um escrow registrado recebe, nunca sai do escrow, e é queimado no desfecho | não circula, então não vira stablecoin: é o lançamento contábil on-chain do saldo congelado |
+| D77 | **Liquidação:** o escrow queima o BRL (valor líquido e taxa) e emite o evento; o banco faz o Pix ao detentor do NFT, menos a taxa, e lança a taxa para a tesouraria fora da chain. **Reembolso:** queima e Pix de volta ao comprador. Ajusta a D73 (PROP-12): para o BRL, a taxa não é transferência on-chain | o vendedor recebe reais sem precisar de cripto |
+| D78 | Controles da emissão **no contrato:** só para escrow `Active`, com a contrapartida de pagamento pendente, no valor exato e uma única vez | uma chave de emissão roubada não cria dinheiro solto nem paga em dobro |
+| D79 | MVP **só com Pix**; cartão de crédito numa fase seguinte | Pix não tem estorno: o valor congelado é definitivo |
+| D80 | Nome e símbolo do token: **BRL** (no código, contrato `BrlToken`); novo papel `BRL_MINTER` no HSM, com endereço e partição Kafka próprios (amplia D39) | — |
+| D81 | (LLD OPEN-17) BRL só é emitido depois de **Pix confirmado** (webhook do Pix, com mTLS e anti-replay) **e conciliado**; o signer confere a prova de conciliação antes de assinar como `BRL_MINTER` | todo BRL tem real congelado por trás; reduz T39 |
+| D82 | (LLD) Aprovadas PROP-14 (emissão via `Escrow.fundPayment`), PROP-15 (`BrlToken` ERC-20 restrito e UUPS) e PROP-16 (pagamento sempre em BRL; entrega em ERC-20 ou ERC-721, depositada pelo vendedor) | — |
+| D83 | (LLD OPEN-18) O BRL tem **6 casas decimais** | precisão para a taxa em bps; o Pix paga em centavos, então o arredondamento ao centavo fica em aberto (PROP-17) |
+| D84 | (LLD OPEN-15) Cada parte usa uma **smart account com passkey** criada para ela. **Antecipa a account abstraction da fase 2 e substitui a D16** | a parte assina com o celular, sem conhecer cripto, e continua sendo ela quem assina (não custodial) |
+| D85 | (LLD OPEN-16) **A D70 está aposentada:** o pagamento é sempre BRL on-chain | um modelo só; nenhum caso do MVP usa as duas contrapartidas off-chain |
+| D86 | (LLD OPEN-19) A prova de conciliação é uma mensagem **assinada pelo sistema de conciliação do banco** sobre (`escrowId`, valor, id do Pix); o signer confere a assinatura com a chave pública desse sistema antes de assinar como `BRL_MINTER` | uma escrow-api comprometida não inventa conciliação; T39 cai para Baixo |
+| D87 | (LLD OPEN-20) Smart accounts no padrão **ERC-4337** (EntryPoint padrão + bundler + paymaster) | padrão de mercado; contas auditadas disponíveis; trocar de bundler não muda contrato |
+| D88 | (LLD OPEN-22) **Paymaster da plataforma** patrocina o gás das partes, só para chamadas aos contratos do Smart Escrow | a parte nunca precisa de ETH; o patrocínio não serve para outra coisa |
+| D89 | (LLD OPEN-23) Recuperação de passkey perdida pela plataforma, após KYC, com **atraso de 48 h** que a própria conta pode cancelar | o cliente nunca perde tudo; uma troca indevida pode ser cancelada pelo dono durante o atraso |
+| D90 | (LLD) Aprovadas PROP-17 (valores em BRL múltiplos de R$ 0,01; taxa arredondada para baixo ao centavo) e PROP-18 (assinaturas das partes verificadas por ERC-1271) | todo valor de liquidação é pagável por Pix; funciona com smart accounts |
+| D91 | (LLD) Aprovadas PROP-19 (sem tesouraria on-chain: a taxa é queimada com o BRL e lançada pelo banco; a D17 passa a valer fora da chain) e PROP-21 (a pausa bloqueia o que move valor ou cria compromisso; `refund`, `revokeKyc`, `revokeVoucher` e `anchor` continuam liberados) | menos parâmetro de governança; a pausa contém o incidente sem prender ninguém |
+| D92 | (LLD) Aprovadas PROP-20/25 (ERC-721 entra e sai do escrow por `transferFrom`, sem callback), PROP-22 (endereços fixos imutáveis na implementação), PROP-23 (decisão pela entrega exige o pagamento cumprido) e PROP-24 (`openDispute` em `Active` só antes do deadline) | sem callback de NFT no escrow; sem liquidação sem dinheiro; sem corrida entre disputa e reembolso |
+| D93 | (LLD OPEN-25) Ciclo do deploy resolvido calculando antes os endereços pelo nonce de uma conta de deploy dedicada; o script confere cada endereço criado contra o previsto e aborta se divergir | tudo imutável, sem função de configuração extra |
+| D94 | (LLD OPEN-26) O tempo em que o sistema ficou pausado é **descontado** do prazo de 24 dias da arbitragem | uma pausa não decide disputas |
+| D95 | (LLD `createEscrow`) Partes não nulas e distintas, com o árbitro fora das partes (C04); prazo da negociação posterior à validade do voucher (C06); o escrow é registrado em `isEscrow` antes do `initialize` (E02) | ninguém arbitra a própria negociação; nenhuma negociação nasce vencida; o NFT aceita o mint na mesma tx |
+| D96 | (LLD OPEN-27) Papéis configurados por um **contrato de bootstrap**: o `AccessManager` nasce com o bootstrap como admin; no constructor, numa única tx, o bootstrap registra as funções, concede os papéis, entrega o admin ao Timelock e renuncia. Nenhuma conta comum tem poder de admin em momento algum | ou tudo é configurado e devolvido, ou nada acontece |
+| D97 | (LLD OPEN-28) Só o Safe executa operações maduras do Timelock | ninguém de fora escolhe o momento de uma operação de governança |
+| D98 | (LLD) Compromissos (`pixRefCommitment`, `evidenceCommitment`, `reasonCommitment`) nunca podem ser zero; erro `DeliveryNotReceived` no depósito de ERC-721; em `PaymentHeld`, a entrega vai ao comprador mesmo assim | toda ação deixa referência auditável; o comprador não paga pelo problema de KYC do detentor |
+| D99 | (LLD OPEN-29) Devolução da entrega on-chain no reembolso em padrão **pull**: o `refund` registra a devolução pendente e o vendedor a retira depois com `withdrawReturnedDelivery()`, liberada também durante a pausa | um token que bloqueia a devolução não trava o reembolso do comprador |
+| D100 | (LLD) Aprovados: detentor do NFT que não é parte não abre disputa; decidir pela entrega on-chain exige o ativo depositado; a decisão do árbitro dá a entrega off-chain por cumprida; `Refunded` com valor pago = 0 quando o BRL nunca foi emitido; `fundPayment` confere o saldo de BRL recebido | quem disputa é quem negociou; nunca se paga sem o ativo ir ao comprador; o banco sabe quando não há Pix a devolver |
+| D101 | (LLD OPEN-30) O Safe administra os papéis operacionais no `AccessManager`, com `grantDelay` de 48 h em cada um: revogação imediata, concessão efetiva só 48 h depois (`hasRole` devolve falso até lá). O Timelock continua com o `ADMIN_ROLE` | cumpre a D41 com o próprio mecanismo do `AccessManager` |
+| D102 | (LLD) Aprovadas PROP-26 (reemissão só de voucher vencido, nunca de revogado), PROP-28 (allowlist recusa ativo nulo, sem código ou igual ao `BrlToken`) e PROP-29 (migração de upgrade UUPS por `reinitializer` na mesma tx) | negociação cancelada não volta; configuração inválida não entra; migração com falha desfaz o upgrade |
+| D103 | (LLD OPEN-31) Se a versão fixada do `AccessManager` aplicar o `minSetback` às mudanças de `grantDelay`, a janela inicial (concessão ainda imediata por alguns dias após o deploy) é aceita e documentada no runbook do deploy | evita modificar contrato de terceiros; o Safe já exige 2 de 3 |
+| D104 | (LLD) Aprovados: KYC do destino conferido também no mint do NFT; `approve` e `setApprovalForAll` do NFT sem restrição; `InvalidAccount` para endereço nulo e `revokeKyc` idempotente no `IdentityRegistry`; `AuditAnchor` começa a sequência em 1; `BrlToken` recusa mint de zero | regras explícitas e testáveis; a restrição do NFT fica toda na transferência |
+| D105 | (LLD PROP-27, **rejeitada**, decidido pelo assistente a pedido do usuário) A devolução da entrega vai sempre para o próprio vendedor: `withdrawReturnedDelivery()` sem parâmetro de destino | se o bloqueio do token for sanção ou ordem judicial, redirecionar o ativo para outro endereço contornaria o congelamento do emissor |
+| D106 | (LLD) Em `reassignArbiter`, o substituto precisa ser diferente do árbitro atual | troca que não troca nada é recusada |
+
+## Riscos residuais aceitos no MVP (revisar antes de produção)
+
+- **R1** Sem Vault PKI: os certificados mTLS do laboratório são estáticos. Um certificado vazado vale até expirar.
+- **R2** Sem Vault Transit: dados pessoais no MongoDB dependem só da criptografia em repouso do banco.
+- **R3** Sem varredura de segredos, SAST nem assinatura de imagem. As duas aprovações (D45) cobrem a mudança de
+  código no signer, nos contratos e nas políticas; uma **dependência** comprometida ainda passa só pelo SCA (D30).
+- **R4** Auto-unseal do Vault via HSM (PKCS#11) é recurso Enterprise. O laboratório usa modo dev; produção exige ADR.
+
+## Hipóteses a confirmar
+
+- **H1** O árbitro é uma pessoa com carteira própria, e não um papel da plataforma no HSM.
+- **H2** A tesouraria é o próprio Safe da governança.
+
+## Pendências
+
+- **P14** Prazo e rito de regularização do KYC na D44 (compliance).
+- **P24** Retenção de dados por coleção (auditoria, idempotência, inbox, logs de assinatura), a definir com compliance.
+- **P25** Decisões em aberto do LLD dos contratos: `solidity/decisions-open.md`.
+- **P26** Artefatos a atualizar para o token BRL (D75–D80): sequências 04 (depósito vira `fundPayment` após Pix
+  conciliado; liquidação queima e dispara Pix) e 05 (reembolso queima e devolve Pix); componente de pagamento Pix
+  (payout) no C3 da escrow-api e coleção de payouts no modelo de dados; `escrow.tx.requested` passa a levar o papel
+  `BRL_MINTER`.
+
+## Validar e visualizar
+
+Stack de documentação em `stack/compose.yaml` (`structurizr-cli` e Structurizr Lite em 127.0.0.1:8083).
+
+```bash
+stackctl smartescrow exec structurizr-cli "/usr/local/structurizr-cli/structurizr.sh validate -workspace /docs/c4/workspace.dsl"
+stackctl smartescrow exec structurizr-cli "/usr/local/structurizr-cli/structurizr.sh export -workspace /docs/c4/workspace.dsl -format mermaid -output /docs/generated/c4"
+```
+
+Mermaid, DBML e BPMN (dentro do sandbox, depois de `npm install` em `docs/architecture/tooling`):
+
+```bash
+npm --prefix docs/architecture/tooling run check   # grava validation/validation-report.md
+```
+
+`generated/` contém derivados: não edite. Ainda falta decidir se vai para o Git ou é gerado no CI.

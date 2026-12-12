@@ -1,0 +1,18 @@
+{
+  "name": "architecture-tooling",
+  "private": true,
+  "description": "Validação local dos diagramas de docs/architecture (sem serviços externos). Versões fixadas.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "check": "node validate.mjs .."
+  },
+  "dependencies": {
+    "@dbml/core": "13.1.1",
+    "bpmn-moddle": "10.4.0",
+    "bpmnlint": "12.2.0",
+    "dmn-moddle": "12.3.0",
+    "jsdom": "31.2.0",
+    "mermaid": "12.4.1"
+  }
+}

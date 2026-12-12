@@ -1,0 +1,170 @@
+---
+title: C4 Code - tx-manager (TO-BE)
+---
+classDiagram
+    direction LR
+
+    namespace dominio {
+        class TransactionIntent {
+            -String id
+            -String idempotencyKey
+            -String payloadHash
+            -long chainId
+            -Address signer
+            -Address to
+            -Bytes data
+            -TxState state
+            -Long nonce
+            -List~TxAttempt~ attempts
+            -long version
+            +transitionTo(TxState next, String reason) void
+            +assignNonce(long nonce) void
+            +markSigned(SignedTx tx) void
+            +isTerminal() boolean
+        }
+        class TxState {
+            <<enumeration>>
+            RECEIVED
+            VALIDATED
+            SIMULATED
+            SIGNED
+            SUBMITTED
+            PENDING
+            UNKNOWN_SUBMISSION
+            MINED_SUCCESS
+            FINALIZED
+            MINED_REVERTED
+            REJECTED
+            DROPPED_SUSPECTED
+            REORGED
+            CANCEL_REQUESTED
+            CANCELLED
+            RECONCILIATION_REQUIRED
+        }
+        class AttemptStatus {
+            <<enumeration>>
+            SENT
+            MINED
+            REPLACED
+        }
+        class TxAttempt {
+            <<value object>>
+            -String txHash
+            -Fees fees
+            -String replacesTxHash
+            -AttemptStatus status
+        }
+        class TxStateMachine {
+            <<service>>
+            +requireAllowed(TxState from, TxState to) void
+        }
+        class GasPolicy {
+            <<value object>>
+            -Wei maxFeeCap
+            -int bumpPercentMin
+            -Duration stuckAfter
+            +nextFees(Fees current) Fees
+        }
+        class NonceLease {
+            <<value object>>
+            -long chainId
+            -Address signer
+            -long nonce
+            -String intentId
+            -Instant expiresAt
+        }
+        class UnsignedTx {
+            <<value object>>
+            -long chainId
+            -long nonce
+            -Address to
+            -Bytes data
+            -Fees fees
+            -BigInteger gasLimit
+        }
+        class SignedTx {
+            <<value object>>
+            -Bytes raw
+            -String hash
+        }
+    }
+
+    namespace aplicacao {
+        class SubmitTransactionUseCase {
+            +handle(TxRequested msg) void
+        }
+        class ReconcileTransactionUseCase {
+            +reconcile(TransactionIntent tx) void
+            +resyncNonce(long chainId, Address signer) void
+        }
+    }
+
+    namespace ports {
+        class TransactionStore {
+            <<interface>>
+            +insertIfAbsent(TransactionIntent tx) TransactionIntent
+            +compareAndSet(TransactionIntent tx, long expectedVersion) boolean
+            +findNonTerminal(long chainId, Address signer) List~TransactionIntent~
+        }
+        class NonceAllocator {
+            <<interface>>
+            +reserveNext(long chainId, Address signer, String intentId) NonceLease
+            +findLeaseOf(String intentId) NonceLease
+            +resyncFrom(long chainId, Address signer, long pendingCount) void
+        }
+        class TransactionSigner {
+            <<interface>>
+            +sign(UnsignedTx tx) SignedTx
+        }
+        class ChainGateway {
+            <<interface>>
+            +simulate(UnsignedTx tx) void
+            +estimateGas(UnsignedTx tx) BigInteger
+            +sendRaw(SignedTx tx) String
+            +findTransaction(String hash) Optional~ChainTx~
+            +findReceipt(String hash) Optional~Receipt~
+            +pendingNonce(Address signer) long
+        }
+        class TxResultPublisher {
+            <<interface>>
+            +publish(TransactionIntent tx) void
+        }
+    }
+
+    namespace adapters {
+        class MongoTransactionStore
+        class MongoNonceAllocator
+        class SignerServiceClient
+        class Web3jChainGateway
+        class KafkaTxResultPublisher
+    }
+
+    TransactionIntent --> TxState : estado atual
+    TransactionIntent "1" *-- "1..*" TxAttempt : linhagem do mesmo nonce
+    TxAttempt --> AttemptStatus
+    TransactionIntent ..> TxStateMachine : valida transicao
+    TransactionIntent ..> SignedTx
+
+    SubmitTransactionUseCase --> TransactionStore
+    SubmitTransactionUseCase --> NonceAllocator
+    SubmitTransactionUseCase --> TransactionSigner
+    SubmitTransactionUseCase --> ChainGateway
+    SubmitTransactionUseCase --> TxResultPublisher
+    SubmitTransactionUseCase ..> GasPolicy
+    SubmitTransactionUseCase ..> UnsignedTx : monta
+
+    ReconcileTransactionUseCase --> TransactionStore
+    ReconcileTransactionUseCase --> NonceAllocator
+    ReconcileTransactionUseCase --> ChainGateway
+    ReconcileTransactionUseCase --> TxResultPublisher
+    ReconcileTransactionUseCase ..> GasPolicy : substituicao
+
+    NonceAllocator ..> NonceLease : devolve
+    TransactionSigner ..> UnsignedTx
+    TransactionSigner ..> SignedTx
+
+    MongoTransactionStore ..|> TransactionStore
+    MongoNonceAllocator ..|> NonceAllocator
+    SignerServiceClient ..|> TransactionSigner
+    Web3jChainGateway ..|> ChainGateway
+    KafkaTxResultPublisher ..|> TxResultPublisher

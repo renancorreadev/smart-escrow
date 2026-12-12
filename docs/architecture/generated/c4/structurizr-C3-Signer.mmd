@@ -1,0 +1,45 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Component View: Smart Escrow - signer-service"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 9 ["Smart Escrow"]
+      style 9 fill:#ffffff,stroke:#444444,color:#444444
+
+      subgraph 63 ["signer-service"]
+        style 63 fill:#ffffff,stroke:#444444,color:#444444
+
+        64["<div style='font-weight: bold'>SignController</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring MVC]</div><div style='font-size: 80%; margin-top:10px'>Endpoints de tx (cliente mTLS<br />do tx-manager) e de voucher<br />(cliente mTLS da escrow-api)</div>"]
+        style 64 fill:#ffffff,stroke:#444444,color:#444444
+        65["<div style='font-weight: bold'>SigningPolicy</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Chain id, seletor por papel,<br />destino conferido offline por<br />CREATE2 (factory + escrowId),<br />limites de gas e valor = 0;<br />dominio e deadline do<br />voucher; para ATTESTOR exige<br />a prova de aprovacao (D40)</div>"]
+        style 65 fill:#ffffff,stroke:#444444,color:#444444
+        66["<div style='font-weight: bold'>ApprovalProofVerifier</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java / WebAuthn]</div><div style='font-size: 80%; margin-top:10px'>Confere as assercoes WebAuthn<br />do operador e do checker<br />(acima da alcada) sobre o<br />payload final da atestacao</div>"]
+        style 66 fill:#ffffff,stroke:#b00020,color:#444444
+        67["<div style='font-weight: bold'>OperatorPasskeyRegistry</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Chaves publicas das passkeys<br />dos operadores; so aceita<br />registro com duas assinaturas<br />do time de seguranca (D59);<br />nunca alimentado pela<br />escrow-api (D48)</div>"]
+        style 67 fill:#ffffff,stroke:#b00020,color:#444444
+        68["<div style='font-weight: bold'>Pkcs11Signer</div><div style='font-size: 70%; margin-top: 0px'>[Component: SunPKCS11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Assina o hash no HSM<br />(CKM_ECDSA), normaliza low-s<br />e calcula o recovery id (v)</div>"]
+        style 68 fill:#ffffff,stroke:#444444,color:#444444
+        69["<div style='font-weight: bold'>SigningAuditLog</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Registra quem pediu, o que<br />foi assinado e a decisao da<br />politica; nunca o material da<br />chave</div>"]
+        style 69 fill:#ffffff,stroke:#444444,color:#444444
+      end
+
+      10["<div style='font-weight: bold'>escrow-api</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j (so leitura)]</div><div style='font-size: 80%; margin-top:10px'>REST (FAPI 2.0), autorizacao<br />fina, alcadas e<br />maker-checker, vouchers<br />EIP-712, webhooks; grava<br />estado + outbox + auditoria<br />na mesma transacao</div>"]
+      style 10 fill:#ffffff,stroke:#444444,color:#444444
+      31["<div style='font-weight: bold'>tx-manager</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Consome pedidos de tx por<br />particao (chave = endereco do<br />signer, um por papel); lease<br />de nonce, simulacao,<br />assinatura, envio, receipt,<br />substituicao e reconciliacao</div>"]
+      style 31 fill:#ffffff,stroke:#444444,color:#444444
+      71[("<div style='font-weight: bold'>Base do signer</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB (base e papeis separados)]</div><div style='font-size: 80%; margin-top:10px'>Registro de passkeys (escrito<br />so pela ferramenta de<br />cadastro do time de<br />seguranca) e log de decisoes<br />de assinatura</div>")]
+      style 71 fill:#ffffff,stroke:#b00020,color:#444444
+    end
+
+    10-. "<div>Pede assinatura do voucher</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->64
+    31-. "<div>Pede assinatura</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->64
+    64-. "<div>Valida o pedido</div><div style='font-size: 70%'></div>" .->65
+    64-. "<div>Assina se a politica aprovar</div><div style='font-size: 70%'></div>" .->68
+    64-. "<div>Registra a decisao</div><div style='font-size: 70%'></div>" .->69
+    65-. "<div>Exige prova de aprovacao<br />(ATTESTOR)</div><div style='font-size: 70%'></div>" .->66
+    66-. "<div>Busca as chaves publicas dos<br />aprovadores</div><div style='font-size: 70%'></div>" .->67
+    67-. "<div>Le signer_passkeys (somente<br />leitura)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->71
+    69-. "<div>Append em signing_log</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->71
+
+  end

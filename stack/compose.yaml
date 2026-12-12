@@ -1,0 +1,15 @@
+# Stack de laboratorio do Smart Escrow.
+# Por enquanto so ferramentas de documentacao; MongoDB, Kafka e signer entram na etapa de infraestrutura.
+services:
+  structurizr-cli:
+    image: structurizr/cli:2025.11.09
+    entrypoint: ["sleep", "infinity"]
+    volumes:
+      - ../docs/architecture:/docs
+
+  structurizr:
+    image: structurizr/lite:2025.11.08
+    ports:
+      - "127.0.0.1:8083:8080"
+    volumes:
+      - ../docs/architecture/c4:/usr/local/structurizr

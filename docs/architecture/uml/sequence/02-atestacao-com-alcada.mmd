@@ -1,0 +1,88 @@
+%% TO-BE - Atestacao de contrapartida off-chain com alcada, maker-checker e prova de aprovacao no signer (D36, D37, D40, D42, D48)
+sequenceDiagram
+    autonumber
+    actor Ana as Ana (maker)
+    actor Bruno as Bruno (checker)
+    participant API as escrow-api
+    participant DB as MongoDB
+    participant K as Kafka
+    participant TM as tx-manager
+    participant S as signer-service
+    participant H as SoftHSM2
+    participant RPC as No RPC
+    participant E as Escrow
+    participant IDX as event-indexer
+
+    Ana->>API: POST /escrows/{escrowId}/counterparts/{counterpartId}/attestations (Idempotency-Key, evidencia)
+    API->>API: AuthorizationPolicies: agencia, sem conflito, contrapartida off-chain pendente, escrow nao pausado
+    alt negado
+        API->>DB: audit.events DENIED
+        API-->>Ana: 403 Problem Details
+    end
+    API->>API: monta payload canonico (chainId, escrow, counterpartId, evidenceCommitment, declaredAmount, deadline) e actionHash
+    API->>DB: attestation PENDING_APPROVAL
+    API-->>Ana: 201 attestationId + desafio WebAuthn sobre o actionHash
+    Ana->>API: POST /attestations/{attestationId}/approvals (assercao da passkey)
+    API->>API: PasskeyVerifier confere a assercao da Ana
+    alt declaredAmount ate R$ 50.000
+        Note over API: Uma aprovacao basta (D36)
+    else declaredAmount acima de R$ 50.000
+        API->>DB: attestation AWAITING_CHECKER + audit.events
+        Bruno->>API: GET /attestations?status=AWAITING_CHECKER
+        Bruno->>API: GET /attestations/{attestationId} (revisa a evidencia)
+        API-->>Bruno: desafio WebAuthn sobre o mesmo actionHash
+        Bruno->>API: POST /attestations/{attestationId}/approvals (assercao da passkey)
+        API->>API: confere Bruno diferente de Ana, sem conflito e dentro da alcada dele
+    end
+
+    API->>DB: transacao unica: attestation SUBMITTED + outbox tx.requested (chave = endereco ATTESTOR, payload + assercoes) + outbox audit.events
+    API-->>Ana: 202 Accepted + Location /transactions/{transactionId}
+    API-)K: OutboxPublisher publica com mTLS e ACL (so a escrow-api produz este topico, D42)
+    K-)TM: tx.requested na particao do ATTESTOR
+
+    TM->>DB: insertIfAbsent pela idempotencyKey (RECEIVED)
+    TM->>RPC: simula attest (eth_call) e estima gas
+    alt simulacao reverte
+        TM->>DB: REJECTED
+        TM-)K: tx.result REJECTED
+    end
+    TM->>DB: reserva o nonce do ATTESTOR (lease ligado a intencao)
+    TM->>S: mTLS assinar tx + assercoes WebAuthn
+
+    S->>S: politica: chainId, seletor attest, destino = CREATE2(escrowId), valor 0, limites de gas
+    S->>S: ApprovalProofVerifier recalcula o actionHash a partir do calldata final
+    S->>S: confere as assercoes com o registro de passkeys proprio (D48) e duas pessoas distintas acima da alcada
+    alt prova ausente, invalida ou de pessoa nao cadastrada
+        S->>S: grava a recusa em signing_log e incrementa a metrica de recusas
+        S-->>TM: recusa com motivo
+        TM->>DB: transacao unica: REJECTED + outbox audit.events (SigningRefused)
+        Note over S,TM: O Prometheus alerta o SOC pela metrica de recusas: possivel comprometimento da escrow-api ou do Kafka
+    end
+    S->>H: assina o hash da tx (papel ATTESTOR)
+    H-->>S: assinatura (r, s) com low-s e recovery id
+    S-->>TM: tx assinada
+    TM->>DB: grava bytes e hash antes do envio (SIGNED)
+    TM->>RPC: eth_sendRawTransaction
+    alt timeout ou resposta perdida
+        TM->>DB: UNKNOWN_SUBMISSION, segue para a reconciliacao
+    end
+    RPC->>E: attest(counterpartId, evidenceCommitment, declaredAmount)
+    E->>E: AccessManager confere papel ATTESTOR, escrow nao pausado e declaredAmount igual ao valor da contrapartida
+    alt pausado (D41) ou valor divergente
+        E-->>RPC: revert
+    end
+    E-->>RPC: emite CounterpartAttested
+    loop ate receipt ou limite de tempo
+        TM->>RPC: eth_getTransactionReceipt
+    end
+    alt status 1
+        TM->>DB: MINED_SUCCESS e FINALIZED apos confirmacoes
+    else status 0
+        TM->>DB: MINED_REVERTED (sem reenvio automatico)
+    end
+    TM-)K: tx.result
+    IDX-)K: escrow.events (CounterpartAttested)
+    K-)API: inbox deduplica e a contrapartida passa a ATTESTED
+    opt as duas contrapartidas cumpridas
+        API->>DB: outbox tx.requested de settle (particao do SETTLER)
+    end

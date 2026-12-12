@@ -1,0 +1,73 @@
+%% TO-BE - Deposito de contrapartida on-chain e liquidacao DvP (D17, D44, D47, D51, D53)
+sequenceDiagram
+    autonumber
+    actor C as Comprador
+    participant W as Carteira do comprador
+    participant T as Token ERC-20 (allowlist)
+    participant E as Escrow
+    participant IR as IdentityRegistry
+    participant NFT as ReceivableNFT
+    participant TR as Tesouraria (Safe)
+    participant IDX as event-indexer
+    participant API as escrow-api
+    participant TM as tx-manager
+    participant S as signer-service
+
+    C->>W: depositar a contrapartida de pagamento
+    W->>T: approve(escrow, valor)
+    W->>E: deposit(counterpartId)
+    E->>E: guardas: Active, nao pausado, antes do deadline, msg.sender e o dono da contrapartida, contrapartida on-chain pendente
+    alt alguma guarda falha
+        E-->>W: revert (NotActive, EnforcedPause, DeadlinePassed, NotCounterpartOwner)
+    end
+    E->>T: transferFrom(comprador, escrow, valor)
+    E->>E: confere saldo antes e depois igual ao valor (D47 e I-C1)
+    E-->>W: emite CounterpartFulfilled
+    opt a outra contrapartida ja estava cumprida (deposito ou atestacao)
+        E-->>W: estado Ready e emite EscrowReady
+    end
+    IDX-)API: escrow.events (CounterpartFulfilled, EscrowReady)
+    API->>API: inbox deduplica e a negociacao passa a READY
+
+    alt plataforma liquida
+        API->>API: outbox tx.requested de settle (particao do SETTLER)
+        API-)TM: via Kafka
+        TM->>S: assinar settle (sem prova de aprovacao: as guardas estao no contrato)
+        S-->>TM: tx assinada
+        TM->>E: settle() via RPC
+    else parte liquida sozinha (D53)
+        W->>E: settle() pela carteira do comprador, vendedor ou detentor
+    end
+
+    E->>E: guardas: Ready, nao pausado, chamador SETTLER ou parte ou detentor
+    E->>E: CEI: muda o estado antes de transferir
+    E->>E: taxa = valor x feeBps / 10000 arredondada para baixo (I-C2)
+    opt contrapartida de entrega on-chain
+        E->>T: transfer(comprador, ativo depositado pelo vendedor)
+        Note over E,T: Se o ativo for de outro contrato (ERC-721 ou outro ERC-20), a chamada vai para ele
+    end
+    E->>NFT: ownerOf(tokenId)
+    E->>IR: detentor com KYC valido?
+    alt detentor com KYC
+        E->>T: transfer(tesouraria, taxa)
+        T-->>TR: taxa
+        E->>T: transfer(detentor, valor menos taxa)
+        E->>NFT: burn(tokenId)
+        E-->>W: estado Settled e emite Settled
+    else detentor sem KYC (D44)
+        E->>T: transfer(tesouraria, taxa)
+        T-->>TR: taxa
+        E-->>W: retem o pagamento, estado PaymentHeld e emite PaymentHeld
+        Note over E,NFT: O NFT continua com o detentor para identificar quem recebe
+    end
+    Note over E: Se o pagamento foi off-chain (Pix pelo bolsao), a taxa e cobrada off-chain e o settle so move a entrega
+
+    opt PaymentHeld e KYC regularizado depois
+        TM->>IR: KYC_REGISTRAR registra o KYC do detentor
+        W->>E: releaseHeldPayment() por qualquer conta
+        E->>IR: detentor com KYC valido?
+        E->>T: transfer(detentor, valor menos taxa)
+        E->>NFT: burn(tokenId)
+        E-->>W: estado Settled e emite HeldPaymentReleased
+    end
+    IDX-)API: escrow.events (Settled, PaymentHeld ou HeldPaymentReleased)

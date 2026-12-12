@@ -1,0 +1,67 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Container View: Smart Escrow"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    1["<div style='font-weight: bold'>Comprador</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que paga. Assina na<br />propria carteira (nao<br />custodial); cliente com KYC</div>"]
+    style 1 fill:#ffffff,stroke:#444444,color:#444444
+    2["<div style='font-weight: bold'>Vendedor</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que entrega. Recebe o<br />NFT do recebivel ao abrir o<br />escrow; cliente com KYC</div>"]
+    style 2 fill:#ffffff,stroke:#444444,color:#444444
+    4["<div style='font-weight: bold'>Operador da plataforma</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Atesta contrapartidas<br />off-chain e trata excecoes,<br />por alcada (D36) e com<br />passkey validada pela<br />aplicacao (D37)</div>"]
+    style 4 fill:#ffffff,stroke:#444444,color:#444444
+    6["<div style='font-weight: bold'>Arbitro</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Decide disputas pela propria<br />carteira; durante a disputa o<br />NFT do recebivel fica travado</div>"]
+    style 6 fill:#ffffff,stroke:#444444,color:#444444
+    91["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
+    style 91 fill:#ffffff,stroke:#444444,color:#444444
+    92["<div style='font-weight: bold'>Conta bolsao</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Conta omnibus fiat<br />(banco/Pix). So a referencia<br />(hash) da operacao vai<br />on-chain</div>"]
+    style 92 fill:#ffffff,stroke:#444444,color:#444444
+    93["<div style='font-weight: bold'>Sistema de KYC do banco</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Fonte de verdade da<br />identidade e do KYC dos<br />clientes; o Smart Escrow so<br />guarda o status</div>"]
+    style 93 fill:#ffffff,stroke:#444444,color:#444444
+    94["<div style='font-weight: bold'>Fontes de evidencia</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Logistica, documentos e<br />comprovantes que embasam a<br />atestacao de contrapartidas<br />off-chain</div>"]
+    style 94 fill:#ffffff,stroke:#444444,color:#444444
+
+    subgraph 9 ["Smart Escrow"]
+      style 9 fill:#ffffff,stroke:#444444,color:#444444
+
+      10["<div style='font-weight: bold'>escrow-api</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j (so leitura)]</div><div style='font-size: 80%; margin-top:10px'>REST (FAPI 2.0), autorizacao<br />fina, alcadas e<br />maker-checker, vouchers<br />EIP-712, webhooks; grava<br />estado + outbox + auditoria<br />na mesma transacao</div>"]
+      style 10 fill:#ffffff,stroke:#444444,color:#444444
+      31["<div style='font-weight: bold'>tx-manager</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Consome pedidos de tx por<br />particao (chave = endereco do<br />signer, um por papel); lease<br />de nonce, simulacao,<br />assinatura, envio, receipt,<br />substituicao e reconciliacao</div>"]
+      style 31 fill:#ffffff,stroke:#444444,color:#444444
+      46["<div style='font-weight: bold'>event-indexer</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Le logs por topico, valida o<br />emissor pelo endereco CREATE2<br />esperado, trata reorg, avanca<br />checkpoint e publica eventos<br />de dominio</div>"]
+      style 46 fill:#ffffff,stroke:#444444,color:#444444
+      58["<div style='font-weight: bold'>audit-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4]</div><div style='font-size: 80%; margin-top:10px'>Consome eventos de auditoria,<br />encadeia por hash, grava na<br />base de auditoria e pede a<br />ancoragem periodica da raiz<br />Merkle on-chain</div>"]
+      style 58 fill:#ffffff,stroke:#b00020,color:#444444
+      63["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx e typed data<br />EIP-712 so dentro da<br />politica; chaves secp256k1<br />por papel, nunca saem do HSM</div>"]
+      style 63 fill:#ffffff,stroke:#444444,color:#444444
+      70[("<div style='font-weight: bold'>MongoDB</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB replica set]</div><div style='font-size: 80%; margin-top:10px'>Escrows, intencoes<br />idempotentes, transacoes,<br />nonces, outbox/inbox e<br />checkpoints; usuario dinamico<br />por servico</div>")]
+      style 70 fill:#ffffff,stroke:#444444,color:#444444
+      73["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Apache Kafka (KRaft)]</div><div style='font-size: 80%; margin-top:10px'>escrow.tx.requested e<br />audit.anchor.requested<br />(particao por signer),<br />escrow.tx.result,<br />escrow.chain.events e<br />audit.events; mTLS e ACL por<br />topico desde o laboratorio<br />(D42)</div>"]
+      style 73 fill:#ffffff,stroke:#444444,color:#444444
+    end
+
+    1-. "<div>Cria escrow (recebe voucher)<br />e acompanha</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->10
+    2-. "<div>Aceita e acompanha escrows</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->10
+    4-. "<div>Pede e aprova atestacoes com<br />passkey; trata excecoes</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->10
+    6-. "<div>Consulta evidencias da<br />disputa</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->10
+    92-. "<div>Notifica movimentacao fiat da<br />operacao</div><div style='font-size: 70%'>[Webhook HTTPS assinado]</div>" .->10
+    94-. "<div>Envia evidencia de entrega</div><div style='font-size: 70%'>[HTTPS assinado]</div>" .->10
+    93-. "<div>Informa mudanca de status de<br />KYC</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->10
+    10-. "<div>Grava estado, intencao<br />idempotente e outbox (mesma<br />transacao)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
+    10-. "<div>Publica outbox: pedidos de tx<br />e eventos de auditoria</div><div style='font-size: 70%'>[Kafka]</div>" .->73
+    73-. "<div>Entrega resultados de tx e<br />eventos de dominio</div><div style='font-size: 70%'>[Kafka]</div>" .->10
+    10-. "<div>Pede assinatura do voucher<br />EIP-712</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->63
+    10-. "<div>Le estado (eth_call)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->91
+    73-. "<div>Entrega pedidos de tx em<br />ordem por signer</div><div style='font-size: 70%'>[Kafka]</div>" .->31
+    31-. "<div>Lease de nonce e estados da<br />transacao</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
+    31-. "<div>Pede assinatura da tx</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->63
+    31-. "<div>Simula, envia tx assinada e<br />acompanha receipt</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->91
+    31-. "<div>Publica resultado da tx</div><div style='font-size: 70%'>[Kafka]</div>" .->73
+    46-. "<div>Le logs (eth_getLogs) e<br />blocos</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->91
+    46-. "<div>Grava eventos deduplicados e<br />checkpoint</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
+    46-. "<div>Publica eventos de dominio</div><div style='font-size: 70%'>[Kafka]</div>" .->73
+    73-. "<div>Entrega audit.events</div><div style='font-size: 70%'>[Kafka]</div>" .->58
+    58-. "<div>Pede tx de ancoragem da raiz<br />Merkle</div><div style='font-size: 70%'>[Kafka]</div>" .->73
+    58-. "<div>Le raizes ancoradas para<br />verificar a cadeia</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->91
+
+  end

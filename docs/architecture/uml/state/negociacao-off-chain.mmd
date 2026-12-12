@@ -1,0 +1,31 @@
+%% TO-BE - Estados da negociacao na escrow-api (MongoDB). Depois de CREATED, so muda por evento indexado da chain (I-O5).
+stateDiagram-v2
+    direction LR
+    [*] --> PROPOSED: POST /escrows (comprador)
+    PROPOSED --> ACCEPTED: POST /escrows/{escrowId}/acceptance (vendedor, D52)
+    PROPOSED --> CANCELLED: POST /escrows/{escrowId}/cancellation (comprador cancela ou vendedor recusa)
+    ACCEPTED --> VOUCHER_ISSUED: POST /escrows/{escrowId}/voucher e signer assina (TERMS_APPROVER)
+    ACCEPTED --> CANCELLED: POST /escrows/{escrowId}/cancellation antes do voucher
+    VOUCHER_ISSUED --> CREATED: EscrowCreated indexado e endereco CREATE2 conferido
+    VOUCHER_ISSUED --> VOUCHER_EXPIRED: deadline do voucher vencido sem criacao
+    VOUCHER_EXPIRED --> VOUCHER_ISSUED: POST /escrows/{escrowId}/voucher reemite (mesmo escrowId, novo deadline, D61)
+    VOUCHER_EXPIRED --> EXPIRED: prazo da negociacao vencido antes da criacao
+    ACCEPTED --> EXPIRED: prazo da negociacao vencido antes do voucher
+
+    state "Espelho do contrato" as Mirror {
+        CREATED --> READY: as duas CounterpartFulfilled indexadas
+        CREATED --> DISPUTED: DisputeOpened indexado
+        CREATED --> REFUNDED: Refunded indexado
+        READY --> SETTLED: Settled indexado
+        READY --> PAYMENT_HELD: PaymentHeld indexado
+        READY --> DISPUTED: DisputeOpened indexado
+        DISPUTED --> SETTLED: Settled indexado
+        DISPUTED --> PAYMENT_HELD: PaymentHeld indexado
+        DISPUTED --> REFUNDED: Refunded indexado
+        PAYMENT_HELD --> SETTLED: HeldPaymentReleased indexado
+    }
+
+    CANCELLED --> [*]
+    EXPIRED --> [*]
+    SETTLED --> [*]
+    REFUNDED --> [*]

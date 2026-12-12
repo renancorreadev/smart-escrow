@@ -1,0 +1,44 @@
+%% TO-BE - Estados do contrato Escrow (uma negociacao por BeaconProxy). Enum Solidity em PascalCase.
+%% Pausa global (D41) e um flag, nao um estado: bloqueia deposit, attest, settle e openDispute. refund segue liberado (D55).
+stateDiagram-v2
+    direction LR
+    [*] --> Active: createEscrow com voucher valido (factory, CREATE2)
+
+    state Active {
+        [*] --> PaymentPending
+        PaymentPending --> PaymentFulfilled: deposit do comprador (on-chain) ou attest (off-chain)
+        --
+        [*] --> DeliveryPending
+        DeliveryPending --> DeliveryFulfilled: deposit do vendedor (on-chain) ou attest (off-chain)
+    }
+
+    Active --> Ready: as duas contrapartidas cumpridas
+    Active --> Disputed: openDispute (comprador ou vendedor) e NFT travado
+    Active --> Refunded: refund apos o deadline (qualquer conta)
+
+    Ready --> Settled: settle (SETTLER, comprador, vendedor ou detentor, D53) e detentor do NFT com KYC
+    Ready --> PaymentHeld: settle e detentor do NFT sem KYC (D44)
+    Ready --> Disputed: openDispute antes do settle
+
+    Disputed --> Settled: arbitro decide pela entrega, pagamento depositado e detentor com KYC
+    Disputed --> PaymentHeld: arbitro decide pela entrega e detentor sem KYC
+    Disputed --> Refunded: arbitro decide pelo reembolso
+    Disputed --> Refunded: 24 dias sem decisao do arbitro, refund por qualquer conta (D54)
+
+    PaymentHeld --> Settled: releaseHeldPayment depois de o KYC do detentor ser regularizado
+
+    Settled --> [*]
+    Refunded --> [*]
+
+    note right of Ready
+        O deadline e o prazo para cumprir (D51).
+        Em Ready o refund deixa de valer e o settle pode ocorrer a qualquer momento.
+    end note
+    note left of Active
+        NFT do recebivel intransferivel nos 3 dias antes do deadline (D60).
+        Em Disputed fica sempre travado. Em Refunded e queimado sem pagamento.
+    end note
+    note right of Settled
+        Entrega para o comprador, pagamento menos a taxa para o detentor do NFT,
+        taxa para a tesouraria e NFT queimado, tudo na mesma tx.
+    end note

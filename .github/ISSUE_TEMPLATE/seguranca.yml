@@ -1,0 +1,46 @@
+name: Achado de segurança (desenvolvimento)
+description: Achado de revisão, threat model, gitleaks, semgrep ou auditoria em algo ainda fora de produção.
+title: "fix(security): "
+labels: [seguranca]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Algo em produção ou um segredo real exposto?** Não abra issue pública: use
+        [Security advisory privado](https://github.com/renancorreadev/smart-escrow/security/advisories/new).
+  - type: dropdown
+    id: severidade
+    attributes:
+      label: Severidade
+      options: [Crítica, Alta, Média, Baixa, Informativa]
+    validations:
+      required: true
+  - type: dropdown
+    id: origem
+    attributes:
+      label: Origem
+      options: [revisão de PR, threat model, gitleaks, semgrep, auditoria, outra]
+    validations:
+      required: true
+  - type: input
+    id: local
+    attributes:
+      label: Localização
+      placeholder: stack/vault/setup.sh:40
+    validations:
+      required: true
+  - type: textarea
+    id: impacto
+    attributes:
+      label: Descrição e impacto
+    validations:
+      required: true
+  - type: textarea
+    id: correcao
+    attributes:
+      label: Correção sugerida
+  - type: input
+    id: adrs
+    attributes:
+      label: ADRs ou ameaças relacionados
+      placeholder: "0014, T12"

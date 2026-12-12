@@ -180,8 +180,9 @@ Três regras valem para todas as etapas:
   5. Relatório de cobertura com a ordem de implementação.
 - **Skills:** `solidity-low-level-design`, `solidity-architect`, `solidity-upgradeability`,
   `architecture-state-machine`.
-- **Artefatos:** `solidity/` (README, inventário, `decisions-open.md`, `catalogs/`, `flows/<contrato>/<função>.mmd` +
-  `.md`, `validation/coverage-report.md`).
+- **Artefatos:** `docs/lld/` **no repositório dos contratos** (README, inventário, `decisions-open.md`, `catalogs/`,
+  `flows/<contrato>/<função>.mmd` + `.md`, `validation/coverage-report.md`). Antes de existir o repositório dos
+  contratos, ele pode nascer no principal; na extração, ele muda junto (D164).
 - **Pronto quando:** toda função tem fluxo e especificação, e o que sobrar como OPEN tem dono.
 - **Atenção:** o LLD muda o modelo de negócio. Aqui ele trouxe o token BRL, as smart accounts e o paymaster. Isso
   não é desvio: é a etapa em que os detalhes revelam o que o desenho geral escondia.
@@ -235,7 +236,7 @@ Três regras valem para todas as etapas:
   `blockchain-quality-ci`, `java-supply-chain-security`.
 - **Artefatos:** `CLAUDE.md`, `foundry.toml`, `Makefile`, `.github/workflows/ci.yml`, `.github/scripts/`,
   `.github/CODEOWNERS`, `.github/branch-protection.json`, `.gitleaks.toml`, `.semgrepignore` e
-  `docs/engineering/setup-report.md` (versões, motivos e bugs conhecidos).
+  `docs/setup-report.md` no repositório dos contratos (versões, motivos e bugs conhecidos).
 - **Pronto quando:** `make check` passa no sandbox, o CI fica verde e a `main` só aceita PR aprovado pelo outro
   code owner.
 
@@ -265,18 +266,21 @@ Três regras valem para todas as etapas:
 - **Objetivo:** cada serviço com repositório, esteira e aprovações próprias, sem perder a visão do sistema.
 - **Como:**
   1. **Um repositório por serviço** (`<projeto>-<servico>`), ligado ao repositório principal por submódulo. O
-     principal guarda arquitetura, laboratório, integração e entregas.
+     principal guarda a arquitetura **do sistema** (C4, ADRs, decisões D, threat model), o laboratório e a
+     integração. **Cada serviço leva a própria documentação** em `docs/` (LLD, revisões de segurança, toolchain),
+     para que uma entrega seja um PR só (D164).
   2. **Estrutura do principal pelo critério "onde o código executa":** `blockchain/` só para código on-chain;
      `services/` para tudo que é processo off-chain (microserviços, oráculos), um submódulo por serviço; `stack/`,
      `poc/`, `deploy/`, `scripts/`, `docs/`, `.issues/`.
   3. **Extração com histórico** quando um projeto nasce dentro do principal (`scripts/repos/extract-*.sh`).
   4. **Esteiras como workflows reutilizáveis** no principal (`reusable-security.yml`, `reusable-foundry.yml`,
-     `reusable-pr-title.yml`), chamados pelos serviços **fixados por SHA** e com o mesmo `ci-ref`. Corrigir um gate
+     `reusable-pr-title.yml`, `reusable-docs.yml` para os diagramas do `docs/` do serviço), chamados pelos serviços **fixados por SHA** e com o mesmo `ci-ref`. Corrigir um gate
      é um bump de SHA, revisado em cada serviço.
   5. **Integração no principal:** o CI valida cada submódulo no commit em que ele está fixado.
   6. **ABI e endereços como pacote versionado** publicado pela esteira dos contratos; o serviço nunca lê o
      código Solidity.
-  7. **Ponteiro do submódulo é sempre um commit fixo.** Atualizar é um PR `chore(deps): <servico> -> <sha>`.
+  7. **Ponteiro do submódulo é sempre um commit fixo.** Atualizar é um PR `chore(deps): <servico> -> <sha>`, feito
+     no release do sistema ou quando a integração precisa da versão nova; **não a cada entrega** (D164).
 - **Skills:** `solidity-ci-cd`, `blockchain-quality-ci`, `architecture-decision-records`.
 - **Artefatos:** `.gitmodules`, `services/README.md`, `blockchain/README.md`, workflows reutilizáveis, ADR do
   meta-repo e ADR da distribuição de ABI.
@@ -328,23 +332,27 @@ Três regras valem para todas as etapas:
 
 ### Etapa 20: ciclo de uma entrega
 
-O laço que se repete para cada issue, do primeiro contrato ao último serviço:
+O laço que se repete para cada issue, do primeiro contrato ao último serviço. **Resultado: um PR só, no repositório
+do serviço** (D163, D164).
 
+0. **Ler a issue no GitHub** (`gh issue view <n>`): ela é a fonte da verdade da entrega.
 1. **Branch no repositório do serviço** (`feat/<escopo>`), a partir da `main` atualizada.
 2. **Carregar só as skills do passo:**
    - contratos: `solidity-development`, `solidity` e `develop-secure-contracts`;
    - testes: `solidity-testing`, `foundry` e `btt`.
-3. **Conferir o LLD** da função. Uma divergência vira decisão registrada antes do código, nunca depois.
+3. **Conferir o LLD** da função (`docs/lld/` do serviço). Uma divergência é corrigida no LLD no mesmo PR, com o
+   motivo, antes do código. Se ela for de sistema (afeta outro serviço, governança ou um ADR), vira uma D no principal.
 4. **Árvore BTT e testes** com os nomes da matriz de rastreabilidade, e fuzz nos parâmetros de valor e de tempo.
 5. **Implementar a menor mudança** que faz os testes passarem, com NatSpec e comentários em inglês correto.
 6. **Gates no sandbox:** fmt, lint, build, test, coverage e Slither.
 7. **Revisão de segurança do diff**, numa etapa separada da implementação:
    - `differential-review` e `solidity-auditor`;
    - `fp-check` para cada suspeita;
-   - cada achado confirmado ganha um teste de regressão.
-8. **PR** com título Conventional e `Closes #n`. O CI passa e o outro code owner aprova; merge com squash.
-9. **Bump do submódulo** no principal (`chore(deps): <servico> -> <sha>`). O sync marca a issue como feita, e o
-   épico e o índice se atualizam.
+   - cada achado confirmado ganha um teste de regressão;
+   - o relatório vai em `docs/security/reviews/` do serviço, no mesmo PR.
+8. **PR** com título Conventional e `Closes #n`: código, testes, LLD e revisão juntos. O CI passa e o outro code
+   owner aprova; merge com squash. A issue fecha sozinha, e o board a leva para *Done*.
+9. **Nada mais por entrega:** sem PR de status e sem bump de submódulo. O ponteiro é movido no release do sistema.
 10. **Fim do marco:**
     - o release-please gera a versão;
     - no fim do núcleo há uma auditoria independente (`audit-context-building`, `entry-point-analyzer`,
@@ -444,7 +452,8 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 | `CLAUDE.md` | nome do projeto, fluxo, comandos de qualidade, definição de pronto |
 | `Makefile` | nome do container do sandbox e caminhos dos projetos |
 | `.github/workflows/ci.yml` | jobs do que existe no projeto; manter os nomes iguais aos da proteção |
-| `.github/workflows/reusable-*.yml` | nada (são genéricos); os serviços chamam por SHA |
+| `.github/workflows/reusable-*.yml` | nada (são genéricos); os serviços chamam por SHA, inclusive o `reusable-docs.yml` para o `docs/` de cada um |
+| `docs/README.md` em cada serviço (como o `smart-escrow-contracts/docs/README.md`) | as pastas de documentação do serviço |
 | `.github/workflows/{release-please,release-bom}.yml` | nada além do nome do repositório nas mensagens |
 | `.github/scripts/{ci_summary.py,protect-main.sh}` | repositório padrão no `protect-main.sh` |
 | `.github/{CODEOWNERS,branch-protection.json}` | contas e áreas críticas; lista de checks |
@@ -520,6 +529,9 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
   Antes de automatizar uma sincronização, pergunte qual lado é a fonte e se o outro precisa mesmo existir.
 - **Separe o que é conteúdo do que é mecânico.** Só conteúdo (código, testes, revisão, decisão) merece PR com
   aprovação humana. O que apenas reflete um merge já aprovado não deveria virar PR.
+- **A documentação de um serviço mora no repositório dele.** O LLD dos contratos nasceu no principal e, depois da
+  extração, cada contrato passou a exigir um PR de código lá e outro de documentação aqui. Na extração de um serviço,
+  leve junto o LLD, as revisões e o relatório da toolchain; no principal fica só o que é do sistema (D164).
 
 ### Sobre as ferramentas de design
 

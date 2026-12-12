@@ -76,6 +76,9 @@ shellcheck: ## scripts da stack e da PoC
 docs-check: ## diagramas Mermaid, DBML e BPMN
 	$(SANDBOX) 'cd /workspace && npm --prefix docs/architecture/tooling run check'
 
+contracts-docs-check: ## diagramas da documentacao dos contratos (blockchain/contracts/docs, D164)
+	$(SANDBOX) 'cd /workspace/docs/architecture/tooling && node validate.mjs /workspace/blockchain/contracts/docs'
+
 # ---------------------------------------------------------------- entregas (D163)
 issues-pull: ## retrato local das issues do GitHub em .issues/ (nao versionado; a fonte e o GitHub)
 	$(SANDBOX) 'cd /workspace && python3 scripts/issues/issues.py pull'

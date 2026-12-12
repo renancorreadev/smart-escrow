@@ -47,11 +47,11 @@ no nível de função, cinco pontos se mostraram incompletos ou inviáveis como 
   do `AccessManager`.
 - Ruins / riscos aceitos: toda função pausável faz uma leitura externa a mais (~4.700 gás); o Safe age duas vezes em
   cada operação de governança (agendar e executar); possível janela inicial de concessão imediata (T49).
-- Impacto em diagramas, testes e operação: fluxos `solidity/flows/deploy/` e `solidity/flows/governance/`; testes
+- Impacto em diagramas, testes e operação: fluxos [`docs/lld/flows/deploy/`](https://github.com/renancorreadev/smart-escrow-contracts/tree/main/docs/lld/flows/deploy/) e [`docs/lld/flows/governance/`](https://github.com/renancorreadev/smart-escrow-contracts/tree/main/docs/lld/flows/governance/); testes
   `test_Deploy_BootstrapRenounced`, `test_GrantedRole_InactiveUntilDelay`, `test_RevokeRole_Immediate`,
   `test_Unpause_AccumulatesPausedTime`.
 
 ## Links
 
-`../solidity/flows/deploy/deploy.md`, `../solidity/flows/governance/pause-unpause.md`,
-`../solidity/flows/governance/upgrade.md`, `../solidity/catalogs/access-control.md`, ADR 0007.
+[`docs/lld/flows/deploy/deploy.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/flows/deploy/deploy.md), [`docs/lld/flows/governance/pause-unpause.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/flows/governance/pause-unpause.md),
+[`docs/lld/flows/governance/upgrade.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/flows/governance/upgrade.md), [`docs/lld/catalogs/access-control.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/catalogs/access-control.md), ADR 0007.

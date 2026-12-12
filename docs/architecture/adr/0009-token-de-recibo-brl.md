@@ -64,6 +64,6 @@ Escolhida a opção 3:
 
 ## Links
 
-`../solidity/flows/escrow/fund-payment.md`, `../solidity/flows/brl-token/brl-token.md`,
-`../solidity/flows/escrow/settle.md`, `../uml/sequence/04-deposito-e-liquidacao.mmd`, `../data/model.dbml`,
+[`docs/lld/flows/escrow/fund-payment.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/flows/escrow/fund-payment.md), [`docs/lld/flows/brl-token/brl-token.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/flows/brl-token/brl-token.md),
+[`docs/lld/flows/escrow/settle.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/flows/escrow/settle.md), `../uml/sequence/04-deposito-e-liquidacao.mmd`, `../data/model.dbml`,
 ADR 0001, ADR 0003.

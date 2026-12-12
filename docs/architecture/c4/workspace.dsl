@@ -2,7 +2,7 @@
  * Smart Escrow - modelo C4 canonico (Structurizr DSL).
  * Status: TO-BE (proposta em construcao; nada implementado ainda).
  * Decisoes (D1..D112), riscos e pendencias: docs/architecture/README.md
- * LLD dos contratos: docs/architecture/solidity/
+ * LLD dos contratos: smart-escrow-contracts, docs/lld/ (D164)
  * Validar: structurizr-cli validate -workspace docs/architecture/c4/workspace.dsl
  */
 workspace "Smart Escrow" "Escrow tokenizado EVM: pagamento em BRL (recibo de reais congelados), entrega on-chain ou atestada, liquidacao DvP e recebivel ERC-721" {

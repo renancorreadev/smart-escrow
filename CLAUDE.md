@@ -1,14 +1,15 @@
 # CLAUDE.md: regras do projeto Smart Escrow
 
 Escrow tokenizado para banco: Pix → token BRL restrito no escrow → liquidação DvP → Pix ao detentor do recebível.
-Status: desenho fechado (D1–D143, ADRs 0001–0022), laboratório de pé, base Foundry pronta (solc 0.8.39, Osaka,
-OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de produto implementado**.
+Status: desenho fechado (ADRs 0001–0023), laboratório de pé, base Foundry pronta (solc 0.8.39, Osaka,
+OpenZeppelin 5.7.0); contratos em implementação, por issue, no `smart-escrow-contracts`.
 
 ## Onde está cada coisa
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `docs/architecture/` | README com todas as decisões (D), riscos (R) e pendências (P); C4, sequências, estados, dados, threat model, invariantes, ADRs, LLD dos contratos em `solidity/` |
+| `docs/architecture/` | arquitetura do **sistema**: README com todas as decisões (D), riscos (R) e pendências (P); C4, sequências, estados, dados, threat model, invariantes, ADRs |
+| `blockchain/contracts/docs/` | tudo que é específico dos contratos (D164): LLD (`lld/`), revisões de segurança de cada entrega (`security/reviews/`) e toolchain (`setup-report.md`). Mudam no mesmo PR do código |
 | `docs/engineering/processo-de-design.md` | roteiro do processo de design, reutilizável em outros projetos |
 | `blockchain/contracts/` | contratos (Foundry): submódulo `smart-escrow-contracts` (D141). Commits e PRs de contrato são feitos lá; aqui só se move o ponteiro |
 | `services/<x>/` | microserviços (escrow-api, tx-manager, event-indexer, audit-service, signer-service e, quando houver, `oracle-<x>`): hoje só um `.gitkeep`; cada um vira o submódulo `smart-escrow-<x>`. `blockchain/` guarda só código que roda na chain (D146) |
@@ -18,9 +19,11 @@ OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de pr
 | `poc/hsm-secp256k1/` | PoC P29 (SunPKCS11 + SoftHSM2 + secp256k1), base do futuro signer-service |
 | `.github/workflows/reusable-*.yml` | esteiras reutilizáveis que todos os repositórios chamam fixadas por SHA (ADR 0021) |
 
-**Meta-repo (ADR 0021):** cada serviço é um repositório próprio, com esteira e proteção próprias. Mudança num
-serviço é um PR no repositório dele, mais um PR aqui para mover o ponteiro do submódulo. Os serviços recebem o
-ABI e os endereços por pacote versionado, e não pelo código dos contratos (ADR 0022).
+**Meta-repo (ADR 0021):** cada serviço é um repositório próprio, com esteira e proteção próprias, e leva a própria
+documentação (D164). **Uma entrega é um PR só, no repositório do serviço**: código, testes, documentação do serviço
+e revisão de segurança. Aqui só entra PR quando muda algo do sistema (ADR, decisão D, C4, laboratório) ou para mover
+o ponteiro do submódulo, o que acontece no release do sistema ou quando a integração precisa da versão nova. Os
+serviços recebem o ABI e os endereços por pacote versionado, e não pelo código dos contratos (ADR 0022).
 
 ## Regras que não se negociam
 
@@ -64,7 +67,8 @@ ABI e os endereços por pacote versionado, e não pelo código dos contratos (AD
 
 ## Fluxo de engenharia dos contratos
 
-LLD em `docs/architecture/solidity/` → implementação na ordem do `validation/coverage-report.md` → testes (unitários,
-negativos, fuzz, invariantes) → verificação no sandbox → NatSpec e docs → auditoria independente em etapa separada →
-deploy só simulado ou na rede de laboratório. Projeto Foundry autocontido em `blockchain/contracts` (`src`, `test`,
+Issue no GitHub → LLD em `blockchain/contracts/docs/lld/` → implementação na ordem do
+`lld/validation/coverage-report.md` → testes (BTT, unitários, negativos, fuzz, invariantes) → verificação no sandbox →
+NatSpec e LLD atualizados → revisão de segurança do diff em `docs/security/reviews/` do repositório de contratos,
+tudo no mesmo PR → auditoria independente no fim do núcleo → deploy só no dev. Projeto Foundry autocontido em `blockchain/contracts` (`src`, `test`,
 `script`, `lib`); gates em `make contracts-check`. A EVM é Osaka em todo lugar: mudar o `evm_version` exige recriar a rede Besu.

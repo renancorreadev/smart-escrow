@@ -28,7 +28,7 @@ tem ETH para pagar gás. Sem resolver isso, o produto não chega a quem mais pre
 3. **Smart account com passkey (ERC-4337)**, com paymaster da plataforma.
 
 Para a conta, foram comparados Safe, Coinbase Smart Wallet, OpenZeppelin `Account` e Kernel
-(`../solidity/smart-account-options.md`).
+([`docs/lld/smart-account-options.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/smart-account-options.md)).
 
 ## Decisão
 
@@ -56,11 +56,11 @@ Escolhida a opção 3:
     (T42);
   - duas chaves críticas novas no HSM: `RECOVERY_GUARDIAN` e `PAYMASTER_SIGNER` (T41).
 - Impacto em diagramas, testes e operação: view `C2-AccountAbstraction`; sequência 01; fluxo
-  `solidity/flows/paymaster/`; bundler na stack do laboratório; alertas de saldo do paymaster e de recuperação em
+  [`docs/lld/flows/paymaster/`](https://github.com/renancorreadev/smart-escrow-contracts/tree/main/docs/lld/flows/paymaster/); bundler na stack do laboratório; alertas de saldo do paymaster e de recuperação em
   curso.
 
 ## Links
 
-`../solidity/smart-account-options.md`, `../solidity/flows/paymaster/escrow-paymaster.md`,
+[`docs/lld/smart-account-options.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/smart-account-options.md), [`docs/lld/flows/paymaster/escrow-paymaster.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/flows/paymaster/escrow-paymaster.md),
 `../uml/sequence/01-criacao-com-voucher.mmd`, view `C2-AccountAbstraction` em `../c4/workspace.dsl`, ADR 0001,
 ADR 0003, ADR 0005.

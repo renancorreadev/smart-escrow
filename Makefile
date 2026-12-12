@@ -46,13 +46,13 @@ fmt-check: ## confere a formatacao
 	$(SANDBOX) 'cd /workspace && forge fmt --check contracts'
 
 lint: ## forge lint
-	$(SANDBOX) 'cd /workspace && forge lint contracts'
+	$(SANDBOX) 'cd /workspace && forge lint contracts --deny warnings'
 
 coverage: ## cobertura (resumo)
 	$(SANDBOX) 'cd /workspace && forge coverage --report summary'
 
 slither: ## analise estatica, sem dependencias nem testes
-	$(SANDBOX) 'cd /workspace && forge build --build-info --force >/dev/null && slither . --ignore-compile'
+	$(SANDBOX) 'cd /workspace && rm -rf out/build-info && forge build --build-info --force >/dev/null && slither . --ignore-compile --fail-low'
 
 contracts-check: fmt-check lint build test slither ## todos os gates de contratos
 

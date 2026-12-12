@@ -38,6 +38,27 @@ submódulos do Git, fixadas por commit), `remappings.txt` explícito.
 | Slither 0.11.6 | `slither` | 0 achados (37 contratos das dependências, 102 detectores; `lib/` e testes filtrados) |
 | EVM da rede Besu | `besu-check` | PASS: `PUSH0`, `MCOPY` e P-256 aceita a assinatura válida e recusa a adulterada; o Anvil com `--hardfork osaka` também PASS |
 
+## CI: summary e anotações
+
+Cada job do `.github/workflows/ci.yml` publica uma seção no summary da execução, gerada por
+`.github/scripts/ci_summary.py` (só biblioteca padrão do Python):
+- **segredos:** regra, arquivo, linha e commit, nunca o valor;
+- **SAST:** achados do semgrep;
+- **diagramas e C4:** relatório de validação;
+- **compose e shellcheck;**
+- **simulador do banco e PoC do HSM;**
+- **contratos:** formatação, lint, tamanhos contra o EIP-170 e o EIP-3860, testes com gás e contraexemplos de fuzz,
+  cobertura por arquivo e Slither por impacto.
+
+Os achados também viram anotações inline no pull request. O job `resumo do CI` consolida os 7 resultados numa
+tabela.
+
+Ajustes feitos ao montar o summary, todos conferidos no sandbox:
+- `forge lint` saía com 0 mesmo com avisos; agora roda com `--deny warnings`;
+- `build-info` velho derrubava o Slither (`Unknown file`); antes dele, o `out/build-info` é apagado e recompilado;
+- relatório ausente ou inválido aparece como falha explícita, e nunca como "0 achados";
+- Slither instalado com versão fixa no runner (a `slither-action` roda num container sem `forge`).
+
 ## O que os testes de regressão prendem
 
 - `test_AccessManager_MinSetbackIsFiveDays` e `test_AccessManager_GrantDelayIncreaseWaitsMinSetback`: no

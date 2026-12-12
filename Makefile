@@ -71,7 +71,7 @@ sast: ## semgrep com os mesmos rulesets do CI
 	$(SANDBOX) 'cd /workspace && semgrep scan --error --metrics=off --quiet --config p/default --config p/dockerfile --config p/github-actions --config p/secrets'
 
 shellcheck: ## scripts da stack e da PoC
-	$(SANDBOX) 'cd /workspace && shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh stack/tests/*.sh stack/besu/*.sh poc/hsm-secp256k1/*.sh .github/scripts/*.sh scripts/repos/*.sh'
+	$(SANDBOX) 'cd /workspace && shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh stack/tests/*.sh stack/besu/*.sh poc/hsm-secp256k1/*.sh .github/scripts/*.sh scripts/*/*.sh'
 
 docs-check: ## diagramas Mermaid, DBML e BPMN
 	$(SANDBOX) 'cd /workspace && npm --prefix docs/architecture/tooling run check'

@@ -1,0 +1,45 @@
+# Release do sistema como BOM (D149, ADR 0023). Uma tag system-vX.Y.Z no smart-escrow fixa o commit de cada submodulo;
+# este workflow anexa ao release a lista de materiais (qual versao de cada parte vai junto). A tag normalmente vem
+# do release-please (que cria o release com o changelog); se o release ainda nao existir, ele e criado aqui.
+name: release-bom
+
+on:
+  push:
+    tags: ["system-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  bom:
+    name: release do sistema (BOM)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # criar o release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          fetch-depth: 0 # tags dos submodulos para mostrar a versao de cada um
+          persist-credentials: false
+      - name: tags dos submodulos
+        run: git submodule foreach --quiet 'git fetch --quiet --tags origin'
+      - name: lista de materiais
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          bash scripts/release/bom.sh "$TAG" > bom.md
+          cat bom.md >> "$GITHUB_STEP_SUMMARY"
+      - name: release com a BOM
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # release ja criado pelo release-please: changelog + BOM
+            gh release view "$TAG" --json body --jq .body > notes.md
+            { echo; cat bom.md; } >> notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" --title "Smart Escrow $TAG" --notes-file bom.md --verify-tag
+          fi

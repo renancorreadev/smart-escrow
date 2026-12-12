@@ -1,0 +1,37 @@
+# Ambiente dev (ADR 0023, D151, D152). Sem segredos: credenciais vem do Vault do ambiente.
+name: dev
+status: active
+purpose: integracao continua e testes de ponta a ponta no laboratorio
+data: synthetic
+
+blockchain:
+  network: besu-qbft
+  chain_id: 1337
+  rpc_url: http://node-1:8545          # dentro da rede do laboratorio (sandbox e stack)
+  evm_version: osaka                    # D138; o compilador usa o mesmo (foundry.toml)
+  validators: 4
+  config: stack/besu                    # genesis, nos e static-nodes (D145)
+  deployments_manifest: deployments-1337
+
+contracts:
+  deploy: forge-script                  # conta de deploy de laboratorio
+  governance: safe-timelock-lab         # Safe e Timelock implantados no proprio laboratorio
+  activation: paused-until-verified     # factory nasce pausada (D118)
+
+services:
+  runtime: docker-compose               # stack/ no laboratorio (Andromeda)
+  stack: stack/compose.yaml
+
+secrets:
+  vault_addr: https://vault:8210
+  vault_mode: dev                       # R4: estado em memoria, so laboratorio
+
+pki: lab-ca                             # stack/pki/gen-lab-pki.sh (R1)
+
+approval:
+  github_environment: dev
+  required_reviewers: 0
+
+artifacts:
+  source: release                       # o mesmo artefato e promovido para homolog (D150)
+  runner: lab                           # runners do GitHub nao alcancam o laboratorio

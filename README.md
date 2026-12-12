@@ -9,6 +9,8 @@ contrato da negociação e, na liquidação (DvP), o BRL é queimado e o banco p
 - Microserviços: [`services/README.md`](services/README.md)
 - Laboratório: [`stack/README.md`](stack/README.md) (`make help`)
 - Regras de engenharia: [`CLAUDE.md`](CLAUDE.md)
+- Fluxo no Git e ambientes: [`docs/engineering/git-workflow.md`](docs/engineering/git-workflow.md),
+  [`docs/engineering/environments.md`](docs/engineering/environments.md)
 - Processo de design reutilizável: [`docs/engineering/processo-de-design.md`](docs/engineering/processo-de-design.md)
 
 Status: desenho fechado, laboratório de pé e base dos contratos pronta; contratos de produto e serviços ainda não
@@ -36,7 +38,8 @@ smart-escrow/
 │   ├── simulators/         dublês de sistemas externos (bank-sim)
 │   └── mongo/ kafka/ vault/ keycloak/ bank-sim/ hsm-poc/ docs/ pki/ tests/
 ├── poc/                    provas de conceito (HSM)
+├── deploy/environments/    dev (ativo), homolog e prod (desenhados), sem segredos
 ├── docs/                   arquitetura, decisões, engenharia e tutoriais
-├── scripts/repos/          extração de repositórios para submódulos
+├── scripts/                repos (extração), release (BOM), deploy (validação), ci (testes da esteira)
 └── .github/                CI, esteiras reutilizáveis e proteção da main
 ```

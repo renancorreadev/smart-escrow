@@ -28,5 +28,6 @@ recebe só a linha de status apontando o que o complementa ou substitui.
 | [0020](0020-laboratorio-de-infraestrutura.md) | Laboratório com mTLS em tudo, Vault por certificado e signer via SunPKCS11 | aceito | D123–D131 |
 | [0021](0021-meta-repo-com-submodulos.md) | Meta-repo com submódulos e esteiras reutilizáveis | aceito | D140–D142 |
 | [0022](0022-distribuicao-de-abi.md) | ABI e endereços como artefatos versionados | aceito; implementação com o primeiro contrato | D143 |
+| [0023](0023-gitflow-e-ambientes.md) | Trunk-based com promoção de artefatos entre dev, homolog e prod | aceito; só dev ativo; P35 (GitHub App do release-please) | D147–D153 |
 
 Não há candidatos a ADR pendentes. Os riscos R1, R2 e R4 têm prazo no ADR 0017; R5 está no ADR 0016.

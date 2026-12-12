@@ -14,7 +14,7 @@ desenho estabilizar.
 | Estados | `uml/state/negociacao-on-chain.mmd`, `negociacao-off-chain.mmd`, `atestacao.mmd`, `transacao.mmd` | rascunho; validado |
 | Invariantes | `security/invariants.md` (19 on-chain, 19 off-chain, cada uma com o teste) | rascunho |
 | Revisão geral | `review/2026-12-11-revisao-geral.md` | 10 achados: 7 corrigidos, 3 decididos (D59–D61) |
-| ADRs | `adr/0001` a `adr/0022` (índice em `adr/README.md`) | aceitos; 0016–0019 da revisão externa, 0020 do laboratório, 0021 e 0022 do meta-repo, em 2026-12-12 |
+| ADRs | `adr/0001` a `adr/0023` (índice em `adr/README.md`) | aceitos; 0016–0019 da revisão externa, 0020 do laboratório, 0021 e 0022 do meta-repo, 0023 do fluxo e ambientes, em 2026-12-12 |
 | Revisão externa | decisões D113–D122, riscos R1–R5, pendências P27–P29 | registrada em 2026-12-12 |
 | Roteiro do processo | `../engineering/processo-de-design.md` | passo a passo reutilizável em outros projetos |
 | Laboratório | `../../stack/README.md`, ADR 0020 (D123–D131) | de pé em 2026-12-12; testes de fumaça PASS |
@@ -211,6 +211,13 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D141 | (Meta-repo) Cada serviço é um **repositório próprio** `smart-escrow-<x>`, ligado ao `smart-escrow` por submódulo: os contratos (`smart-escrow-contracts`, extraído com histórico), cada oráculo e cada microserviço. As esteiras vêm de workflows reutilizáveis do `smart-escrow`, fixados por SHA (ADR 0021). Substitui a parte da D140 em que os contratos eram pasta do repositório principal | cada serviço com a própria esteira e as próprias aprovações, e um padrão único de gates |
 | D142 | (Meta-repo) A esteira do `smart-escrow` faz documentação, laboratório e **integração**: valida os submódulos no commit em que estão fixados (contratos hoje; e2e quando houver serviços) | pega quebra entre serviços antes de produção |
 | D143 | (ABI) ABI e endereços como **artefatos versionados** publicados pela esteira do `smart-escrow-contracts` a cada tag (`contracts-abi` e `deployments-<chainId>`), no GitHub Packages (Maven e npm), migrável para o Nexus do banco; quebra de ABI exige versão major, conferida no CI (ADR 0022) | fonte única no código compilado; o serviço não depende do código Solidity |
+| D147 | (Fluxo) **Trunk-based**: `main` sempre liberável, branches curtas por tipo (`feat/`, `fix/`, `chore/`…), PR com squash e branch apagada no merge (ADR 0023) | combina com CI forte, squash e submódulos; evita os merges dobrados do GitFlow |
+| D148 | (Fluxo) **Conventional Commits** no título do PR, conferido no CI (`reusable-pr-title.yml`); versão e changelog automáticos com release-please | o squash usa o título; versão e trilha de auditoria saem do histórico |
+| D149 | (Release) Semver por repositório + **release do sistema como BOM**: a tag `system-vX.Y.Z` do `smart-escrow` fixa o commit de cada submódulo e o release publica a lista de materiais (`scripts/release/bom.sh`) | uma tag diz exatamente qual versão de cada parte roda junto |
+| D150 | (Release) **Build uma vez, promover o artefato** (imagem assinada, pacote de ABI) de dev para homolog e prod pelos GitHub Environments | o que foi testado em homolog é o que vai para prod |
+| D151 | (Ambientes) **dev**: Besu QBFT do laboratório (ativo, aprovação automática) · **homolog**: Besu QBFT dedicada (1 aprovação) · **prod**: Besu permissionada do banco (1 aprovação; contratos por Safe + Timelock). O Anvil é ferramenta de teste local, não ambiente | mesma tecnologia de prod desde dev; só dev existe por enquanto |
+| D152 | (Ambientes) Definição em `deploy/environments/{dev,homolog,prod}/environment.yaml` no `smart-escrow`, sem segredos (Vault de cada ambiente), validada no CI (`scripts/deploy/validate_environments.py`) | revisada no mesmo fluxo da BOM; regra de promoção e aprovação conferida por máquina |
+| D153 | (Fluxo) Correção urgente: na `main` primeiro; `release/x.y` criada a partir da tag só quando prod não pode receber a `main`, com cherry-pick | a `main` continua sendo a fonte da verdade |
 | D146 | (Meta-repo) `blockchain/` guarda **só código que roda na chain** (hoje, os contratos). Oráculos são processos off-chain com chave e assinatura e ficam em `services/oracle-<x>`, ao lado do tx-manager e do event-indexer. Ajusta a D140 e a D141 (que previam `blockchain/oracles`) | o critério de pasta é onde o código executa e como ele muda (C2-OnChain × C2-OffChain), e não "fala com a blockchain" |
 | D145 | (Infra) O módulo Besu do Andromeda monta `stack/besu/` direto. A rede foi recriada a partir dela, com os mesmos validadores e recomeçando do bloco 0, e o link `besu` da raiz foi removido. Substitui a parte do link da D144 | sem link no projeto: a rede é recriada a partir da pasta real, e um link para fora do projeto seria montado nos nós |
 | D144 | (Meta-repo) Tudo o que é laboratório fica em `stack/`: a rede Besu em `stack/besu` e os dublês em `stack/simulators`. O `besu` da raiz vira link para `stack/besu`, porque o compose da rede é do Andromeda e lê o caminho antigo. `services/` ganha uma pasta por microserviço do C2, com `.gitkeep`, até cada um virar submódulo. **Parte do link substituída pela D145** | a raiz mostra só o que é produto (`blockchain/`, `services/`) e o que apoia (`stack/`, `docs/`, `poc/`) |
@@ -248,6 +255,9 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
   `create-escrow`, `deploy` e catálogos; detalhes aprovados na D136.
 - ~~**P33** Vendedor que já despachou o bem quando chega o MED~~ → **fechada em 2026-12-12** (D137). O texto do
   aceite dos termos precisa de revisão jurídica antes de produção.
+- **P35** GitHub App (ou token dedicado) para o release-please: com o token padrão do Actions, o PR de release não
+  dispara os checks obrigatórios e trava na proteção da `main`. Criar o App com `contents` e `pull-requests: write`
+  e guardar como segredo `RELEASE_PLEASE_TOKEN` em cada repositório; sem ele, o workflow é pulado.
 - **P34** Simulador e signer para a reversão: o `bank-sim` ainda não emite a `PaymentReversalOrder` EIP-712, e a
   política do signer para `PAYMENT_REVERSER` (D135, PROP-35) entra junto com o signer-service.
 - ~~**P29** PoC de assinatura secp256k1 pelo SoftHSM2 via PKCS#11~~ → **fechada em 2026-12-12** (D128):

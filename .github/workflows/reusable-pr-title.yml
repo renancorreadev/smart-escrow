@@ -1,0 +1,44 @@
+# Confere o titulo do PR no formato Conventional Commits (D148, ADR 0023). O squash usa o titulo como mensagem do
+# commit, e e dele que o release-please calcula a versao. Sem action de terceiros: so um regex.
+#
+#   jobs:
+#     pr-title:
+#       name: titulo do PR
+#       if: github.event_name == 'pull_request'
+#       uses: renancorreadev/smart-escrow/.github/workflows/reusable-pr-title.yml@<sha>
+name: reusable-pr-title
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  conventional:
+    name: conventional commits
+    runs-on: ubuntu-24.04
+    steps:
+      - name: "titulo no formato tipo(escopo): descricao"
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # mesmo regex de scripts/ci/test-pr-title.sh (testado com casos validos e invalidos)
+          types='feat|fix|perf|refactor|docs|test|build|ci|chore|revert'
+          re="^($types)(\\([a-z0-9._/-]+\\))?!?: [^[:space:]].{2,}\$"
+          if [[ "$TITLE" =~ $re ]]; then
+            echo "### ✅ Título do PR" >> "$GITHUB_STEP_SUMMARY"
+            echo "\`$TITLE\`" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "### ❌ Título do PR fora do Conventional Commits"
+            echo
+            echo "Recebido: \`$TITLE\`"
+            echo
+            echo "Formato: \`tipo(escopo): descrição\`, com tipo em: \`${types//|/\`, \`}\`."
+            echo "Mudança incompatível: \`!\` depois do tipo (ex.: \`feat(abi)!: remove evento\`)."
+            echo "Veja \`docs/engineering/git-workflow.md\` no smart-escrow."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Titulo do PR::'$TITLE' nao segue tipo(escopo): descricao"
+          exit 1

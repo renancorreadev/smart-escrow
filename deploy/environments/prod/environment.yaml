@@ -1,0 +1,37 @@
+# Ambiente prod (ADR 0023, D151, D152). Desenhado, ainda sem infraestrutura. Sem segredos.
+name: prod
+status: planned
+purpose: operacao
+data: real
+
+blockchain:
+  network: besu-permissioned            # rede permissionada do banco (QBFT, permissionamento de nos e contas)
+  chain_id: null                        # PENDENTE: definido com o banco
+  rpc_url: null                         # PENDENTE
+  evm_version: osaka                    # precisa bater com o hard fork da rede do banco
+  validators: null                      # PENDENTE: definido pelo consorcio/banco
+  config: null
+  deployments_manifest: null
+
+contracts:
+  deploy: safe-timelock                 # deploy e qualquer mudanca de governanca pelo Safe + Timelock 48 h
+  governance: safe-timelock
+  activation: paused-until-verified     # D118
+
+services:
+  runtime: kubernetes                   # PENDENTE: cluster de prod
+  stack: null
+
+secrets:
+  vault_addr: null                      # PENDENTE
+  vault_mode: server                    # unseal de producao (R4, D121)
+
+pki: vault-pki
+
+approval:
+  github_environment: prod
+  required_reviewers: 1
+
+artifacts:
+  source: promoted-from-homolog
+  runner: prod

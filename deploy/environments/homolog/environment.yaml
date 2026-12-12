@@ -1,0 +1,37 @@
+# Ambiente homolog (ADR 0023, D151, D152). Desenhado, ainda sem infraestrutura. Sem segredos.
+name: homolog
+status: planned
+purpose: validacao do release candidato com dados sinteticos, na mesma tecnologia de prod
+data: synthetic
+
+blockchain:
+  network: besu-qbft
+  chain_id: null                        # PENDENTE: chainId proprio, diferente de dev e de prod
+  rpc_url: null                         # PENDENTE: RPC interno da rede de homolog
+  evm_version: osaka
+  validators: 4
+  config: null                          # PENDENTE: genesis e nos da rede dedicada
+  deployments_manifest: null            # deployments-<chainId>
+
+contracts:
+  deploy: forge-script
+  governance: safe-timelock             # Safe e Timelock proprios de homolog
+  activation: paused-until-verified     # D118: unpause so depois da verificacao on-chain dos papeis
+
+services:
+  runtime: kubernetes                   # PENDENTE: cluster de homolog
+  stack: null
+
+secrets:
+  vault_addr: null                      # PENDENTE
+  vault_mode: server                    # unseal proprio (R4)
+
+pki: vault-pki                          # R1 fechado antes da homologacao (D121)
+
+approval:
+  github_environment: homolog
+  required_reviewers: 1
+
+artifacts:
+  source: promoted-from-dev
+  runner: homolog

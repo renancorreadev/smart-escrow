@@ -31,7 +31,11 @@ ABI e os endereços por pacote versionado, e não pelo código dos contratos (AD
 - Tudo que é código fica em inglês (rotas, campos, eventos, enums, funções, tópicos); documentação em português.
   Use **Negociação** e **Contrapartida**, nunca "perna" ou "obrigação".
 - Imagens com tag fixa; actions do GitHub fixadas por SHA; dependências com versão exata e lockfile.
-- Nada de broadcast fora da rede de laboratório (Anvil ou Besu do Andromeda).
+- Nada de broadcast fora do ambiente **dev** (Besu do laboratório; Anvil só para teste local). homolog e prod
+  estão desenhados em `deploy/environments/` e desligados.
+- **Fluxo (ADR 0023, `docs/engineering/git-workflow.md`):** trunk-based, branch curta por tipo, PR com título em
+  Conventional Commits (`tipo(escopo): descrição`), squash. Quem abre o PR não aprova. Versão e changelog pelo
+  release-please; versão do sistema pela tag `system-vX.Y.Z` (BOM).
 
 ## Como rodar (Andromeda)
 

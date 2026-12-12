@@ -6,8 +6,8 @@ milestone: M1
 labels: [contrato]
 adrs: ["0001", "0007", "0008", "0011"]
 depends_on: [contracts/base]
-status: todo
-pr: null
+status: in-progress
+pr: https://github.com/renancorreadev/smart-escrow-contracts/pull/18
 ---
 
 ## Objetivo

@@ -315,7 +315,8 @@ Três regras valem para todas as etapas:
      labels, **ADRs**, dependências, status e PR. O `INDEX.md` gerado mostra o progresso por marco e por ADR.
   4. **Sync automático** (`issues-sync`): cria e atualiza issues, marcos e labels `adr:NNNN` e `marco:Mx`; traz o
      status (PR aberto → em andamento, fechada → feita); importa para `inbox/` o que foi aberto pelo site; devolve
-     os arquivos por PR.
+     os arquivos por PR. Cada repositório de serviço tem um `issues-notify.yml` que dispara o sync por
+     `repository_dispatch` quando uma issue ou PR dele muda, para o status chegar em minutos (D161).
   5. **Épico fixado** por repositório, templates de issue (entrega, bug, achado de segurança) e de PR com
      `Closes #n`. Falha explorável em código implantado vai por security advisory privado.
 - **Skills:** `solidity-low-level-design` (matriz de rastreabilidade), `solidity-testing`, `btt`.
@@ -427,7 +428,7 @@ Renomear um job sem atualizar a proteção trava todos os PRs: o check antigo fi
 
 | Segredo | Onde | Para quê | Permissões |
 | --- | --- | --- | --- |
-| `ISSUES_SYNC_TOKEN` | principal | `issues-sync` | fine-grained PAT (ou GitHub App) só nos repositórios do projeto: Issues RW, Pull requests RW, Contents RW, Metadata R |
+| `ISSUES_SYNC_TOKEN` | principal **e** cada repositório de serviço | `issues-sync` no principal; `issues-notify` nos serviços (avisa o principal por `repository_dispatch`, D161) | fine-grained PAT (ou GitHub App) só nos repositórios do projeto: Issues RW, Pull requests RW, Contents RW, Metadata R |
 | `RELEASE_PLEASE_TOKEN` | cada repositório | PR de release que dispara os checks | GitHub App com Contents e Pull requests RW |
 
 O `GITHUB_TOKEN` do Actions não serve para esses dois: não escreve em outro repositório, e um PR aberto com ele
@@ -443,6 +444,7 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 | `.github/workflows/ci.yml` | jobs do que existe no projeto; manter os nomes iguais aos da proteção |
 | `.github/workflows/reusable-*.yml` | nada (são genéricos); os serviços chamam por SHA |
 | `.github/workflows/{release-please,release-bom,issues-sync}.yml` | nada além do nome do repositório nas mensagens |
+| `.github/workflows/issues-notify.yml` (em cada serviço) | o repositório principal que recebe o `repository_dispatch` |
 | `.github/scripts/{ci_summary.py,protect-main.sh}` | repositório padrão no `protect-main.sh` |
 | `.github/{CODEOWNERS,branch-protection.json}` | contas e áreas críticas; lista de checks |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | links do advisory e do índice |
@@ -460,7 +462,8 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 2. Ligá-lo como submódulo no principal (`services/<servico>` ou `blockchain/contracts`).
 3. CI chamando os workflows reutilizáveis do principal por SHA; templates; `CODEOWNERS`; release-please.
 4. Primeiro PR com o CI verde; então aplicar `branch-protection.json` e a configuração de merge.
-5. Ambientes, `RELEASE_PLEASE_TOKEN`, o repositório no `ISSUES_SYNC_TOKEN` e o link com o board do projeto.
+5. Ambientes, `RELEASE_PLEASE_TOKEN`, o repositório no `ISSUES_SYNC_TOKEN` (o mesmo token, guardado também como
+   segredo do serviço), o workflow `issues-notify.yml` e o link com o board do projeto.
 6. `.issues/<projeto>-<servico>/repo.yml` com os marcos, issues como arquivos, `make issues-index` e PR no
    principal.
 

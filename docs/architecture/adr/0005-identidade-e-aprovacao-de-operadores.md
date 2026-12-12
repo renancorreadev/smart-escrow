@@ -1,6 +1,7 @@
 # 0005: IdP só autentica; autorização, alçada e passkeys ficam na aplicação
 
-- Status: aceito
+- Status: aceito; **complementado** em 2026-12-12: o SIWE vincula a smart account da parte, verificada por ERC-1271
+  (ADR 0010); a recuperação de conta usa o mesmo maker-checker com passkey (D109)
 - Data: 2026-12-11
 - Decisores: Renan Correa
 - Requisitos/drivers: D32, D33, D34, D35, D36, D37; OWASP API Top 10 2023 (API1, API2, API3, API5); ameaças T01–T07,

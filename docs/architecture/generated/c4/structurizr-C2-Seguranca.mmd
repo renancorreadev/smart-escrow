@@ -4,7 +4,7 @@ graph LR
   subgraph diagram ["Container View: Smart Escrow"]
     style diagram fill:#ffffff,stroke:#ffffff
 
-    1["<div style='font-weight: bold'>Comprador</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que paga. Assina na<br />propria carteira (nao<br />custodial); cliente com KYC</div>"]
+    1["<div style='font-weight: bold'>Comprador</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que paga por Pix. Usa<br />smart account Safe com<br />passkey no celular (D84,<br />D107); cliente com KYC</div>"]
     style 1 fill:#ffffff,stroke:#444444,color:#444444
     4["<div style='font-weight: bold'>Operador da plataforma</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Atesta contrapartidas<br />off-chain e trata excecoes,<br />por alcada (D36) e com<br />passkey validada pela<br />aplicacao (D37)</div>"]
     style 4 fill:#ffffff,stroke:#444444,color:#444444
@@ -14,48 +14,48 @@ graph LR
     subgraph 9 ["Smart Escrow"]
       style 9 fill:#ffffff,stroke:#444444,color:#444444
 
-      10["<div style='font-weight: bold'>escrow-api</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j (so leitura)]</div><div style='font-size: 80%; margin-top:10px'>REST (FAPI 2.0), autorizacao<br />fina, alcadas e<br />maker-checker, vouchers<br />EIP-712, webhooks; grava<br />estado + outbox + auditoria<br />na mesma transacao</div>"]
+      10["<div style='font-weight: bold'>escrow-api</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j (so leitura)]</div><div style='font-size: 80%; margin-top:10px'>REST (FAPI 2.0), autorizacao<br />fina, alcadas e<br />maker-checker, vouchers<br />EIP-712, patrocinio de gas,<br />conciliacao e payout por Pix;<br />grava estado + outbox +<br />auditoria na mesma transacao</div>"]
       style 10 fill:#ffffff,stroke:#444444,color:#444444
-      31["<div style='font-weight: bold'>tx-manager</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Consome pedidos de tx por<br />particao (chave = endereco do<br />signer, um por papel); lease<br />de nonce, simulacao,<br />assinatura, envio, receipt,<br />substituicao e reconciliacao</div>"]
-      style 31 fill:#ffffff,stroke:#444444,color:#444444
-      46["<div style='font-weight: bold'>event-indexer</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Le logs por topico, valida o<br />emissor pelo endereco CREATE2<br />esperado, trata reorg, avanca<br />checkpoint e publica eventos<br />de dominio</div>"]
-      style 46 fill:#ffffff,stroke:#444444,color:#444444
-      58["<div style='font-weight: bold'>audit-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4]</div><div style='font-size: 80%; margin-top:10px'>Consome eventos de auditoria,<br />encadeia por hash, grava na<br />base de auditoria e pede a<br />ancoragem periodica da raiz<br />Merkle on-chain</div>"]
-      style 58 fill:#ffffff,stroke:#b00020,color:#444444
-      63["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx e typed data<br />EIP-712 so dentro da<br />politica; chaves secp256k1<br />por papel, nunca saem do HSM</div>"]
-      style 63 fill:#ffffff,stroke:#444444,color:#444444
-      70[("<div style='font-weight: bold'>MongoDB</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB replica set]</div><div style='font-size: 80%; margin-top:10px'>Escrows, intencoes<br />idempotentes, transacoes,<br />nonces, outbox/inbox e<br />checkpoints; usuario dinamico<br />por servico</div>")]
-      style 70 fill:#ffffff,stroke:#444444,color:#444444
-      71[("<div style='font-weight: bold'>Base do signer</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB (base e papeis separados)]</div><div style='font-size: 80%; margin-top:10px'>Registro de passkeys (escrito<br />so pela ferramenta de<br />cadastro do time de<br />seguranca) e log de decisoes<br />de assinatura</div>")]
-      style 71 fill:#ffffff,stroke:#b00020,color:#444444
-      72[("<div style='font-weight: bold'>Base de auditoria</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB (base e papeis separados)]</div><div style='font-size: 80%; margin-top:10px'>Eventos encadeados por hash;<br />servicos so gravam, SOC so<br />le, ninguem apaga antes da<br />retencao</div>")]
-      style 72 fill:#ffffff,stroke:#b00020,color:#444444
-      74["<div style='font-weight: bold'>Keycloak</div><div style='font-size: 70%; margin-top: 0px'>[Container: Keycloak / OIDC / FAPI 2.0]</div><div style='font-size: 80%; margin-top:10px'>So autentica: realm de<br />clientes e realm de<br />funcionarios separados; admin<br />fora da rede da aplicacao;<br />sem DCR, impersonation e FGAP<br />(D32)</div>"]
-      style 74 fill:#ffffff,stroke:#b00020,color:#444444
-      75["<div style='font-weight: bold'>Vault</div><div style='font-size: 70%; margin-top: 0px'>[Container: HashiCorp Vault]</div><div style='font-size: 80%; margin-top:10px'>Credenciais dinamicas do<br />MongoDB por servico, com TTL<br />e revogacao (D27)</div>"]
-      style 75 fill:#ffffff,stroke:#b00020,color:#444444
+      35["<div style='font-weight: bold'>tx-manager</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Consome pedidos de tx por<br />particao (chave = endereco do<br />signer, um por papel); lease<br />de nonce, simulacao,<br />assinatura, envio, receipt,<br />substituicao e reconciliacao</div>"]
+      style 35 fill:#ffffff,stroke:#444444,color:#444444
+      50["<div style='font-weight: bold'>event-indexer</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Le logs por topico, valida o<br />emissor pelo endereco CREATE2<br />esperado, trata reorg, avanca<br />checkpoint e publica eventos<br />de dominio</div>"]
+      style 50 fill:#ffffff,stroke:#444444,color:#444444
+      62["<div style='font-weight: bold'>audit-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4]</div><div style='font-size: 80%; margin-top:10px'>Consome eventos de auditoria,<br />encadeia por hash, grava na<br />base de auditoria e pede a<br />ancoragem periodica da raiz<br />Merkle on-chain</div>"]
+      style 62 fill:#ffffff,stroke:#b00020,color:#444444
+      67["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx, typed data e<br />patrocinio so dentro da<br />politica de cada papel<br />(BRL_MINTER, ATTESTOR,<br />SETTLER, TERMS_APPROVER,<br />KYC_REGISTRAR, AUDIT_ANCHOR,<br />RECOVERY_GUARDIAN,<br />PAYMASTER_SIGNER); chaves<br />nunca saem do HSM</div>"]
+      style 67 fill:#ffffff,stroke:#444444,color:#444444
+      77[("<div style='font-weight: bold'>MongoDB</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB replica set]</div><div style='font-size: 80%; margin-top:10px'>Negociacoes, intencoes<br />idempotentes, transacoes,<br />nonces, outbox/inbox,<br />checkpoints e payouts;<br />usuario dinamico por servico</div>")]
+      style 77 fill:#ffffff,stroke:#444444,color:#444444
+      78[("<div style='font-weight: bold'>Base do signer</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB (base e papeis separados)]</div><div style='font-size: 80%; margin-top:10px'>Registro de passkeys (escrito<br />so pela ferramenta de<br />cadastro do time de<br />seguranca) e log de decisoes<br />de assinatura</div>")]
+      style 78 fill:#ffffff,stroke:#b00020,color:#444444
+      79[("<div style='font-weight: bold'>Base de auditoria</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB (base e papeis separados)]</div><div style='font-size: 80%; margin-top:10px'>Eventos encadeados por hash;<br />servicos so gravam, SOC so<br />le, ninguem apaga antes da<br />retencao</div>")]
+      style 79 fill:#ffffff,stroke:#b00020,color:#444444
+      81["<div style='font-weight: bold'>Keycloak</div><div style='font-size: 70%; margin-top: 0px'>[Container: Keycloak / OIDC / FAPI 2.0]</div><div style='font-size: 80%; margin-top:10px'>So autentica: realm de<br />clientes e realm de<br />funcionarios separados; admin<br />fora da rede da aplicacao<br />(D32)</div>"]
+      style 81 fill:#ffffff,stroke:#b00020,color:#444444
+      82["<div style='font-weight: bold'>Vault</div><div style='font-size: 70%; margin-top: 0px'>[Container: HashiCorp Vault]</div><div style='font-size: 80%; margin-top:10px'>Credenciais dinamicas do<br />MongoDB por servico, com TTL<br />e revogacao (D27)</div>"]
+      style 82 fill:#ffffff,stroke:#b00020,color:#444444
     end
 
-    4-. "<div>Autentica (realm<br />funcionarios)</div><div style='font-size: 70%'>[HTTPS]</div>" .->74
-    1-. "<div>Cria escrow (recebe voucher)<br />e acompanha</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->10
+    1-. "<div>Autentica (OIDC + PKCE + MFA,<br />realm clientes)</div><div style='font-size: 70%'>[HTTPS]</div>" .->81
+    4-. "<div>Autentica (realm<br />funcionarios)</div><div style='font-size: 70%'>[HTTPS]</div>" .->81
+    1-. "<div>Propoe, obtem voucher, pede<br />patrocinio e acompanha</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->10
     4-. "<div>Pede e aprova atestacoes com<br />passkey; trata excecoes</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->10
-    8-. "<div>Investiga (somente leitura)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->72
-    10-. "<div>Busca chaves publicas (JWKS)<br />para validar tokens</div><div style='font-size: 70%'>[HTTPS]</div>" .->74
-    10-. "<div>Grava estado, intencao<br />idempotente e outbox (mesma<br />transacao)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
-    10-. "<div>Pede assinatura do voucher<br />EIP-712</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->63
-    31-. "<div>Lease de nonce e estados da<br />transacao</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
-    31-. "<div>Pede assinatura da tx</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->63
-    46-. "<div>Grava eventos deduplicados e<br />checkpoint</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
-    58-. "<div>Append de eventos encadeados<br />por hash</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->72
-    10-. "<div>Obtem credencial dinamica do<br />MongoDB</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->75
-    31-. "<div>Obtem credencial dinamica do<br />MongoDB</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->75
-    46-. "<div>Obtem credencial dinamica do<br />MongoDB</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->75
-    58-. "<div>Obtem credencial dinamica da<br />base de auditoria</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->75
-    75-. "<div>Cria e revoga usuarios com<br />TTL</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
-    75-. "<div>Cria e revoga usuarios<br />so-append com TTL</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->72
-    63-. "<div>Obtem credencial dinamica da<br />base do signer</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->75
-    75-. "<div>Cria e revoga usuarios com<br />TTL (leitura de passkeys,<br />append no log)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->71
-    63-. "<div>Le signer_passkeys (somente<br />leitura)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->71
-    1-. "<div>Autentica (OIDC + PKCE + MFA,<br />realm clientes)</div><div style='font-size: 70%'>[HTTPS]</div>" .->74
+    8-. "<div>Investiga (somente leitura)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->79
+    10-. "<div>Busca chaves publicas (JWKS)<br />para validar tokens</div><div style='font-size: 70%'>[HTTPS]</div>" .->81
+    10-. "<div>Grava estado, intencao<br />idempotente, outbox e payouts<br />(mesma transacao)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->77
+    10-. "<div>Pede voucher EIP-712 e<br />assinatura de patrocinio</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->67
+    35-. "<div>Lease de nonce, estados da<br />transacao e tx_outbox</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->77
+    35-. "<div>Pede assinatura da tx</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->67
+    50-. "<div>Grava eventos deduplicados,<br />checkpoint e indexer_outbox</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->77
+    62-. "<div>Append de eventos encadeados<br />por hash</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->79
+    10-. "<div>Obtem credencial dinamica do<br />MongoDB</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->82
+    35-. "<div>Obtem credencial dinamica do<br />MongoDB</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->82
+    50-. "<div>Obtem credencial dinamica do<br />MongoDB</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->82
+    62-. "<div>Obtem credencial dinamica da<br />base de auditoria</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->82
+    67-. "<div>Obtem credencial dinamica da<br />base do signer</div><div style='font-size: 70%'>[HTTPS/AppRole]</div>" .->82
+    82-. "<div>Cria e revoga usuarios com<br />TTL</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->77
+    82-. "<div>Cria e revoga usuarios<br />so-append com TTL</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->79
+    82-. "<div>Cria e revoga usuarios com<br />TTL (leitura de passkeys,<br />append no log)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->78
+    67-. "<div>Le signer_passkeys (somente<br />leitura)</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->78
 
   end

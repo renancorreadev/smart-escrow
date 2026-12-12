@@ -4,76 +4,74 @@ graph TB
   subgraph diagram ["Container View: Smart Escrow"]
     style diagram fill:#ffffff,stroke:#ffffff
 
-    1["<div style='font-weight: bold'>Comprador</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que paga. Assina na<br />propria carteira (nao<br />custodial); cliente com KYC</div>"]
-    style 1 fill:#ffffff,stroke:#444444,color:#444444
-    2["<div style='font-weight: bold'>Vendedor</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que entrega. Recebe o<br />NFT do recebivel ao abrir o<br />escrow; cliente com KYC</div>"]
-    style 2 fill:#ffffff,stroke:#444444,color:#444444
-    3["<div style='font-weight: bold'>Detentor do recebivel</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Quem tem o NFT da posicao<br />recebe o pagamento na<br />liquidacao; so endereco com<br />KYC</div>"]
-    style 3 fill:#ffffff,stroke:#444444,color:#444444
-    5["<div style='font-weight: bold'>Signatarios da governanca</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Donos do Safe multisig que<br />propoe upgrade, pausa e taxa<br />via timelock; o Safe tambem e<br />a tesouraria</div>"]
+    5["<div style='font-weight: bold'>Signatarios da governanca</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Donos do Safe multisig 2 de<br />3: pausa e revogacao<br />imediatas; upgrade, taxa e<br />papeis via timelock</div>"]
     style 5 fill:#ffffff,stroke:#444444,color:#444444
-    6["<div style='font-weight: bold'>Arbitro</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Decide disputas pela propria<br />carteira; durante a disputa o<br />NFT do recebivel fica travado</div>"]
+    6["<div style='font-weight: bold'>Arbitro</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Decide disputas pela propria<br />carteira dentro de 24 dias;<br />papel ARBITER (D56, D67)</div>"]
     style 6 fill:#ffffff,stroke:#444444,color:#444444
-    7["<div style='font-weight: bold'>Qualquer conta</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Pode chamar o reembolso<br />depois que o prazo expira<br />(sem keeper)</div>"]
+    7["<div style='font-weight: bold'>Qualquer conta</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Pode chamar o reembolso<br />depois que o prazo vence (sem<br />keeper)</div>"]
     style 7 fill:#ffffff,stroke:#444444,color:#444444
-    91["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
-    style 91 fill:#ffffff,stroke:#444444,color:#444444
+    102["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
+    style 102 fill:#ffffff,stroke:#444444,color:#444444
 
     subgraph 9 ["Smart Escrow"]
       style 9 fill:#ffffff,stroke:#444444,color:#444444
 
-      81["<div style='font-weight: bold'>AccessManager</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / OpenZeppelin AccessManager]</div><div style='font-size: 80%; margin-top:10px'>Papeis centralizados:<br />atestador, liquidante,<br />arbitro, registrador de KYC,<br />ancorador, pausador; admin =<br />timelock; pausa e revogacao<br />sem atraso pelo Safe (D41)</div>"]
-      style 81 fill:#ffffff,stroke:#444444,color:#444444
-      82["<div style='font-weight: bold'>EscrowFactory</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Cria escrows por CREATE2<br />(salt = escrowId) com voucher<br />EIP-712 do aprovador de<br />termos; voucher de uso unico</div>"]
-      style 82 fill:#ffffff,stroke:#444444,color:#444444
-      83["<div style='font-weight: bold'>EscrowBeacon</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / OpenZeppelin UpgradeableBeacon]</div><div style='font-size: 80%; margin-top:10px'>Aponta todos os escrows para<br />a implementacao atual; um<br />upgrade atualiza todos</div>"]
-      style 83 fill:#ffffff,stroke:#444444,color:#444444
-      84["<div style='font-weight: bold'>Escrow (um por negociacao)</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / BeaconProxy]</div><div style='font-size: 80%; margin-top:10px'>Custodia as contrapartidas<br />on-chain, recebe atestacoes,<br />liquida DvP com taxa em bps,<br />disputa e reembolso por prazo</div>"]
-      style 84 fill:#ffffff,stroke:#444444,color:#444444
-      85["<div style='font-weight: bold'>ReceivableNFT</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / ERC-721 / UUPS]</div><div style='font-size: 80%; margin-top:10px'>ERC-721 do recebivel, direito<br />condicionado a entrega; so<br />escrows registrados fazem<br />mint, lock e burn;<br />transferencia so para<br />endereco com KYC e fora da<br />janela de 3 dias antes do<br />deadline (D60)</div>"]
-      style 85 fill:#ffffff,stroke:#444444,color:#444444
-      86["<div style='font-weight: bold'>BrlToken</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / ERC-20 restrito / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Token de recibo BRL, 1:1 com<br />os reais congelados na conta<br />bolsao; restrito: emitido so<br />via escrow, sem<br />transferencia, queimado no<br />desfecho (D75, D76)</div>"]
-      style 86 fill:#ffffff,stroke:#444444,color:#444444
-      87["<div style='font-weight: bold'>IdentityRegistry</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Enderecos com KYC valido (sem<br />dado pessoal on-chain)</div>"]
-      style 87 fill:#ffffff,stroke:#444444,color:#444444
-      88["<div style='font-weight: bold'>AuditAnchor</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity]</div><div style='font-size: 80%; margin-top:10px'>Guarda as raizes Merkle da<br />auditoria com timestamp de<br />bloco</div>"]
+      88["<div style='font-weight: bold'>EscrowFactory</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Cria negociacoes por CREATE2<br />com voucher EIP-712 e aceite<br />do vendedor (ERC-1271); pausa<br />global com relogio acumulado;<br />taxa e allowlist (D68, D74,<br />D94)</div>"]
       style 88 fill:#ffffff,stroke:#444444,color:#444444
-      89["<div style='font-weight: bold'>TimelockController</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / OpenZeppelin]</div><div style='font-size: 80%; margin-top:10px'>Atraso obrigatorio para<br />upgrade, taxa e papeis<br />administrativos</div>"]
+      89["<div style='font-weight: bold'>Escrow (um por negociacao)</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / BeaconProxy]</div><div style='font-size: 80%; margin-top:10px'>Contrapartidas, emissao do<br />BRL (fundPayment), atestacao,<br />liquidacao DvP, disputa,<br />reembolso e devolucao pull<br />(D99)</div>"]
       style 89 fill:#ffffff,stroke:#444444,color:#444444
-      90["<div style='font-weight: bold'>Safe multisig</div><div style='font-size: 70%; margin-top: 0px'>[Container: Safe]</div><div style='font-size: 80%; margin-top:10px'>Proposer do timelock e<br />tesouraria que recebe as<br />taxas</div>"]
+      90["<div style='font-weight: bold'>BrlToken</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / ERC-20 restrito / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Recibo BRL 1:1 dos reais<br />congelados; emitido so via<br />escrow, sem transferencia,<br />queimado no desfecho (D75,<br />D76)</div>"]
       style 90 fill:#ffffff,stroke:#444444,color:#444444
+      91["<div style='font-weight: bold'>ReceivableNFT</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / ERC-721 / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Recebivel condicionado a<br />entrega; so para KYC, travado<br />em disputa e nos 3 dias antes<br />do prazo (D26, D60)</div>"]
+      style 91 fill:#ffffff,stroke:#444444,color:#444444
+      92["<div style='font-weight: bold'>IdentityRegistry</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Validade de KYC por endereco,<br />sem dado pessoal</div>"]
+      style 92 fill:#ffffff,stroke:#444444,color:#444444
+      93["<div style='font-weight: bold'>AuditAnchor</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Raizes Merkle da auditoria em<br />sequencia continua (D73)</div>"]
+      style 93 fill:#ffffff,stroke:#444444,color:#444444
+      95["<div style='font-weight: bold'>DeploymentBootstrap</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / uso unico]</div><div style='font-size: 80%; margin-top:10px'>So no deploy: configura<br />papeis e grantDelay, entrega<br />o admin ao Timelock e<br />renuncia na mesma tx (D96,<br />D101)</div>"]
+      style 95 fill:#ffffff,stroke:#444444,color:#444444
+      96["<div style='font-weight: bold'>EscrowBeacon</div><div style='font-size: 70%; margin-top: 0px'>[Container: OpenZeppelin UpgradeableBeacon]</div><div style='font-size: 80%; margin-top:10px'>Aponta todas as negociacoes<br />para a implementacao atual;<br />dono = Timelock</div>"]
+      style 96 fill:#ffffff,stroke:#444444,color:#444444
+      97["<div style='font-weight: bold'>AccessManager</div><div style='font-size: 70%; margin-top: 0px'>[Container: OpenZeppelin AccessManager]</div><div style='font-size: 80%; margin-top:10px'>Papeis; admin = Timelock;<br />Safe administra os papeis<br />operacionais com grantDelay<br />de 48 h e revoga na hora<br />(D101)</div>"]
+      style 97 fill:#ffffff,stroke:#444444,color:#444444
+      98["<div style='font-weight: bold'>TimelockController</div><div style='font-size: 70%; margin-top: 0px'>[Container: OpenZeppelin]</div><div style='font-size: 80%; margin-top:10px'>Atraso de 48 h para upgrade,<br />despausa, taxa, allowlist e<br />papeis administrativos; so o<br />Safe executa (D97)</div>"]
+      style 98 fill:#ffffff,stroke:#444444,color:#444444
+      99["<div style='font-weight: bold'>Safe multisig</div><div style='font-size: 70%; margin-top: 0px'>[Container: Safe]</div><div style='font-size: 80%; margin-top:10px'>Governanca 2 de 3: proposer e<br />executor do Timelock; pausa e<br />revogacao imediatas</div>"]
+      style 99 fill:#ffffff,stroke:#444444,color:#444444
     end
 
-    1-. "<div>Cria o escrow com o voucher<br />(carteira)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->82
-    1-. "<div>Deposita a contrapartida<br />on-chain (carteira)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->84
-    2-. "<div>Deposita a contrapartida<br />on-chain e confirma<br />(carteira)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->84
-    3-. "<div>Transfere o recebivel<br />(carteira)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->85
-    6-. "<div>Resolve disputa (carteira)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->84
-    7-. "<div>Chama o reembolso apos o<br />prazo</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->84
-    5-. "<div>Aprovam propostas de<br />governanca</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->90
-    91-. "<div>Executa (fundPayment,<br />atestar, liquidar)</div><div style='font-size: 70%'></div>" .->84
-    91-. "<div>Executa (registrar e revogar<br />KYC)</div><div style='font-size: 70%'></div>" .->87
-    91-. "<div>Executa (ancorar raiz)</div><div style='font-size: 70%'></div>" .->88
-    82-. "<div>Cria BeaconProxy por CREATE2<br />e inicializa</div><div style='font-size: 70%'></div>" .->84
-    82-. "<div>Confere KYC das partes</div><div style='font-size: 70%'></div>" .->87
-    84-. "<div>Le a implementacao atual</div><div style='font-size: 70%'></div>" .->83
-    84-. "<div>Verifica papel do chamador</div><div style='font-size: 70%'></div>" .->81
-    82-. "<div>Verifica papel do chamador</div><div style='font-size: 70%'></div>" .->81
-    87-. "<div>Verifica papel do registrador</div><div style='font-size: 70%'></div>" .->81
-    88-. "<div>Verifica papel do ancorador</div><div style='font-size: 70%'></div>" .->81
-    84-. "<div>Mint, lock, unlock e burn do<br />recebivel</div><div style='font-size: 70%'></div>" .->85
-    84-. "<div>Mint no fundPayment; burn na<br />liquidacao e no reembolso</div><div style='font-size: 70%'></div>" .->86
-    86-. "<div>Confere se quem emite e<br />escrow registrado</div><div style='font-size: 70%'></div>" .->82
-    89-. "<div>Upgrade (UUPS)</div><div style='font-size: 70%'></div>" .->86
-    85-. "<div>Confere KYC do destino na<br />transferencia</div><div style='font-size: 70%'></div>" .->87
-    85-. "<div>Consulta estado e deadline<br />antes de transferir (D60)</div><div style='font-size: 70%'></div>" .->84
-    84-. "<div>Transfere a taxa (tesouraria)</div><div style='font-size: 70%'></div>" .->90
-    90-. "<div>Agenda e executa operacoes</div><div style='font-size: 70%'></div>" .->89
-    90-. "<div>Emergencia: pausa e revoga<br />papel imediatamente (D41)</div><div style='font-size: 70%'></div>" .->81
-    89-. "<div>Administra papeis e pausa</div><div style='font-size: 70%'></div>" .->81
-    89-. "<div>Upgrade da implementacao dos<br />escrows</div><div style='font-size: 70%'></div>" .->83
-    89-. "<div>Upgrade (UUPS) e troca do<br />aprovador de termos</div><div style='font-size: 70%'></div>" .->82
-    89-. "<div>Upgrade (UUPS)</div><div style='font-size: 70%'></div>" .->85
-    89-. "<div>Upgrade (UUPS)</div><div style='font-size: 70%'></div>" .->87
+    6-. "<div>Resolve disputa (carteira<br />propria)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->89
+    7-. "<div>Chama o reembolso apos o<br />prazo</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->89
+    5-. "<div>Aprovam propostas de<br />governanca</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->99
+    102-. "<div>Executa (fundPayment, attest,<br />settle do SETTLER)</div><div style='font-size: 70%'></div>" .->89
+    102-. "<div>Executa (registrar e revogar<br />KYC)</div><div style='font-size: 70%'></div>" .->92
+    102-. "<div>Executa (ancorar raiz)</div><div style='font-size: 70%'></div>" .->93
+    102-. "<div>Executa (revokeVoucher)</div><div style='font-size: 70%'></div>" .->88
+    88-. "<div>Cria BeaconProxy por CREATE2<br />e inicializa</div><div style='font-size: 70%'></div>" .->89
+    88-. "<div>Confere KYC das partes</div><div style='font-size: 70%'></div>" .->92
+    88-. "<div>Verifica papeis<br />(TERMS_APPROVER, ARBITER)</div><div style='font-size: 70%'></div>" .->97
+    89-. "<div>Le a implementacao atual</div><div style='font-size: 70%'></div>" .->96
+    89-. "<div>Verifica papel do chamador<br />(hasRole, atraso zero)</div><div style='font-size: 70%'></div>" .->97
+    89-. "<div>Le a pausa global e o tempo<br />pausado</div><div style='font-size: 70%'></div>" .->88
+    89-. "<div>Mint e burn do recebivel</div><div style='font-size: 70%'></div>" .->91
+    89-. "<div>Mint no fundPayment; burn na<br />liquidacao e no reembolso</div><div style='font-size: 70%'></div>" .->90
+    89-. "<div>Confere KYC do detentor no<br />settle</div><div style='font-size: 70%'></div>" .->92
+    90-. "<div>Confere se quem emite e<br />escrow registrado</div><div style='font-size: 70%'></div>" .->88
+    91-. "<div>Confere KYC do destino</div><div style='font-size: 70%'></div>" .->92
+    91-. "<div>Consulta a trava antes de<br />transferir (D60)</div><div style='font-size: 70%'></div>" .->89
+    92-. "<div>Verifica papel do registrador</div><div style='font-size: 70%'></div>" .->97
+    93-. "<div>Verifica papel do ancorador</div><div style='font-size: 70%'></div>" .->97
+    99-. "<div>Agenda e executa operacoes</div><div style='font-size: 70%'></div>" .->98
+    99-. "<div>Pausa via PAUSER; revoga e<br />concede papeis operacionais<br />(grantDelay 48 h)</div><div style='font-size: 70%'></div>" .->97
+    99-. "<div>Pausa imediata</div><div style='font-size: 70%'></div>" .->88
+    98-. "<div>Administra papeis</div><div style='font-size: 70%'></div>" .->97
+    98-. "<div>Upgrade da implementacao dos<br />escrows</div><div style='font-size: 70%'></div>" .->96
+    98-. "<div>Upgrade (UUPS), despausa,<br />taxa e allowlist</div><div style='font-size: 70%'></div>" .->88
+    98-. "<div>Upgrade (UUPS)</div><div style='font-size: 70%'></div>" .->91
+    98-. "<div>Upgrade (UUPS)</div><div style='font-size: 70%'></div>" .->90
+    98-. "<div>Upgrade (UUPS)</div><div style='font-size: 70%'></div>" .->92
+    98-. "<div>Upgrade (UUPS)</div><div style='font-size: 70%'></div>" .->93
+    98-. "<div>reassignArbiter (D71)</div><div style='font-size: 70%'></div>" .->89
+    95-. "<div>So no deploy: configura<br />papeis, entrega ao Timelock e<br />renuncia</div><div style='font-size: 70%'></div>" .->97
 
   end

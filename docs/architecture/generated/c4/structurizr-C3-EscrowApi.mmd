@@ -4,17 +4,19 @@ graph LR
   subgraph diagram ["Component View: Smart Escrow - escrow-api"]
     style diagram fill:#ffffff,stroke:#ffffff
 
-    1["<div style='font-weight: bold'>Comprador</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que paga. Assina na<br />propria carteira (nao<br />custodial); cliente com KYC</div>"]
+    1["<div style='font-weight: bold'>Comprador</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que paga por Pix. Usa<br />smart account Safe com<br />passkey no celular (D84,<br />D107); cliente com KYC</div>"]
     style 1 fill:#ffffff,stroke:#444444,color:#444444
-    2["<div style='font-weight: bold'>Vendedor</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que entrega. Recebe o<br />NFT do recebivel ao abrir o<br />escrow; cliente com KYC</div>"]
+    2["<div style='font-weight: bold'>Vendedor</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que entrega. Recebe o<br />NFT do recebivel ao abrir a<br />negociacao; smart account<br />Safe com passkey; cliente com<br />KYC</div>"]
     style 2 fill:#ffffff,stroke:#444444,color:#444444
 
-    91["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
-    style 91 fill:#ffffff,stroke:#444444,color:#444444
-    92["<div style='font-weight: bold'>Conta bolsao</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Conta omnibus fiat<br />(banco/Pix). So a referencia<br />(hash) da operacao vai<br />on-chain</div>"]
-    style 92 fill:#ffffff,stroke:#444444,color:#444444
-    94["<div style='font-weight: bold'>Fontes de evidencia</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Logistica, documentos e<br />comprovantes que embasam a<br />atestacao de contrapartidas<br />off-chain</div>"]
-    style 94 fill:#ffffff,stroke:#444444,color:#444444
+    102["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
+    style 102 fill:#ffffff,stroke:#444444,color:#444444
+    103["<div style='font-weight: bold'>Banco: conta bolsao e Pix</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Recebe o Pix do comprador,<br />congela os reais, paga o<br />detentor ou devolve ao<br />comprador (D75, D77)</div>"]
+    style 103 fill:#ffffff,stroke:#444444,color:#444444
+    104["<div style='font-weight: bold'>Sistema de conciliacao do banco</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Assina a prova de que o Pix<br />foi recebido e congelado para<br />a negociacao (D86)</div>"]
+    style 104 fill:#ffffff,stroke:#444444,color:#444444
+    106["<div style='font-weight: bold'>Fontes de evidencia</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>Logistica, documentos e<br />comprovantes que embasam a<br />atestacao de entregas<br />off-chain</div>"]
+    style 106 fill:#ffffff,stroke:#444444,color:#444444
 
     subgraph 9 ["Smart Escrow"]
       style 9 fill:#ffffff,stroke:#444444,color:#444444
@@ -24,63 +26,79 @@ graph LR
 
         11["<div style='font-weight: bold'>EscrowController</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring MVC]</div><div style='font-size: 80%; margin-top:10px'>Endpoints REST; exige<br />Idempotency-Key; erros em<br />Problem Details (RFC 9457);<br />DTOs explicitos</div>"]
         style 11 fill:#ffffff,stroke:#444444,color:#444444
-        12["<div style='font-weight: bold'>WebhookController</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring MVC]</div><div style='font-size: 80%; margin-top:10px'>Webhooks do bolsao, de<br />evidencias e de KYC; mTLS ou<br />HMAC + timestamp + id unico<br />no inbox (anti-replay)</div>"]
+        12["<div style='font-weight: bold'>WebhookController</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring MVC]</div><div style='font-size: 80%; margin-top:10px'>Webhooks do Pix (conta<br />bolsao), de evidencias e de<br />KYC; mTLS ou HMAC + timestamp<br />+ id unico no inbox<br />(anti-replay)</div>"]
         style 12 fill:#ffffff,stroke:#444444,color:#444444
         13["<div style='font-weight: bold'>ChainResultConsumer</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Consome resultados de tx e<br />eventos de dominio; deduplica<br />pelo inbox</div>"]
         style 13 fill:#ffffff,stroke:#444444,color:#444444
-        20["<div style='font-weight: bold'>Casos de uso do escrow</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Abrir (emite voucher),<br />aceitar, registrar pagamento<br />fiat, pedir atestacao,<br />aprovar, pedir liquidacao,<br />aplicar resultado</div>"]
-        style 20 fill:#ffffff,stroke:#444444,color:#444444
-        21["<div style='font-weight: bold'>Dominio Escrow</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Agregado Escrow com<br />contrapartidas, estados e<br />regras; nao conhece Spring,<br />Web3j nem Kafka</div>"]
+        14["<div style='font-weight: bold'>SponsorshipController</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring MVC]</div><div style='font-size: 80%; margin-top:10px'>Recebe a UserOperation<br />montada pelo app e pede a<br />assinatura de patrocinio ao<br />signer (D110)</div>"]
+        style 14 fill:#ffffff,stroke:#444444,color:#444444
+        21["<div style='font-weight: bold'>Casos de uso da negociacao</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Propor, aceitar, emitir<br />voucher, cancelar, registrar<br />Pix e pedir emissao de BRL,<br />pedir atestacao, aprovar,<br />pedir liquidacao, aplicar<br />resultado</div>"]
         style 21 fill:#ffffff,stroke:#444444,color:#444444
-        22("<div style='font-weight: bold'>EscrowRepository</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: le e grava o agregado</div>")
+        22["<div style='font-weight: bold'>PayoutService</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Sobre Settled,<br />HeldPaymentReleased e<br />Refunded indexados: ordena o<br />Pix ao detentor ou de volta<br />ao comprador; idempotente<br />pelo eventId (D77, I-O14)</div>"]
         style 22 fill:#ffffff,stroke:#444444,color:#444444
-        23("<div style='font-weight: bold'>IdempotencyStore</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: chave + hash do payload<br />+ resposta gravada</div>")
+        23["<div style='font-weight: bold'>Dominio Escrow</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Agregado da negociacao com<br />contrapartidas, estados e<br />regras; nao conhece Spring,<br />Web3j nem Kafka</div>"]
         style 23 fill:#ffffff,stroke:#444444,color:#444444
-        24("<div style='font-weight: bold'>Outbox</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: grava mensagens (tx e<br />auditoria) na mesma transacao<br />do agregado</div>")
+        24("<div style='font-weight: bold'>EscrowRepository</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: le e grava o agregado</div>")
         style 24 fill:#ffffff,stroke:#444444,color:#444444
-        25("<div style='font-weight: bold'>EscrowChainReader</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: le estado on-chain do<br />escrow (eth_call) num bloco<br />de referencia</div>")
+        25("<div style='font-weight: bold'>IdempotencyStore</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: chave + hash do payload<br />+ resposta gravada</div>")
         style 25 fill:#ffffff,stroke:#444444,color:#444444
-        26("<div style='font-weight: bold'>VoucherSigner</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: assina o voucher<br />EIP-712 de criacao do escrow</div>")
+        26("<div style='font-weight: bold'>Outbox</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: grava mensagens (tx e<br />auditoria) na mesma transacao<br />do agregado</div>")
         style 26 fill:#ffffff,stroke:#444444,color:#444444
-        27["<div style='font-weight: bold'>Mongo adapters</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Data MongoDB]</div><div style='font-size: 80%; margin-top:10px'>Implementa EscrowRepository,<br />IdempotencyStore e Outbox<br />numa sessao transacional</div>"]
+        27("<div style='font-weight: bold'>EscrowChainReader</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: le estado on-chain num<br />bloco de referencia</div>")
         style 27 fill:#ffffff,stroke:#444444,color:#444444
-        28["<div style='font-weight: bold'>OutboxPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Scheduling / Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Agendado: reivindica lote com<br />lease, publica no Kafka e<br />marca como enviado</div>"]
+        28("<div style='font-weight: bold'>VoucherSigner</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: assina o voucher<br />EIP-712 de criacao</div>")
         style 28 fill:#ffffff,stroke:#444444,color:#444444
-        29["<div style='font-weight: bold'>Web3jEscrowReader</div><div style='font-size: 70%; margin-top: 0px'>[Component: Web3j]</div><div style='font-size: 80%; margin-top:10px'>Wrapper gerado da ABI; so<br />eth_call; endereco vem do<br />ChainRegistry</div>"]
+        29("<div style='font-weight: bold'>BankGateway</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: prova de conciliacao<br />assinada (D86) e ordens de<br />Pix (payout e devolucao)</div>")
         style 29 fill:#ffffff,stroke:#444444,color:#444444
-        30["<div style='font-weight: bold'>SignerVoucherClient</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring RestClient]</div><div style='font-size: 80%; margin-top:10px'>Cliente mTLS do<br />signer-service para typed<br />data</div>"]
+        30["<div style='font-weight: bold'>Mongo adapters</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Data MongoDB]</div><div style='font-size: 80%; margin-top:10px'>Implementa EscrowRepository,<br />IdempotencyStore e Outbox<br />numa sessao transacional</div>"]
         style 30 fill:#ffffff,stroke:#444444,color:#444444
+        31["<div style='font-weight: bold'>OutboxPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Scheduling / Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Agendado: reivindica lote com<br />lease, publica no Kafka e<br />marca como enviado</div>"]
+        style 31 fill:#ffffff,stroke:#444444,color:#444444
+        32["<div style='font-weight: bold'>Web3jEscrowReader</div><div style='font-size: 70%; margin-top: 0px'>[Component: Web3j]</div><div style='font-size: 80%; margin-top:10px'>Wrapper gerado da ABI; so<br />eth_call; endereco vem do<br />ChainRegistry</div>"]
+        style 32 fill:#ffffff,stroke:#444444,color:#444444
+        33["<div style='font-weight: bold'>SignerClient</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring RestClient]</div><div style='font-size: 80%; margin-top:10px'>Cliente mTLS do<br />signer-service: voucher<br />EIP-712 e assinatura de<br />patrocinio</div>"]
+        style 33 fill:#ffffff,stroke:#444444,color:#444444
+        34["<div style='font-weight: bold'>BankClient</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring RestClient]</div><div style='font-size: 80%; margin-top:10px'>Cliente mTLS do banco:<br />conciliacao e Pix</div>"]
+        style 34 fill:#ffffff,stroke:#444444,color:#444444
       end
 
-      63["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx e typed data<br />EIP-712 so dentro da<br />politica; chaves secp256k1<br />por papel, nunca saem do HSM</div>"]
-      style 63 fill:#ffffff,stroke:#444444,color:#444444
-      70[("<div style='font-weight: bold'>MongoDB</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB replica set]</div><div style='font-size: 80%; margin-top:10px'>Escrows, intencoes<br />idempotentes, transacoes,<br />nonces, outbox/inbox e<br />checkpoints; usuario dinamico<br />por servico</div>")]
-      style 70 fill:#ffffff,stroke:#444444,color:#444444
-      73["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Apache Kafka (KRaft)]</div><div style='font-size: 80%; margin-top:10px'>escrow.tx.requested e<br />audit.anchor.requested<br />(particao por signer),<br />escrow.tx.result,<br />escrow.chain.events e<br />audit.events; mTLS e ACL por<br />topico desde o laboratorio<br />(D42)</div>"]
-      style 73 fill:#ffffff,stroke:#444444,color:#444444
+      67["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx, typed data e<br />patrocinio so dentro da<br />politica de cada papel<br />(BRL_MINTER, ATTESTOR,<br />SETTLER, TERMS_APPROVER,<br />KYC_REGISTRAR, AUDIT_ANCHOR,<br />RECOVERY_GUARDIAN,<br />PAYMASTER_SIGNER); chaves<br />nunca saem do HSM</div>"]
+      style 67 fill:#ffffff,stroke:#444444,color:#444444
+      77[("<div style='font-weight: bold'>MongoDB</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB replica set]</div><div style='font-size: 80%; margin-top:10px'>Negociacoes, intencoes<br />idempotentes, transacoes,<br />nonces, outbox/inbox,<br />checkpoints e payouts;<br />usuario dinamico por servico</div>")]
+      style 77 fill:#ffffff,stroke:#444444,color:#444444
+      80["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Apache Kafka (KRaft)]</div><div style='font-size: 80%; margin-top:10px'>escrow.tx.requested e<br />audit.anchor.requested<br />(particao por signer),<br />escrow.tx.result,<br />escrow.chain.events e<br />audit.events; mTLS e ACL por<br />topico (D42, D57)</div>"]
+      style 80 fill:#ffffff,stroke:#444444,color:#444444
     end
 
-    92-. "<div>Notifica movimentacao fiat</div><div style='font-size: 70%'>[Webhook HTTPS assinado]</div>" .->12
-    94-. "<div>Envia evidencia</div><div style='font-size: 70%'>[HTTPS assinado]</div>" .->12
-    73-. "<div>Entrega tx.result e<br />escrow.events</div><div style='font-size: 70%'>[Kafka]</div>" .->13
-    11-. "<div>Chama</div><div style='font-size: 70%'></div>" .->20
-    12-. "<div>Chama</div><div style='font-size: 70%'></div>" .->20
-    13-. "<div>Aplica resultado</div><div style='font-size: 70%'></div>" .->20
-    20-. "<div>Executa regras</div><div style='font-size: 70%'></div>" .->21
-    20-. "<div>Le e grava o agregado</div><div style='font-size: 70%'></div>" .->22
-    20-. "<div>Registra ou reaproveita a<br />chave</div><div style='font-size: 70%'></div>" .->23
-    20-. "<div>Grava pedido de tx</div><div style='font-size: 70%'></div>" .->24
-    20-. "<div>Confere estado on-chain</div><div style='font-size: 70%'></div>" .->25
-    20-. "<div>Pede voucher de criacao</div><div style='font-size: 70%'></div>" .->26
-    27-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->22
-    27-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->23
-    27-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->24
-    29-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->25
+    1-. "<div>Paga por Pix</div><div style='font-size: 70%'>[Pix]</div>" .->103
+    103-. "<div>Notifica Pix recebido</div><div style='font-size: 70%'>[Webhook HTTPS assinado]</div>" .->12
+    106-. "<div>Envia evidencia</div><div style='font-size: 70%'>[HTTPS assinado]</div>" .->12
+    80-. "<div>Entrega tx.result e<br />escrow.chain.events</div><div style='font-size: 70%'>[Kafka]</div>" .->13
+    11-. "<div>Chama</div><div style='font-size: 70%'></div>" .->21
+    14-. "<div>Pede assinatura de patrocinio</div><div style='font-size: 70%'></div>" .->28
+    12-. "<div>Chama</div><div style='font-size: 70%'></div>" .->21
+    13-. "<div>Aplica resultado</div><div style='font-size: 70%'></div>" .->21
+    13-. "<div>Desfechos indexados (Settled,<br />HeldPaymentReleased,<br />Refunded)</div><div style='font-size: 70%'></div>" .->22
+    21-. "<div>Executa regras</div><div style='font-size: 70%'></div>" .->23
+    21-. "<div>Le e grava o agregado</div><div style='font-size: 70%'></div>" .->24
+    21-. "<div>Registra ou reaproveita a<br />chave</div><div style='font-size: 70%'></div>" .->25
+    21-. "<div>Grava pedido de tx</div><div style='font-size: 70%'></div>" .->26
+    21-. "<div>Confere estado on-chain</div><div style='font-size: 70%'></div>" .->27
+    21-. "<div>Pede voucher de criacao</div><div style='font-size: 70%'></div>" .->28
+    21-. "<div>Pede prova de conciliacao<br />antes de pedir a emissao de<br />BRL</div><div style='font-size: 70%'></div>" .->29
+    22-. "<div>Ordena Pix (idempotente pelo<br />eventId)</div><div style='font-size: 70%'></div>" .->29
+    30-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->24
+    30-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->25
     30-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->26
-    27-. "<div>Transacao multi-documento</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
-    28-. "<div>Reivindica lote do outbox com<br />lease</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
-    28-. "<div>Publica tx.requested e<br />audit.events</div><div style='font-size: 70%'>[Kafka]</div>" .->73
-    29-. "<div>eth_call</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->91
-    30-. "<div>Pede assinatura do voucher</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->63
+    32-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->27
+    33-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->28
+    34-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->29
+    30-. "<div>Transacao multi-documento</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->77
+    31-. "<div>Reivindica lote do outbox com<br />lease</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->77
+    31-. "<div>Publica escrow.tx.requested e<br />audit.events</div><div style='font-size: 70%'>[Kafka]</div>" .->80
+    32-. "<div>eth_call</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->102
+    33-. "<div>Pede voucher e patrocinio</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->67
+    34-. "<div>Pede a prova de conciliacao<br />assinada</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->104
+    34-. "<div>Ordena Pix</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->103
 
   end

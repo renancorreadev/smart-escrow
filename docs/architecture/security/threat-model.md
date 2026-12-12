@@ -1,16 +1,19 @@
 # Threat model: Smart Escrow
 
 > Status: **TO-BE**. Nada foi implementado, então toda ameaça é hipótese e toda evidência é um teste a escrever.
-> Base: `../c4/workspace.dsl` e as decisões D1–D39 de `../README.md`. Método: DFD + STRIDE por elemento e por fluxo
-> que cruza fronteira de confiança.
+> Base: `../c4/workspace.dsl` e as decisões D1–D112 de `../README.md` (sincronizado com o LLD dos contratos em
+> 2026-12-12). Método: DFD + STRIDE por elemento e por fluxo que cruza fronteira de confiança.
 
 ## Escopo, ativos e atores
 
-**Dentro do escopo:** escrow-api, tx-manager, event-indexer, audit-service, signer-service + SoftHSM2, MongoDB,
-base de auditoria, Kafka, Keycloak, Vault, a stack de observabilidade e os contratos (Factory, Beacon, Escrow,
-ReceivableNFT, IdentityRegistry, AuditAnchor, AccessManager, Timelock, Safe).
+**Dentro do escopo:** escrow-api (com conciliação e payout por Pix), tx-manager, event-indexer, audit-service,
+signer-service + SoftHSM2, bundler ERC-4337, MongoDB, base de auditoria, base do signer, Kafka, Keycloak, Vault, a
+stack de observabilidade e os contratos (`EscrowFactory`, `Escrow`, `BrlToken`, `ReceivableNFT`, `IdentityRegistry`,
+`AuditAnchor`, `EscrowPaymaster`, `DeploymentBootstrap`, Beacon, `AccessManager`, Timelock, Safe, `EntryPoint` e as
+smart accounts das partes).
 
-**Fora do escopo:** o banco e o Pix por trás da conta bolsão, as carteiras das partes e a infraestrutura física.
+**Fora do escopo:** os sistemas internos do banco (Pix, conciliação, KYC), os dispositivos das partes e a
+infraestrutura física. A integridade deles é premissa; as interfaces com eles estão no escopo.
 
 | ID | Ativo | Por que importa |
 | --- | --- | --- |
@@ -24,6 +27,9 @@ ReceivableNFT, IdentityRegistry, AuditAnchor, AccessManager, Timelock, Safe).
 | A8 | Credenciais: tokens OIDC, usuários dinâmicos do Mongo, certificados mTLS | porta de entrada para os demais ativos |
 | A9 | NFT do recebível | direito de receber o pagamento |
 | A10 | Disponibilidade da liquidação | escrow parado é dinheiro parado |
+| A11 | Lastro do BRL: reais congelados na conta bolsão (D75) | BRL sem lastro faz a plataforma "pagar" o que não recebeu |
+| A12 | Smart accounts das partes (D107) | quem controla a conta decide pela parte e recebe o recebível |
+| A13 | Depósito de gás do paymaster no `EntryPoint` (D88) | sem gás patrocinado, as partes não operam |
 
 | Ator | Confiança |
 | --- | --- |
@@ -39,8 +45,8 @@ ReceivableNFT, IdentityRegistry, AuditAnchor, AccessManager, Timelock, Safe).
 
 | ID | Fronteira | O que a atravessa |
 | --- | --- | --- |
-| TB1 | Internet → aplicação | chamadas REST de clientes e operadores; transações das carteiras para o RPC |
-| TB2 | Parceiros → aplicação | webhooks do bolsão e evidências |
+| TB1 | Internet → aplicação | chamadas REST de clientes e operadores; `UserOperation` das smart accounts para o bundler |
+| TB2 | Parceiros → aplicação | webhook do Pix, prova de conciliação, evidências, status de KYC; ordens de Pix para o banco |
 | TB3 | Aplicação → dados e mensageria | Mongo, base de auditoria, Kafka |
 | TB4 | Aplicação → assinatura | pedidos ao signer-service (tx e typed data) |
 | TB5 | Aplicação → identidade e segredos | JWKS do Keycloak, credenciais do Vault |
@@ -54,11 +60,13 @@ ReceivableNFT, IdentityRegistry, AuditAnchor, AccessManager, Timelock, Safe).
 ```mermaid
 flowchart LR
   subgraph TB1["TB1 Internet"]
-    CLI(("Cliente + carteira"))
+    CLI(("Cliente: app + passkey"))
     OPE(("Operador + passkey"))
+    BND["Bundler ERC-4337"]
   end
-  subgraph TB2["TB2 Parceiros"]
-    BOL["Bolsao fiat"]
+  subgraph TB2["TB2 Banco e parceiros"]
+    BOL["Banco: conta bolsao e Pix"]
+    CNC["Sistema de conciliacao"]
     EVD["Fontes de evidencia"]
     KYC["Sistema de KYC do banco"]
   end
@@ -85,7 +93,10 @@ flowchart LR
   SECTOOL(("Ferramenta de cadastro - time de seguranca"))
   subgraph CHAIN["TB7 Rede EVM"]
     RPC["No RPC"]
-    CTR["Contratos"]
+    EP["EntryPoint"]
+    ACC["Smart accounts das partes"]
+    PM["EscrowPaymaster"]
+    CTR["Contratos do Smart Escrow"]
   end
   subgraph GOV["TB8 Governanca"]
     SAFE(("Signatarios do Safe"))
@@ -93,8 +104,16 @@ flowchart LR
   CLI -->|"OIDC + PKCE + MFA"| KC
   CLI -->|"HTTPS + token DPoP ou mTLS"| API
   OPE -->|"HTTPS + token + assercao WebAuthn"| API
-  CLI -->|"tx assinada na carteira"| RPC
-  BOL -->|"webhook mTLS ou HMAC"| API
+  CLI -->|"UserOperation assinada com passkey"| BND
+  CLI -->|"pede patrocinio"| API
+  BND -->|"handleOps"| EP
+  EP -->|"validateUserOp e execucao"| ACC
+  EP -->|"validatePaymasterUserOp"| PM
+  ACC -->|"chamadas das partes"| CTR
+  API -->|"mTLS: assinatura de patrocinio"| SIG
+  BOL -->|"webhook Pix: mTLS ou HMAC"| API
+  API -->|"mTLS: prova de conciliacao"| CNC
+  API -->|"mTLS: ordem de Pix"| BOL
   EVD -->|"HTTPS assinado"| API
   API -->|"JWKS"| KC
   API -->|"AppRole"| VLT
@@ -162,8 +181,8 @@ Responsáveis: **BE** = time de backend, **SC** = time de contratos, **SEC** = s
 | T14 | E | `SETTLER` comprometido dispara liquidações | A1 | TB4 | chave ou serviço comprometido | nenhuma liquidação indevida: o contrato só liquida com as duas contrapartidas OK | Baixa | Baixa | condições checadas on-chain; `settle` é idempotente | SC | `settle` sem contrapartidas OK reverte | Baixo | Proposto |
 | T38 | T, E | Passkey falsa gravada direto em `signer_passkeys` (credencial de escrita vazada ou admin do Mongo) | A3, A1 | TB4, TB6 | acesso de escrita à base do signer | anula a D40: atacante aprova atestações | Baixa | Crítica | só a ferramenta de cadastro escreve (D58); o signer tem só leitura; **cada passkey leva a assinatura de dois membros do time de segurança, conferida pelo signer (D59)**; evento de auditoria por cadastro | SEC | passkey gravada direto no banco, sem as duas assinaturas, é ignorada pelo signer | Baixo: exige o banco **e** duas chaves de cadastro | Proposto |
 | T39 | S, E | Chave `BRL_MINTER` roubada emite BRL sem Pix congelado ("paga" negociações sem dinheiro) | A1, A10 | TB4 | chave ou serviço comprometido | o vendedor vê "pago" e entrega o bem; o banco não tem os reais para o Pix | Baixa | Crítica | D78 no contrato (só escrow `Active`, valor exato, uma vez); **conciliação Pix → emissão (OPEN-17)**; alerta de divergência entre `totalSupply` e saldo congelado | SEC, BE | emissão sem Pix conciliado é recusada (D81) | Baixo: a prova de conciliação é assinada pelo sistema de conciliação do banco (D86) | Proposto |
-| T41 | D, E | Abuso do paymaster: drenar o depósito de gás com chamadas patrocinadas inúteis ou fora dos nossos contratos | A10 | TB7 | paymaster aceita qualquer chamada | gás da plataforma esgotado; partes sem conseguir operar | Média | Média | patrocínio só para os contratos do Smart Escrow e seletores conhecidos (D88); limite por conta e por período; alerta de saldo do paymaster | SC, BE | chamada a contrato fora da lista não é patrocinada | Baixo | Proposto |
-| T42 | S, E | Recuperação de conta usada para tomar a smart account de um cliente (KYC fraudado ou insider) | A1, A9 | TB1, TB6 | processo de recuperação fraco | atacante controla a conta: recebe o NFT e decide pela parte | Baixa | Alta | atraso de 48 h cancelável pelo dono (D89); notificação ao cliente; recuperação com maker-checker e evento de auditoria | SEC | recuperação sem atraso ou sem aprovação é recusada; o dono cancela durante o atraso | Médio: cliente que não vê o aviso em 48 h | Proposto |
+| T41 | D, E | Abuso do paymaster: drenar o depósito de gás com chamadas patrocinadas inúteis ou fora dos nossos contratos | A10 | TB7 | paymaster aceita qualquer chamada | gás da plataforma esgotado; partes sem conseguir operar | Média | Média | paymaster verifying (D110): só patrocina com assinatura do `PAYMASTER_SIGNER`, que confere destino, seletor, simulação, pausa e limite por conta; assinatura válida por 30 min (D112); teto de custo por operação on-chain; alerta de saldo | SC, BE | operação sem assinatura de patrocínio é recusada; operação fora da política não recebe assinatura | Baixo; Médio se a chave `PAYMASTER_SIGNER` vazar (limitado pelo teto e pela validade) | Proposto |
+| T42 | S, E | Recuperação de conta usada para tomar a smart account de um cliente (KYC fraudado ou insider) | A1, A9 | TB1, TB6 | processo de recuperação fraco | atacante controla a conta: recebe o NFT e decide pela parte | Baixa | Alta | atraso de 3 dias cancelável pelo dono (D108); guardião `RECOVERY_GUARDIAN` no HSM com maker-checker e passkeys conferidas pelo signer (D109); notificação ao cliente; evento de auditoria | SEC | recuperação sem aprovação é recusada pelo signer; o dono cancela durante o atraso | Baixo; Médio para cliente que não vê o aviso em 3 dias | Proposto |
 | T40 | D, R | O banco não faz o Pix depois de `Settled` ou `Refunded` (falha, atraso ou erro de conciliação) | A1, A10 | TB7 | processo de pagamento off-chain falha | vendedor ou comprador sem o dinheiro, embora o contrato diga que foi pago | Média | Alta | Pix disparado pelo evento indexado, com `eventId` como chave de idempotência; alerta de evento sem Pix (I-O14); trilha ancorada | BE | evento indexado sem Pix dentro do prazo gera alerta | Médio: depende do processo do banco | Proposto |
 | T15 | I | Extração de chave do SoftHSM2 (token em disco + PIN) | A2 | TB4 | acesso ao host do signer | chave roubada; atacante assina fora da política | Média (lab) | Crítica | só no laboratório; em produção, HSM FIPS 140-3 nível 3; PIN fora do código; rotação por papel (D39) | SEC | inventário: sem chave ou PIN no git | Alto no lab, aceito; Baixo em produção | Proposto |
 | T16 | E | Chave de papel comprometida e o revogar depende de timelock de 48 h | A1, A2 | TB8 | chave vazada | 48 h de uso indevido | Baixa | Crítica | **N2**: pausa emergencial pelo Safe sem timelock e revogação de papel com atraso zero; despausar e upgrade continuam com timelock | SC | pausar sem timelock bloqueia atestar e liquidar | Baixo | Proposto |
@@ -197,6 +216,18 @@ Responsáveis: **BE** = time de backend, **SC** = time de contratos, **SEC** = s
 | T34 | T, E | Dependência maliciosa no signer, no tx-manager ou nos contratos | A2, A1 | TB9 | dependência comprometida | assinatura indevida ou backdoor | Média | Crítica | SBOM + SCA (D30); versões fixadas; revisão de mudança de dependência | SEC | SBOM gerado a cada build; SCA sem achado crítico aberto | **Alto** (R3) | Proposto |
 | T35 | T | Desenvolvedor comprometido altera a política do signer | A2 | TB9 | conta de dev tomada | signer assina fora da regra | Baixa | Crítica | hoje, só revisão manual (R3); recomendado: duas aprovações e CODEOWNERS no signer | SEC | — | **Alto** (R3) | Proposto |
 | T36 | E | Vault em modo dev ou com root token exposto | A8 | TB6 | laboratório | todas as credenciais | Alta (lab) | Alta | só no laboratório; produção exige ADR de unseal (R4) | SEC | — | Aceito no lab | Proposto |
+
+### Sincronização com o LLD: banco, account abstraction e deploy
+
+| ID | STRIDE | Ameaça | Ativo | Fronteira | Pré-condição | Impacto | Prob. | Severidade | Controle | Responsável | Evidência | Risco residual | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| T43 | S, T | Prova de conciliação forjada (chave do sistema de conciliação do banco comprometida) | A11 | TB2 | chave de conciliação vazada | BRL emitido sem reais congelados | Baixa | Crítica | assinatura da conciliação conferida pelo signer (D86); conciliação diária `totalSupply` × saldo congelado (I-O13) com alerta | SEC, NEG | prova com assinatura de chave desconhecida é recusada; divergência de conciliação gera alerta | Médio: depende da segurança da chave do banco | Proposto |
+| T44 | T, R | Pix de payout para o destinatário errado (vínculo detentor → conta bancária adulterado) | A1, A9 | TB2 | dados de recebimento alteráveis sem controle | dinheiro pago a terceiro | Baixa | Alta | destino do Pix só da conta do cliente com KYC no banco; troca de conta com maker-checker e atraso; `eventId` como chave de idempotência do Pix (I-O14) | BE, NEG | troca de conta sem aprovação é recusada; mesmo evento não gera dois Pix | Médio: depende do processo do banco | Proposto |
+| T45 | D | Bundler malicioso ou fora do ar censura ou atrasa `UserOperation` das partes | A10, A13 | TB1 | um único bundler | partes sem conseguir depositar, disputar ou reembolsar a tempo | Média | Média | bundler próprio no laboratório; em produção, mais de um bundler; `refund` e `settle` também por conta comum (`qualquerConta`, `SETTLER`) | BE, SEC | queda do bundler não impede reembolso por outra via | Médio | Proposto |
+| T46 | E | Módulo de terceiro da smart account vulnerável (passkey, 4337 ou recuperação) | A12 | TB9 | defeito no módulo ou versão errada | tomada de contas das partes | Baixa | Crítica | módulos auditados do Safe (D107); versões fixadas e bytecode conferido no deploy; acompanhamento de avisos de segurança | SEC | inventário de versões e endereços dos módulos conferido no CI | Médio: risco de terceiro | Proposto |
+| T47 | E | Verificação P-256 sem precompile usa verificador em Solidity com defeito ou gás alto | A12, A13 | TB7 | rede sem o precompile (OPEN-21) | assinatura aceita indevidamente ou operações caras | Baixa | Alta | verificador auditado do próprio módulo do Safe; teste na rede do laboratório (OPEN-21) | SC | assinatura P-256 inválida é recusada nos testes | Baixo | Proposto |
+| T48 | E | Bootstrap do deploy deixa poder administrativo para trás | A7 | TB8 | erro no script ou no constructor | alguém além do Timelock administra papéis | Baixa | Crítica | bootstrap configura e renuncia na mesma tx (D96); verificações finais do deploy (C03) | SC | `test_Deploy_BootstrapRenounced`, `test_Deploy_DeployerHasNoRoles` | Baixo | Proposto |
+| T49 | E | Janela inicial do `grantDelay` (se confirmado o `minSetback`) | A2, A7 | TB8 | primeiros dias após o deploy | Safe concede papel operacional na hora | Baixa | Média | janela aceita e documentada (D103); SOC monitora `RoleGranted` no período | SEC | runbook com a data de fim da janela | Baixo, aceito | Proposto |
 
 ## Controles novos pedidos pelo threat model
 

@@ -1,55 +1,80 @@
-%% TO-BE - Disputa com arbitro e os tres caminhos de reembolso (D14, D15, D51, D54, D55)
+%% TO-BE - Disputa com arbitro e reembolso com Pix de volta e devolucao pull
+%% (D14, D51, D54, D55, D60, D67, D71, D77, D92, D94, D99, D100, D105). Chamadas das partes passam por bundler e paymaster (sequencia 01).
 sequenceDiagram
     autonumber
     actor P as Comprador ou vendedor
-    participant WP as Carteira da parte
     actor A as Arbitro
-    participant WA as Carteira do arbitro
     actor Q as Qualquer conta
+    actor V as Vendedor
+    participant F as EscrowFactory
     participant E as Escrow
+    participant BRL as BrlToken
     participant NFT as ReceivableNFT
-    participant API as escrow-api
     participant IDX as event-indexer
+    participant API as escrow-api
+    participant BK as Banco (Pix)
 
-    P->>WP: abrir disputa
-    WP->>E: openDispute(reasonCommitment)
-    E->>E: guardas: Active ou Ready, nao pausado, msg.sender e comprador ou vendedor
+    P->>E: openDispute(reasonCommitment) numa UserOperation
+    E->>E: nao pausado, chamador e comprador ou vendedor, Active antes do prazo ou Ready, motivo nao vazio
     alt alguma guarda falha
-        E-->>WP: revert
+        E-->>P: revert (Unauthorized, DeadlinePassed, InvalidState, EmptyCommitment)
     end
-    E->>NFT: lock(tokenId)
-    E->>E: estado Disputed e disputeOpenedAt = block.timestamp
-    E-->>WP: emite DisputeOpened
-    IDX-)API: escrow.events (DisputeOpened)
-    API->>API: negociacao DISPUTED, disputa aberta para o arbitro fixado no voucher (D56)
+    E->>F: totalPausedDuration()
+    E->>E: estado Disputed, disputeOpenedAt = now, pauseAtDisputeOpen = tempo pausado ate agora (D94)
+    E-->>IDX: emite DisputeOpened
+    Note over E,NFT: O recebivel trava sozinho: o NFT consulta isReceivableTransferLocked() em cada transferencia (D60)
+    IDX-)API: DisputeOpened
+    API->>API: negociacao DISPUTED, disputa na fila do arbitro fixado no voucher (D56)
 
-    A->>API: GET /disputes?status=OPEN
     A->>API: GET /disputes/{disputeId} (evidencias das duas partes)
-    alt arbitro decide dentro de 24 dias (D54)
-        A->>WA: assina a decisao
-        WA->>E: resolveDispute(outcome)
-        E->>E: guardas: Disputed, msg.sender e o arbitro da negociacao, antes de disputeOpenedAt + 24 dias
-        alt outcome = entrega cumprida
-            E->>E: mesmo caminho do settle (entrega, taxa, pagamento ou PaymentHeld)
-            E-->>WA: emite DisputeResolved e Settled ou PaymentHeld
-        else outcome = reembolso
-            E->>E: devolve cada contrapartida on-chain a quem depositou e queima o NFT
-            E-->>WA: emite DisputeResolved e Refunded
+    alt arbitro decide dentro do prazo (24 dias, descontado o tempo pausado)
+        A->>E: resolveDispute(outcome) pela carteira do arbitro
+        E->>E: nao pausado, Disputed, chamador e o arbitro, ainda com ARBITER (D67), now < arbitrationEndsAt()
+        alt outcome = DeliveryFulfilled
+            E->>E: exige pagamento emitido (D92) e, se a entrega e on-chain, o ativo depositado (D100)
+            E->>E: entrega off-chain pendente passa a cumprida pela decisao
+            E->>E: mesmo caminho do settle: Settled (Pix ao detentor) ou PaymentHeld
+            E-->>IDX: emite DisputeResolved e Settled ou PaymentHeld
+        else outcome = Refund
+            E->>E: _refund(ArbiterDecision)
         end
-    else 24 dias sem decisao
+    else arbitro revogado
+        Note over A,E: O Timelock nomeia substituto (reassignArbiter, D71), o prazo continua
+    else prazo de arbitragem vencido sem decisao
         Q->>E: refund()
-        E->>E: guardas: Disputed e prazo de arbitragem vencido (vale mesmo pausado, D55)
-        E->>E: devolve cada contrapartida on-chain a quem depositou e queima o NFT
-        E-->>Q: emite Refunded
+        E->>E: Disputed e now >= arbitrationEndsAt() (vale mesmo pausado, D55)
+        E->>E: _refund(ArbitrationExpired)
     end
 
-    Note over Q,E: Sem disputa: em Active apos o deadline, qualquer conta chama refund (D51), mesmo pausado (D55). Em Ready o refund reverte.
+    Note over Q,E: Sem disputa: em Active apos o deadline, qualquer conta chama refund (D51). Em Ready, refund reverte.
     Q->>E: refund()
-    E->>E: guardas: Active e block.timestamp maior ou igual ao deadline
-    alt Ready, Settled ou antes do deadline
-        E-->>Q: revert
+    E->>E: Active e now >= deadline, sem checagem de pausa (D55)
+
+    rect rgb(240, 240, 255)
+        Note over E,NFT: Subfluxo _refund(reason)
+        E->>E: estado Refunded (CEI)
+        opt BRL foi emitido
+            E->>BRL: burn(valor do pagamento)
+        end
+        opt entrega on-chain depositada
+            E->>E: deliveryReturnPending = true (padrao pull, D99): nenhum token de terceiro e tocado aqui
+        end
+        E->>NFT: burn() - recebivel extinto sem pagamento (D60)
+        E-->>IDX: emite Refunded(escrowId, comprador, valorPago, reason) - valorPago = 0 se nunca houve BRL (D100)
     end
-    E->>E: CEI: estado Refunded antes de transferir
-    E->>E: devolve cada contrapartida on-chain a quem depositou e queima o NFT
-    E-->>Q: emite Refunded
-    IDX-)API: escrow.events (DisputeResolved, Settled, PaymentHeld ou Refunded)
+
+    IDX-)API: Refunded
+    opt valorPago > 0
+        API->>BK: ordem de Pix de volta ao comprador (idempotente pelo eventId)
+        BK-->>API: Pix confirmado
+    end
+    opt havia entrega on-chain
+        API->>V: avisa que a devolucao esta disponivel
+        V->>E: withdrawReturnedDelivery() numa UserOperation (destino sempre o vendedor, D105)
+        E->>E: Refunded, chamador e o vendedor, devolucao pendente
+        E->>E: deliveryReturnPending = false, transfere o ativo ao vendedor
+        alt token pausado ou vendedor bloqueado pelo emissor
+            E-->>V: revert: a devolucao continua pendente
+        end
+        E-->>IDX: emite DeliveryReturnWithdrawn
+    end

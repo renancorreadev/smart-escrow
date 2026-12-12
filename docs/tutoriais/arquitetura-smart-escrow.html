@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Escrow: a arquitetura em uma apresentação</title>
+  <link rel="stylesheet" href="/api/v1/preview-kit/kit.css">
+  <script src="/api/v1/preview-kit/kit.js" defer></script>
+  <style>
+    .sim { background: var(--k-surface-2); border: 1px solid var(--k-line); border-radius: var(--k-radius); padding: 1.25rem; box-shadow: var(--k-shadow); }
+    .sim label { display: block; font-weight: 600; margin-top: .75rem; color: var(--k-fg); }
+    .sim input[type=range] { width: 100%; accent-color: var(--k-red); }
+    .sim input[type=number] { width: 10rem; padding: .35rem .5rem; border: 1px solid var(--k-line); border-radius: 6px; background: var(--k-surface); color: var(--k-fg); }
+    .sim-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin-top: 1rem; }
+    .sim-out div { background: var(--k-surface); border: 1px solid var(--k-line); border-radius: var(--k-radius); padding: .75rem; }
+    .sim-out strong { display: block; font-size: 1.35rem; color: var(--k-fg); }
+    .sim-out span { color: var(--k-muted); font-size: .9rem; }
+    .sim-note { color: var(--k-muted); font-size: .9rem; margin-top: .75rem; }
+    .attack { display: grid; gap: .75rem; }
+    .attack button { text-align: left; padding: .6rem .8rem; border: 1px solid var(--k-line); border-radius: var(--k-radius); background: var(--k-surface); color: var(--k-fg); cursor: pointer; font: inherit; }
+    .attack button[aria-pressed=true] { border-color: var(--k-red); outline: 2px solid var(--k-red); }
+    .attack-result { background: var(--k-surface-2); border-left: 4px solid var(--k-red); border-radius: var(--k-radius); padding: .9rem 1rem; color: var(--k-fg); min-height: 3rem; }
+  </style>
+</head>
+<body>
+<main>
+
+  <header class="hero">
+    <p class="eyebrow">Smart Escrow · arquitetura TO-BE</p>
+    <h1>Como o Smart Escrow protege uma negociação de ponta a ponta</h1>
+    <p>Do Pix do comprador ao Pix do vendedor, passando por contrato, HSM e governança.</p>
+    <span class="badge">111 decisões · 15 ADRs · 49 ameaças mapeadas</span>
+  </header>
+
+  <nav data-toc></nav>
+
+  <section id="produto">
+    <h2>O produto em um exemplo</h2>
+    <p>O Smart Escrow é um <strong>escrow tokenizado</strong>: sempre há um comprador e um vendedor, e o vendedor pode vender qualquer coisa, desde que exista um contrato assinado pelas duas partes. O dinheiro fica travado até as duas contrapartidas serem cumpridas.</p>
+    <p>Vamos seguir uma venda real do começo ao fim: <mark>um PlayStation 5 por R$ 5.000</mark>, pago por Pix.</p>
+
+    <ol class="process">
+      <li><strong>Proposta e aceite.</strong> O comprador propõe; o vendedor aceita os termos e assina o aceite com a passkey do celular.</li>
+      <li><strong>Criação on-chain.</strong> O comprador cria a negociação pela própria smart account, com um voucher assinado pela plataforma.</li>
+      <li><strong>Pix.</strong> O comprador paga R$ 5.000 por Pix; o banco congela os reais.</li>
+      <li><strong>BRL no contrato.</strong> Com o Pix conciliado, a plataforma emite 5.000 BRL dentro do contrato da negociação.</li>
+      <li><strong>Entrega.</strong> O vendedor entrega o PS5; a plataforma atesta a entrega com aprovação humana.</li>
+      <li><strong>Liquidação.</strong> O contrato queima o BRL e o banco faz o Pix de R$ 4.950 ao vendedor (taxa de 1%).</li>
+    </ol>
+
+    <div class="stats">
+      <div class="stat"><strong>R$ 5.000</strong><span>pagos por Pix</span></div>
+      <div class="stat"><strong>1%</strong><span>taxa, com teto fixo no código</span></div>
+      <div class="stat"><strong>R$ 4.950</strong><span>recebidos pelo vendedor</span></div>
+      <div class="stat"><strong>0</strong><span>chaves de cliente com a plataforma</span></div>
+    </div>
+
+    <div class="callout tip">
+      <p>Se algo der errado no caminho, há sempre uma saída: <strong>reembolso</strong> se o prazo vencer, <strong>disputa</strong> com árbitro se houver conflito, e <strong>pausa</strong> imediata se houver um incidente.</p>
+    </div>
+  </section>
+
+  <section id="atores">
+    <h2>Quem participa</h2>
+    <p>Cada ator tem um papel e um limite claro. Ninguém, sozinho, consegue mover o dinheiro de uma negociação.</p>
+
+    <div class="cards">
+      <div class="card"><span class="icon">🛒</span><h3>Comprador</h3><p>Paga por Pix e assina as ações com a passkey do celular, numa smart account que só ele controla.</p></div>
+      <div class="card"><span class="icon">📦</span><h3>Vendedor</h3><p>Aceita os termos, entrega e recebe um NFT que representa o direito de receber o pagamento.</p></div>
+      <div class="card"><span class="icon">🧾</span><h3>Detentor do recebível</h3><p>Quem tem o NFT recebe o Pix na liquidação. O vendedor pode ceder esse direito a outra pessoa com KYC.</p></div>
+      <div class="card"><span class="icon">🧑‍💼</span><h3>Operador</h3><p>Atesta entregas fora da chain. Acima de R$ 50.000, precisa de um segundo aprovador.</p></div>
+      <div class="card"><span class="icon">⚖️</span><h3>Árbitro</h3><p>Decide disputas em até 24 dias. É escolhido de uma lista aprovada e fixado na criação.</p></div>
+      <div class="card"><span class="icon">🏛️</span><h3>Governança</h3><p>Um cofre multisig 2 de 3: pausa na hora, mas qualquer mudança de regra espera 48 h públicas.</p></div>
+    </div>
+
+    <pre class="mermaid">
+flowchart LR
+  P(["Comprador, vendedor e detentor"])
+  O(["Operador e arbitro"])
+  G(["Governanca 2 de 3"])
+  subgraph SE["Smart Escrow"]
+    API["Backend"]
+    SIG["Signer com HSM"]
+    CT["Contratos"]
+  end
+  BK["Banco: Pix e conciliacao"]
+  RD{{"Rede EVM"}}
+  P -->|"app e passkey"| API
+  P -->|"operacoes assinadas"| CT
+  O -->|"aprovacoes com passkey"| API
+  G -->|"pausa e governanca"| CT
+  BK -->|"Pix recebido"| API
+  API -->|"ordens de Pix"| BK
+  API --> SIG
+  SIG -->|"transacoes da plataforma"| RD
+  CT --- RD
+    </pre>
+
+    <div class="callout note">
+      <p><strong>Não custodial nas chaves, custodial no dinheiro.</strong> As partes nunca entregam chaves à plataforma. Os reais, porém, ficam congelados na conta do banco, e o contrato registra quando e para quem liberá-los.</p>
+    </div>
+  </section>
+
+  <section id="dinheiro">
+    <h2>O caminho do dinheiro</h2>
+    <p>O comprador paga em reais, sem cripto. O banco congela os reais, e a plataforma emite o mesmo valor em <abbr title="Token de recibo: 1 BRL representa R$ 1 congelado na conta bolsão">BRL</abbr> dentro do contrato. O BRL não circula: ele só existe dentro de uma negociação e é queimado no desfecho.</p>
+
+    <div class="compare">
+      <div class="bad" data-label="Descartado: stablecoin">
+        <p>Converter os reais em stablecoin por um parceiro e reconverter no fim.</p>
+        <ul>
+          <li>parceiro externo de on-ramp e off-ramp</li>
+          <li>risco de câmbio com USDT</li>
+          <li>plataforma segurando a stablecoin no meio do caminho</li>
+        </ul>
+      </div>
+      <div class="good" data-label="Escolhido: recibo BRL">
+        <p>O dinheiro nunca sai do banco; on-chain fica só o recibo.</p>
+        <ul>
+          <li>R$ 5.000 entram, R$ 5.000 saem</li>
+          <li>emissão só com Pix conciliado e assinado pelo banco</li>
+          <li>token restrito: não vira stablecoin</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Simule uma liquidação</h3>
+    <p>A taxa é calculada em pontos-base e arredondada para baixo ao centavo, para que todo valor possa ser pago por Pix.</p>
+    <div class="sim" id="fee-sim">
+      <label for="sim-amount">Valor da negociação (R$)</label>
+      <input type="number" id="sim-amount" min="0.01" step="0.01" value="5000">
+      <label for="sim-bps">Taxa: <span id="sim-bps-label">100</span> bps</label>
+      <input type="range" id="sim-bps" min="0" max="100" step="1" value="100" aria-describedby="sim-bps-help">
+      <p class="sim-note" id="sim-bps-help">O teto é 100 bps (1%) e está fixo no código: a governança só consegue baixar a taxa.</p>
+      <div class="sim-out" aria-live="polite">
+        <div><strong id="sim-brl">5.000,000000</strong><span>BRL emitidos (6 casas)</span></div>
+        <div><strong id="sim-fee">R$ 50,00</strong><span>taxa para a tesouraria</span></div>
+        <div><strong id="sim-net">R$ 4.950,00</strong><span>Pix ao detentor do recebível</span></div>
+      </div>
+      <p class="sim-note" id="sim-check">Conservação: líquido + taxa = valor pago.</p>
+    </div>
+
+    <ol class="process">
+      <li><strong>Pix recebido.</strong> O banco avisa a plataforma e congela os reais.</li>
+      <li><strong>Conciliação assinada.</strong> O sistema de conciliação do banco assina a prova: negociação, valor e id do Pix.</li>
+      <li><strong>Signer confere.</strong> Sem prova válida do banco, a chave de emissão não assina nada.</li>
+      <li><strong>Emissão exata.</strong> O contrato só aceita emitir uma vez, no valor exato, numa negociação ativa.</li>
+      <li><strong>Desfecho.</strong> O BRL é queimado e o banco faz o Pix ao detentor ou de volta ao comprador.</li>
+    </ol>
+  </section>
+
+  <section id="contratos">
+    <h2>Os contratos on-chain</h2>
+    <p>Cada negociação ganha o seu próprio contrato, com os fundos isolados. Todos os contratos de negociação seguem o mesmo código, que só muda por governança.</p>
+
+    <div class="cards">
+      <div class="card"><span class="icon">🏭</span><h3>EscrowFactory</h3><p>Cria cada negociação num endereço previsível, só com voucher da plataforma e aceite do vendedor. Guarda a pausa global.</p></div>
+      <div class="card"><span class="icon">🔐</span><h3>Escrow</h3><p>Um por negociação: guarda as contrapartidas, recebe atestações, liquida, abre disputa e reembolsa.</p></div>
+      <div class="card"><span class="icon">💵</span><h3>BrlToken</h3><p>Recibo dos reais congelados. Sem transferência: nasce e morre dentro de uma negociação.</p></div>
+      <div class="card"><span class="icon">🎟️</span><h3>ReceivableNFT</h3><p>O direito de receber. Só circula entre clientes com KYC e trava em disputa e na véspera do prazo.</p></div>
+      <div class="card"><span class="icon">🪪</span><h3>IdentityRegistry</h3><p>Diz se um endereço tem KYC válido, sem nenhum dado pessoal on-chain.</p></div>
+      <div class="card"><span class="icon">⛓️</span><h3>AuditAnchor</h3><p>Grava a impressão digital da auditoria na chain: ninguém reescreve o histórico sem ser descoberto.</p></div>
+    </div>
+
+    <h3>A vida de uma negociação</h3>
+    <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  [*] --> Active: criada com voucher
+  Active --> Ready: pagamento e entrega cumpridos
+  Active --> Disputed: disputa antes do prazo
+  Active --> Refunded: prazo vencido
+  Ready --> Settled: liquidacao com detentor com KYC
+  Ready --> PaymentHeld: detentor sem KYC
+  Ready --> Disputed: disputa antes da liquidacao
+  Disputed --> Settled: arbitro decide pela entrega
+  Disputed --> Refunded: arbitro decide reembolso ou 24 dias sem decisao
+  PaymentHeld --> Settled: KYC regularizado
+  Settled --> [*]
+  Refunded --> [*]
+    </pre>
+
+    <div class="flashcards">
+      <div class="flashcard"><div class="front">O prazo vence com as duas partes já tendo cumprido. Reembolsa?</div><div class="back">Não. O prazo é para <strong>cumprir</strong>. Em <em>Ready</em>, só existe liquidação.</div></div>
+      <div class="flashcard"><div class="front">O sistema está pausado. O comprador consegue o reembolso?</div><div class="back">Sim. A pausa para tudo que move valor, menos o reembolso. A pausa nunca prende dinheiro.</div></div>
+      <div class="flashcard"><div class="front">O árbitro some e não decide. O dinheiro fica preso?</div><div class="back">Não. Depois de 24 dias (descontado o tempo pausado), qualquer conta chama o reembolso.</div></div>
+    </div>
+  </section>
+
+  <section id="backend">
+    <h2>O backend e o problema do nonce</h2>
+    <p>Toda transação de um endereço precisa de um número sequencial, o <span class="term" data-def="Contador de transações de um endereço: cada tx usa o próximo número, sem repetir e sem pular">nonce</span>. Se dois servidores usam o mesmo número, uma transação anula a outra; se um número fica para trás, todas as seguintes travam.</p>
+
+    <div class="compare">
+      <div class="bad" data-label="O que costuma dar errado">
+        <ul>
+          <li>duas réplicas pegam o mesmo nonce</li>
+          <li>o servidor cai depois de assinar e antes de enviar</li>
+          <li>a resposta do nó se perde e a transação é enviada duas vezes</li>
+        </ul>
+      </div>
+      <div class="good" data-label="Como o Smart Escrow resolve">
+        <ul>
+          <li>uma fila por endereço: só um consumidor por vez</li>
+          <li>nonce reservado no banco, com índice único</li>
+          <li>bytes assinados gravados antes do envio; reenvio idêntico</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div data-tab="escrow-api">
+        <p>Recebe as chamadas, aplica autorização fina, alçadas e maker-checker, emite vouchers, pede patrocínio de gás, concilia o Pix e ordena os payouts. Grava estado, pedido de transação e auditoria <strong>na mesma transação</strong> do banco (outbox).</p>
+      </div>
+      <div data-tab="tx-manager">
+        <p>Único que fala com a chain em nome da plataforma. Uma fila por papel (emissão, atestação, liquidação…), nonce reservado com lease, simulação antes de assinar, substituição de transação presa com o mesmo nonce.</p>
+      </div>
+      <div data-tab="event-indexer">
+        <p>Lê os eventos dos contratos, confere que o emissor é um contrato legítimo (endereço previsível), trata reorganização da chain e publica os desfechos que disparam o Pix.</p>
+      </div>
+      <div data-tab="audit-service">
+        <p>Encadeia cada evento de auditoria com o anterior e grava a impressão digital do lote na chain. Alterar um evento quebra a cadeia.</p>
+      </div>
+      <div data-tab="signer-service">
+        <p>Guarda as chaves no HSM e só assina dentro da política de cada papel. Exige prova de conciliação do banco para emitir BRL e as passkeys dos aprovadores para atestar.</p>
+      </div>
+    </div>
+
+    <h3>A vida de uma transação da plataforma</h3>
+    <ol class="process">
+      <li><strong>Pedido idempotente.</strong> A mesma chave de pedido nunca gera duas transações.</li>
+      <li><strong>Simulação.</strong> Se vai reverter, para antes de gastar gás e antes de consumir nonce.</li>
+      <li><strong>Nonce reservado.</strong> Amarrado ao pedido: um retry usa o mesmo número.</li>
+      <li><strong>Assinatura no HSM.</strong> O signer confere a política antes de assinar.</li>
+      <li><strong>Envio e acompanhamento.</strong> Bytes gravados antes; se travar, substitui com o mesmo nonce.</li>
+      <li><strong>Reconciliação.</strong> Um job compara o nonce local com o da rede e alerta se alguém usou a chave por fora.</li>
+    </ol>
+  </section>
+
+  <section id="contas">
+    <h2>O cliente não precisa saber que é blockchain</h2>
+    <p>Cada parte tem uma <strong>smart account</strong> controlada pela passkey do próprio celular: o mesmo Face ID ou digital que já usa no app do banco. A plataforma paga o gás, e a parte nunca precisa de cripto.</p>
+
+    <div class="cards">
+      <div class="card"><span class="icon">📱</span><h3>Passkey</h3><p>A chave fica no celular da pessoa. Continua sendo ela quem assina: a plataforma não guarda chave de cliente.</p></div>
+      <div class="card"><span class="icon">⛽</span><h3>Gás patrocinado</h3><p>Um paymaster da plataforma paga as taxas da rede, mas só para operações nos contratos do Smart Escrow.</p></div>
+      <div class="card"><span class="icon">🛟</span><h3>Recuperação</h3><p>Perdeu o celular? A plataforma recupera depois do KYC, com 3 dias de espera em que o dono pode cancelar.</p></div>
+    </div>
+
+    <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  actor P as Parte (celular)
+  participant API as escrow-api
+  participant S as Signer
+  participant B as Bundler
+  participant EP as EntryPoint
+  participant C as Contrato
+  P->>API: pede patrocinio da operacao
+  API->>S: assinar patrocinio
+  S->>S: confere destino, simulacao, pausa e limite da conta
+  S-->>P: patrocinio valido por 30 min
+  P->>P: assina com a passkey
+  P->>B: envia a operacao
+  B->>EP: entrega o lote
+  EP->>EP: confere a passkey e o patrocinio
+  EP->>C: executa a chamada da parte
+    </pre>
+
+    <div class="callout warn">
+      <p><strong>Cuidado que o desenho já tem:</strong> uma operação patrocinada que falha na execução gasta o gás da plataforma mesmo assim. Por isso o signer simula a operação antes de assinar o patrocínio, e cada conta tem um limite de gasto.</p>
+    </div>
+  </section>
+
+  <section id="seguranca">
+    <h2>Segurança em camadas</h2>
+    <p>O desenho parte de uma premissa: <strong>qualquer peça pode ser comprometida</strong>. Por isso nenhuma peça, sozinha, consegue mover dinheiro. Escolha um cenário e veja o que o atacante consegue.</p>
+
+    <div class="attack" role="group" aria-label="Cenários de ataque">
+      <button type="button" aria-pressed="false" data-result="Consegue ver dados, mas não mover dinheiro. O IdP só autentica: quem decide o que cada pessoa pode fazer é a aplicação, e as aprovações usam passkeys cadastradas na própria aplicação e conferidas de novo pelo signer.">O provedor de identidade (Keycloak)</button>
+      <button type="button" aria-pressed="false" data-result="Não consegue atestar uma entrega falsa. O signer exige as passkeys do operador e, acima de R$ 50.000, do segundo aprovador, sobre o conteúdo exato da transação. Também não consegue emitir BRL sem a prova de conciliação assinada pelo banco.">O backend (escrow-api ou fila)</button>
+      <button type="button" aria-pressed="false" data-result="Consegue atestar sozinho só abaixo de R$ 50.000. Acima disso precisa de uma segunda pessoa. Cada aprovação fica na auditoria encadeada e ancorada na chain: a fraude é rastreável.">Um operador desonesto</button>
+      <button type="button" aria-pressed="false" data-result="Só emite BRL numa negociação ativa, no valor exato e uma única vez (regra do contrato). Para emitir sem Pix, precisaria também da chave de conciliação do banco. O Safe revoga o papel na hora.">A chave de emissão de BRL</button>
+      <button type="button" aria-pressed="false" data-result="Não muda nada na hora: qualquer upgrade, troca de taxa ou concessão de papel fica 48 h pública antes de valer. O que é imediato é só parar o sistema, e a pausa nunca impede o reembolso.">Dois dos três signatários da governança</button>
+      <button type="button" aria-pressed="false" data-result="Não move os fundos das partes: depósitos, disputas e liquidações precisam da passkey de cada parte. A plataforma paga o gás, mas não assina pela parte.">O servidor que paga o gás (paymaster)</button>
+    </div>
+    <p class="attack-result" id="attack-result" aria-live="polite">Escolha um cenário acima.</p>
+
+    <h3>Três controles que valem a pena entender</h3>
+    <div class="flashcards">
+      <div class="flashcard"><div class="front">Maker-checker</div><div class="back">Quem pede não aprova. Acima da alçada, a atestação precisa de duas pessoas diferentes, cada uma com a própria passkey.</div></div>
+      <div class="flashcard"><div class="front">Signer que não confia em ninguém</div><div class="back">Antes de assinar, confere a prova de aprovação humana ou a prova de conciliação do banco. Pedido sem prova é recusado e vira alerta.</div></div>
+      <div class="flashcard"><div class="front">Auditoria ancorada</div><div class="back">Cada evento aponta para o anterior, e a impressão digital do lote vai para a chain. Nem o administrador do banco reescreve o histórico sem ser descoberto.</div></div>
+    </div>
+  </section>
+
+  <section id="governanca">
+    <h2>Governança: parar é rápido, mudar é lento</h2>
+    <p>Quem pode mudar as regras é um cofre multisig que exige 2 de 3 assinaturas. A assimetria é proposital: um incidente se contém em minutos, mas nenhuma mudança de regra acontece às escondidas.</p>
+
+    <div class="compare">
+      <div class="before" data-label="Imediato">
+        <ul>
+          <li>pausar o sistema inteiro com uma transação</li>
+          <li>revogar a chave de um papel comprometido</li>
+          <li>cancelar uma operação de governança agendada</li>
+        </ul>
+      </div>
+      <div class="after" data-label="Só depois de 48 h públicas">
+        <ul>
+          <li>despausar</li>
+          <li>trocar o código dos contratos (upgrade)</li>
+          <li>baixar a taxa, mudar a allowlist, conceder papel</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Linha do tempo de um upgrade</h3>
+    <div class="timeline">
+      <div data-time="Dia 0">Duas aprovações no código, checagem de storage, testes e revisão de segurança.</div>
+      <div data-time="Dia 0">Dois dos três signatários agendam o upgrade no Timelock. O SOC recebe o alerta.</div>
+      <div data-time="+48 h">A mudança fica pública. Se for indevida, o Safe cancela.</div>
+      <div data-time="+48 h">O Safe executa. Todas as negociações passam a usar o código novo de uma vez.</div>
+    </div>
+
+    <div class="callout danger">
+      <p><strong>Não existe upgrade de emergência, de propósito.</strong> Seria o atalho perfeito para um atacante. Em incidente, o Safe pausa na hora e a correção segue as 48 h. Enquanto isso, o reembolso continua funcionando.</p>
+    </div>
+
+    <p>O deploy também foi desenhado para não deixar ninguém com poder: um contrato de configuração entrega a administração ao Timelock e renuncia na mesma transação.</p>
+  </section>
+
+  <section id="riscos">
+    <h2>O que ainda não está coberto</h2>
+    <p>Todo desenho tem risco residual. Estes foram aceitos conscientemente para o MVP e precisam ser revistos antes de produção.</p>
+
+    <table>
+      <thead>
+        <tr><th>Risco</th><th>Por que existe</th><th>O que fazer antes de produção</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Dependência comprometida no signer</strong> (o maior)</td><td>O controle de software hoje é SBOM, varredura de vulnerabilidades e duas aprovações: só pega vulnerabilidade já conhecida</td><td>Varredura de segredos, análise estática e imagens assinadas com proveniência</td></tr>
+        <tr><td>Lastro do BRL</td><td>Nenhum contrato consegue provar que os reais estão congelados</td><td>Conciliação diária com alerta, ancorada na auditoria</td></tr>
+        <tr><td>Pix depois do desfecho</td><td>O pagamento final é do banco: se ele não pagar, o contrato não sabe</td><td>Alerta de evento sem Pix e processo de tratamento</td></tr>
+        <tr><td>Certificados e criptografia de dados</td><td>Sem PKI interna e sem criptografia por campo no MVP</td><td>Vault PKI e Transit</td></tr>
+        <tr><td>Vault e HSM do laboratório</td><td>Modo dev e HSM em software não protegem chave contra quem acessa o host</td><td>HSM real e decisão sobre o unseal do Vault</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout note">
+      <p>Também ficam para a etapa de configuração três verificações que só se resolvem com teste real: as versões das bibliotecas, o suporte da rede à verificação barata de passkey e o comportamento do atraso de concessão de papéis no deploy.</p>
+    </div>
+
+    <ul class="checklist">
+      <li>Conciliação diária do BRL com alerta definida com o banco</li>
+      <li>Prazo e rito para regularizar KYC de pagamento retido (compliance)</li>
+      <li>Política de retenção de dados por coleção (compliance)</li>
+      <li>Varredura de segredos, análise estática e assinatura de imagens no CI</li>
+      <li>HSM real e decisão de unseal do Vault</li>
+    </ul>
+  </section>
+
+  <section id="quiz">
+    <h2>Teste rápido</h2>
+    <p>Quatro perguntas para conferir se a ideia central ficou clara.</p>
+
+    <div class="quiz" data-answer="2">
+      <p class="q">O comprador pagou o Pix, mas o PS5 nunca chegou e o prazo venceu. O que acontece?</p>
+      <ol>
+        <li>O vendedor recebe mesmo assim, porque o Pix já foi feito</li>
+        <li>Qualquer conta chama o reembolso: o BRL é queimado e o banco devolve o Pix ao comprador</li>
+        <li>O dinheiro fica preso até a governança decidir</li>
+      </ol>
+      <p class="explain">O prazo é para cumprir. Com a entrega pendente depois do deadline, o reembolso fica liberado para qualquer conta, mesmo com o sistema pausado.</p>
+    </div>
+
+    <div class="quiz" data-answer="3">
+      <p class="q">Um atacante invade o backend. Ele consegue atestar uma entrega falsa de R$ 80.000?</p>
+      <ol>
+        <li>Sim, porque o backend fala com o signer</li>
+        <li>Sim, se também tomar o Keycloak</li>
+        <li>Não: o signer exige as passkeys de duas pessoas diferentes sobre o conteúdo exato da atestação</li>
+      </ol>
+      <p class="explain">Acima de R$ 50.000 vale o maker-checker, e o signer confere as passkeys contra o registro próprio, que a API não consegue alterar.</p>
+    </div>
+
+    <div class="quiz" data-answer="1">
+      <p class="q">Por que o BRL não pode ser transferido entre contas?</p>
+      <ol>
+        <li>Para não virar uma stablecoin: ele é só o recibo dos reais congelados de uma negociação</li>
+        <li>Para economizar gás</li>
+        <li>Porque o Pix não aceita tokens</li>
+      </ol>
+      <p class="explain">O BRL nasce dentro de um escrow e morre nele. Se circulasse, seria dinheiro digital com toda a regulação de uma stablecoin.</p>
+    </div>
+
+    <div class="quiz" data-answer="2">
+      <p class="q">Uma vulnerabilidade grave é descoberta num contrato. Qual é a primeira ação?</p>
+      <ol>
+        <li>Fazer upgrade imediato do contrato</li>
+        <li>O Safe pausa o sistema na hora, e a correção segue o caminho de 48 h</li>
+        <li>Desligar o backend</li>
+      </ol>
+      <p class="explain">Não existe upgrade de emergência. A pausa contém o incidente sem impedir o reembolso, e a correção fica pública por 48 h antes de valer.</p>
+    </div>
+
+    <p class="k-score"></p>
+  </section>
+
+  <div class="tldr">
+    <ul>
+      <li>Cada negociação tem um contrato próprio; o comprador paga por Pix e o contrato recebe o mesmo valor em <strong>BRL</strong>, um recibo que não circula.</li>
+      <li>As partes assinam com a <strong>passkey do celular</strong>; a plataforma paga o gás e nunca guarda chave de cliente.</li>
+      <li>O dinheiro só se move com as duas contrapartidas cumpridas; senão, há <strong>reembolso</strong> ou <strong>disputa</strong> com prazo.</li>
+      <li>Nenhuma peça sozinha move dinheiro: <strong>signer com provas</strong>, maker-checker e governança 2 de 3 com 48 h.</li>
+      <li>O maior risco que resta é a <strong>cadeia de suprimento de software</strong>, a revisar antes de produção.</li>
+    </ul>
+  </div>
+
+</main>
+<script>
+  (function () {
+    var amount = document.getElementById('sim-amount');
+    var bps = document.getElementById('sim-bps');
+    if (!amount || !bps) return;
+    var fmtBRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+    var fmtUnits = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 6, maximumFractionDigits: 6 });
+    function update() {
+      var cents = Math.max(0, Math.round(Number(amount.value || 0) * 100));
+      var rate = Number(bps.value);
+      // Mesma regra do contrato: taxa = floor(valor * bps / 10000), arredondada para baixo ao centavo.
+      var feeCents = Math.floor(cents * rate / 10000);
+      var netCents = cents - feeCents;
+      document.getElementById('sim-bps-label').textContent = rate;
+      document.getElementById('sim-brl').textContent = fmtUnits.format(cents / 100);
+      document.getElementById('sim-fee').textContent = fmtBRL.format(feeCents / 100);
+      document.getElementById('sim-net').textContent = fmtBRL.format(netCents / 100);
+      document.getElementById('sim-check').textContent =
+        'Conservação: ' + fmtBRL.format(netCents / 100) + ' + ' + fmtBRL.format(feeCents / 100) +
+        ' = ' + fmtBRL.format(cents / 100) + '. Nenhuma fração de centavo fica sem dono.';
+    }
+    amount.addEventListener('input', update);
+    bps.addEventListener('input', update);
+    update();
+  })();
+
+  (function () {
+    var buttons = document.querySelectorAll('.attack button');
+    var out = document.getElementById('attack-result');
+    if (!out) return;
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        buttons.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+        btn.setAttribute('aria-pressed', 'true');
+        out.textContent = btn.getAttribute('data-result');
+      });
+    });
+  })();
+</script>
+</body>
+</html>

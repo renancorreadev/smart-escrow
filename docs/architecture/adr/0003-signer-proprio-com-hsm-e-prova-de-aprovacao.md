@@ -1,6 +1,10 @@
 # 0003: Signer próprio com HSM via PKCS#11, uma chave por papel e prova de aprovação
 
-- Status: aceito
+- Status: aceito; **complementado** em 2026-12-12 por três papéis novos, cada um com política própria:
+  `BRL_MINTER` com prova de conciliação assinada pelo banco (ADR 0009, D81, D86), `RECOVERY_GUARDIAN` com
+  maker-checker (ADR 0010, D109) e `PAYMASTER_SIGNER` com política de patrocínio (ADR 0010, D110). O
+  `TERMS_APPROVER` passa a enviar também a tx `revokeVoucher` (D66). Passkeys do registro exigem duas assinaturas do
+  time de segurança (D59)
 - Data: 2026-12-11
 - Decisores: Renan Correa
 - Requisitos/drivers: D4, D25, D39, D40, D48, D49, D50; ameaças T12, T13, T15, T16

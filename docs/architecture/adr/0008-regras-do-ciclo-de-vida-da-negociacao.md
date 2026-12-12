@@ -1,6 +1,9 @@
 # 0008: Regras do ciclo de vida da negociação
 
-- Status: aceito
+- Status: aceito; **complementado** em 2026-12-12: o prazo de arbitragem desconta o tempo pausado (D94); árbitro
+  revogado é substituído via Timelock sem reiniciar o prazo (D71); em `PaymentHeld` a entrega vai ao comprador (D98);
+  a devolução da entrega no reembolso é *pull*, sempre ao próprio vendedor (D99, D105); o recebível é condicionado à
+  entrega e trava 3 dias antes do prazo (D60)
 - Data: 2026-12-11
 - Decisores: Renan Correa
 - Requisitos/drivers: D14, D15, D44, D51, D52, D53, D54, D55; ameaças T16, T28, T29

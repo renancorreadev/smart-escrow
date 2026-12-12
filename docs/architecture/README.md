@@ -8,16 +8,16 @@ desenho estabilizar.
 | Artefato | Fonte | Status |
 | --- | --- | --- |
 | C1 Contexto | `c4/workspace.dsl` (view `C1-Contexto`) | fechado; validado |
-| C2 Containers | `c4/workspace.dsl` (views `C2-OffChain`, `C2-Seguranca`, `C2-Observabilidade`, `C2-OnChain`) | em revisão; validado |
+| C2 Containers | `c4/workspace.dsl` (views `C2-OffChain`, `C2-AccountAbstraction`, `C2-Seguranca`, `C2-Observabilidade`, `C2-OnChain`) | sincronizado com o LLD em 2026-12-12; validado |
 | C3 Componentes (hexagonal) | `c4/workspace.dsl` (views `C3-EscrowApi`, `C3-EscrowApi-Seguranca`, `C3-TxManager`, `C3-EventIndexer`, `C3-AuditService`, `C3-Signer`) | em revisão; validado |
 | C4 Code do tx-manager | `uml/class/tx-manager-code.mmd` + regras em `uml/class/tx-manager-code.md` | em revisão; validado |
 | Estados | `uml/state/negociacao-on-chain.mmd`, `negociacao-off-chain.mmd`, `atestacao.mmd`, `transacao.mmd` | rascunho; validado |
 | Invariantes | `security/invariants.md` (16 on-chain, 14 off-chain, cada uma com o teste) | rascunho |
 | Revisão geral | `review/2026-12-11-revisao-geral.md` | 10 achados: 7 corrigidos, 3 decididos (D59–D61) |
-| ADRs | `adr/0001` a `adr/0008` (índice em `adr/README.md`) | aceitos |
-| Sequências | `uml/sequence/01` criação, `02` atestação, `03` reconciliação de nonce, `04` depósito e liquidação, `05` disputa e reembolso | rascunho; validado |
-| Modelo de dados | `data/model.dbml` (23 coleções em 5 bancos), `data/kafka-topics.md`, `data/README.md` (classificação e DFD de informação) | rascunho; validado |
-| Threat model (STRIDE) | `security/threat-model.md` (DFD + 42 ameaças) | rascunho; DFD validado; controles N1–N7 aguardam decisão |
+| ADRs | `adr/0001` a `adr/0015` (índice em `adr/README.md`) | aceitos; 0001–0008 revisados em 2026-12-12 (0007 parcialmente substituído pelo 0011); nenhum candidato pendente |
+| Sequências | `uml/sequence/01` criação (smart account, bundler, paymaster), `02` atestação, `03` reconciliação de nonce, `04` Pix, emissão do BRL, entrega, liquidação e payout, `05` disputa, reembolso e devolução *pull* | sincronizado com o LLD em 2026-12-12; validado |
+| Modelo de dados | `data/model.dbml` (27 coleções em 5 bancos, com `pix_receipts` e `payouts`), `data/kafka-topics.md`, `data/README.md` (classificação e DFD de informação) | sincronizado; validado |
+| Threat model (STRIDE) | `security/threat-model.md` (DFD + 49 ameaças, 13 ativos) | sincronizado com o LLD em 2026-12-12; DFD validado |
 
 ## Princípio do produto
 
@@ -56,6 +56,7 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | `GET /attestations/{attestationId}` | detalhe e evidência para revisão |
 | `POST /attestations/{attestationId}/approvals` | aprovação do maker ou do checker (asserção da passkey) |
 | `GET /transactions/{transactionId}` | acompanha a transação on-chain |
+| `POST /sponsorships` | recebe a `UserOperation` montada pelo app e devolve o `paymasterData` assinado pelo signer (D110) |
 | `GET /disputes?status=OPEN` | fila do árbitro (só as disputas atribuídas a ele) |
 | `GET /disputes/{disputeId}` | evidências das duas partes para a decisão |
 | `POST /webhooks/omnibus-account` | movimentação fiat da conta bolsão (mTLS ou HMAC + timestamp + id único) |
@@ -154,7 +155,7 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D86 | (LLD OPEN-19) A prova de conciliação é uma mensagem **assinada pelo sistema de conciliação do banco** sobre (`escrowId`, valor, id do Pix); o signer confere a assinatura com a chave pública desse sistema antes de assinar como `BRL_MINTER` | uma escrow-api comprometida não inventa conciliação; T39 cai para Baixo |
 | D87 | (LLD OPEN-20) Smart accounts no padrão **ERC-4337** (EntryPoint padrão + bundler + paymaster) | padrão de mercado; contas auditadas disponíveis; trocar de bundler não muda contrato |
 | D88 | (LLD OPEN-22) **Paymaster da plataforma** patrocina o gás das partes, só para chamadas aos contratos do Smart Escrow | a parte nunca precisa de ETH; o patrocínio não serve para outra coisa |
-| D89 | (LLD OPEN-23) Recuperação de passkey perdida pela plataforma, após KYC, com **atraso de 48 h** que a própria conta pode cancelar | o cliente nunca perde tudo; uma troca indevida pode ser cancelada pelo dono durante o atraso |
+| D89 | **Atraso ajustado pela D108 (3 dias).** (LLD OPEN-23) Recuperação de passkey perdida pela plataforma, após KYC, com **atraso de 48 h** que a própria conta pode cancelar | o cliente nunca perde tudo; uma troca indevida pode ser cancelada pelo dono durante o atraso |
 | D90 | (LLD) Aprovadas PROP-17 (valores em BRL múltiplos de R$ 0,01; taxa arredondada para baixo ao centavo) e PROP-18 (assinaturas das partes verificadas por ERC-1271) | todo valor de liquidação é pagável por Pix; funciona com smart accounts |
 | D91 | (LLD) Aprovadas PROP-19 (sem tesouraria on-chain: a taxa é queimada com o BRL e lançada pelo banco; a D17 passa a valer fora da chain) e PROP-21 (a pausa bloqueia o que move valor ou cria compromisso; `refund`, `revokeKyc`, `revokeVoucher` e `anchor` continuam liberados) | menos parâmetro de governança; a pausa contém o incidente sem prender ninguém |
 | D92 | (LLD) Aprovadas PROP-20/25 (ERC-721 entra e sai do escrow por `transferFrom`, sem callback), PROP-22 (endereços fixos imutáveis na implementação), PROP-23 (decisão pela entrega exige o pagamento cumprido) e PROP-24 (`openDispute` em `Active` só antes do deadline) | sem callback de NFT no escrow; sem liquidação sem dinheiro; sem corrida entre disputa e reembolso |
@@ -172,6 +173,12 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D104 | (LLD) Aprovados: KYC do destino conferido também no mint do NFT; `approve` e `setApprovalForAll` do NFT sem restrição; `InvalidAccount` para endereço nulo e `revokeKyc` idempotente no `IdentityRegistry`; `AuditAnchor` começa a sequência em 1; `BrlToken` recusa mint de zero | regras explícitas e testáveis; a restrição do NFT fica toda na transferência |
 | D105 | (LLD PROP-27, **rejeitada**, decidido pelo assistente a pedido do usuário) A devolução da entrega vai sempre para o próprio vendedor: `withdrawReturnedDelivery()` sem parâmetro de destino | se o bloqueio do token for sanção ou ordem judicial, redirecionar o ativo para outro endereço contornaria o congelamento do emissor |
 | D106 | (LLD) Em `reassignArbiter`, o substituto precisa ser diferente do árbitro atual | troca que não troca nada é recusada |
+| D107 | (LLD OPEN-24) Smart account das partes: **Safe** com módulo ERC-4337, signer de passkey (WebAuthn, ERC-1271) e módulo de recuperação social auditado. Versões e EntryPoint a fixar na configuração | mesmo stack da governança (D9); maior histórico de auditoria; os três módulos de que precisamos já existem |
+| D108 | Recuperação de conta com atraso de **3 dias** cancelável pelo dono, usando o módulo de recuperação auditado (ajusta a D89) | módulo pronto e auditado; mais tempo para o dono perceber e cancelar |
+| D109 | Papel `RECOVERY_GUARDIAN` no HSM (guardião de recuperação de cada conta), com maker-checker e passkeys dos aprovadores conferidas pelo signer, como na D40 | a escrow-api comprometida não toma contas de clientes |
+| D110 | `EscrowPaymaster` no modelo **verifying**: só patrocina `UserOperation` com assinatura de patrocínio do papel `PAYMASTER_SIGNER` no HSM; o signer aplica a política (destino, seletor, simulação, limites por conta, pausa) | independe do formato de chamada da conta; política testável no signer |
+| D111 | (LLD PROP-30) `EscrowPaymaster` **imutável**; troca do signer de patrocínio, teto de custo e saques do depósito via Timelock | lógica mínima, sem proxy para proteger |
+| D112 | Assinatura de patrocínio do paymaster vale por **30 minutos** | folga para o usuário concluir a operação; a janela depois de uma pausa ou de vazamento da chave fica registrada na T41 |
 
 ## Riscos residuais aceitos no MVP (revisar antes de produção)
 
@@ -191,10 +198,8 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 - **P14** Prazo e rito de regularização do KYC na D44 (compliance).
 - **P24** Retenção de dados por coleção (auditoria, idempotência, inbox, logs de assinatura), a definir com compliance.
 - **P25** Decisões em aberto do LLD dos contratos: `solidity/decisions-open.md`.
-- **P26** Artefatos a atualizar para o token BRL (D75–D80): sequências 04 (depósito vira `fundPayment` após Pix
-  conciliado; liquidação queima e dispara Pix) e 05 (reembolso queima e devolve Pix); componente de pagamento Pix
-  (payout) no C3 da escrow-api e coleção de payouts no modelo de dados; `escrow.tx.requested` passa a levar o papel
-  `BRL_MINTER`.
+- ~~**P26** Artefatos defasados em relação ao token BRL e às smart accounts~~ → **fechada em 2026-12-12**: sequências
+  01, 04 e 05 reescritas; coleções `pix_receipts` e `payouts` no modelo de dados; C4 e threat model sincronizados.
 
 ## Validar e visualizar
 

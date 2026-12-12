@@ -22,6 +22,8 @@ TableGroup escrow_api {
   idempotency_keys
   outbox
   inbox
+  pix_receipts
+  payouts
 }
 
 Table escrows {
@@ -198,6 +200,42 @@ Table inbox {
   processed_at date [not null, note: 'indice TTL longo']
   Indexes {
     (consumer, event_id) [pk, name: 'pk_inbox', note: 'deduplicacao de mensagens e webhooks']
+  }
+}
+
+Table pix_receipts {
+  _id string [pk, note: 'id end-to-end do Pix recebido: um Pix nunca financia duas negociacoes']
+  escrow_id string [not null, unique, ref: - escrows._id, note: 'uma negociacao recebe um unico Pix de pagamento (D78)']
+  amount_cents long [not null, note: 'em centavos; deve bater com payment_amount / 1e4']
+  received_at date [not null]
+  conciliation_proof object [note: 'prova assinada pelo sistema de conciliacao (escrowId, valor, id do Pix) (D86). INTERNO']
+  pix_ref_commitment string [note: 'HMAC da referencia; vai on-chain no fundPayment (D43)']
+  transaction_intent_id string [note: 'intencao BRL_MINTER no tx-manager']
+  state string [not null, note: 'RECEIVED, CONCILIATED, FUNDED, REJECTED (fora do prazo ou valor divergente: devolver o Pix)']
+  Note: 'CONFIDENCIAL. Lastro do BRL (I-O13): soma dos FUNDED de negociacoes abertas = reais congelados.'
+  Indexes {
+    (state, received_at) [name: 'ix_pix_pending']
+  }
+}
+
+Table payouts {
+  _id string [pk, note: 'eventId do desfecho on-chain (chainId:txHash:logIndex): chave de idempotencia do Pix (I-O14)']
+  escrow_id string [not null, ref: > escrows._id]
+  kind string [not null, note: 'SETTLEMENT (Settled), HELD_RELEASE (HeldPaymentReleased), REFUND (Refunded)']
+  beneficiary_customer_id string [not null, note: 'detentor do NFT no desfecho ou comprador no reembolso. INTERNO']
+  beneficiary_wallet string [not null, note: 'endereco que o contrato reportou no evento']
+  amount_cents long [not null, note: 'net do evento em centavos; zero nao gera payout']
+  fee_cents long [note: 'taxa lancada para a tesouraria (D77, D91)']
+  bank_account_ref string [not null, note: 'referencia da conta do beneficiario no banco, nunca o numero. CONFIDENCIAL']
+  pix_end_to_end_id string [unique, note: 'id do Pix enviado, depois de confirmado']
+  state string [not null, note: 'PENDING, SENT, CONFIRMED, FAILED, RECONCILIATION_REQUIRED']
+  attempts int [not null]
+  created_at date [not null]
+  confirmed_at date
+  Note: 'CONFIDENCIAL. Um desfecho on-chain gera no maximo um Pix. PENDING antigo gera alerta de evento sem Pix (T40).'
+  Indexes {
+    (state, created_at) [name: 'ix_payout_pending']
+    (escrow_id, kind) [unique, name: 'uq_payout_per_outcome', note: 'um payout por tipo de desfecho por negociacao']
   }
 }
 

@@ -77,3 +77,12 @@
 | `NonSequentialAnchor(uint64 expectedFromSeq, uint64 fromSeq)` | `fromSeq != lastToSeq + 1` (D73) | `AuditAnchor.anchor` |
 | `InvalidRange(uint64 fromSeq, uint64 toSeq)` | `toSeq < fromSeq` | `AuditAnchor.anchor` |
 | `EmptyRoot()` | `merkleRoot == bytes32(0)` | `AuditAnchor.anchor` |
+
+## EscrowPaymaster
+
+| Erro | Condição | Funções |
+| --- | --- | --- |
+| `NotEntryPoint(address caller)` | chamada fora do `EntryPoint` | `validatePaymasterUserOp`, `postOp` |
+| `InvalidPaymasterData()` | `paymasterData` fora do formato | `validatePaymasterUserOp` |
+| `CostAboveLimit(uint256 maxCost, uint256 limit)` | custo máximo acima do teto | `validatePaymasterUserOp` |
+| (sem erro) assinatura inválida | devolve `sigFailed` em `validationData`, como exige o ERC-4337 | `validatePaymasterUserOp` |

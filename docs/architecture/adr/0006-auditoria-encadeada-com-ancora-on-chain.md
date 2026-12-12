@@ -1,6 +1,7 @@
 # 0006: Auditoria encadeada por hash, com âncora Merkle on-chain e serviço próprio
 
-- Status: aceito
+- Status: aceito; **complementado** em 2026-12-12: `AuditAnchor` UUPS, com sequência contínua começando em 1 e
+  ancoragem liberada durante a pausa (D73, D91, D104)
 - Data: 2026-12-11
 - Decisores: Renan Correa
 - Requisitos/drivers: D28, D38, D39; ameaças T10, T21, T22

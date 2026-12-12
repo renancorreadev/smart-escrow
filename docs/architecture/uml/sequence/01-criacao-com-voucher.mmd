@@ -1,27 +1,26 @@
-%% TO-BE - Criacao da negociacao: proposta, aceite do vendedor e voucher EIP-712 (D24, D25, D43, D46, D47, D52)
-%% O voucher e typed data assinado no HSM: nao e transacao, nao consome nonce da plataforma e nao passa pelo Kafka.
+%% TO-BE - Criacao da negociacao: proposta, aceite assinado pelo vendedor, voucher EIP-712 e criacao pela smart account do comprador
+%% (D24, D25, D43, D46, D52, D56, D61, D74, D84, D88, D107, D110). O voucher e typed data: nao consome nonce da plataforma.
 sequenceDiagram
     autonumber
-    actor C as Comprador
-    actor V as Vendedor
-    participant W as Carteira do comprador
+    actor C as Comprador (app + passkey)
+    actor V as Vendedor (app + passkey)
     participant API as escrow-api
     participant DB as MongoDB
     participant S as signer-service
+    participant B as Bundler
+    participant EP as EntryPoint
+    participant PM as EscrowPaymaster
+    participant SA as Smart account do comprador
     participant F as EscrowFactory
-    participant IR as IdentityRegistry
+    participant SV as Smart account do vendedor
     participant E as Escrow (BeaconProxy)
-    participant NFT as ReceivableNFT
     participant IDX as event-indexer
 
-    C->>API: POST /escrows (Idempotency-Key, token DPoP, termos, vendedor, token, valor)
-    Note over C,API: Antes, a carteira foi vinculada por SIWE em POST /wallet-links
-    API->>API: valida token e autoriza: comprador vinculado por SIWE, vendedor e comprador com KYC, token na allowlist
-    alt Idempotency-Key repetida
-        API-->>C: mesmo payload devolve a mesma resposta, payload diferente devolve 409
-    end
+    C->>API: POST /escrows (Idempotency-Key, token DPoP, termos, vendedor, entrega, valor em BRL)
+    Note over C,API: Antes, cada parte vinculou a sua smart account por SIWE em POST /wallet-links
+    API->>API: autoriza: partes vinculadas e com KYC, ativo de entrega na allowlist, valor multiplo de R$ 0,01
     API->>API: gera escrowId e termsCommitment = HMAC(sal secreto, termos)
-    API->>DB: transacao unica: escrow PROPOSED + idempotencia + outbox audit.events
+    API->>DB: transacao unica: PROPOSED + idempotencia + outbox audit.events
     API-->>C: 201 escrowId (PROPOSED)
 
     V->>API: GET /escrows/{escrowId} (revisa os termos)
@@ -29,49 +28,57 @@ sequenceDiagram
         V->>API: POST /escrows/{escrowId}/cancellation
         API->>DB: CANCELLED + audit.events
     end
-    V->>API: POST /escrows/{escrowId}/acceptance (Idempotency-Key)
-    API->>API: autoriza: vendedor da negociacao, vinculado por SIWE, com KYC
-    API->>DB: transacao unica: ACCEPTED + audit.events
+    V->>V: assina SellerAcceptance(escrowId, termsCommitment) com a passkey (EIP-712, via ERC-1271 da conta, D74)
+    V->>API: POST /escrows/{escrowId}/acceptance (Idempotency-Key, sellerSig)
+    API->>SV: isValidSignature(digest, sellerSig) via eth_call
+    API->>DB: transacao unica: ACCEPTED + sellerSig + audit.events
     API-->>V: 200 ACCEPTED
 
     C->>API: POST /escrows/{escrowId}/voucher (Idempotency-Key)
     API->>API: autoriza: comprador da negociacao e estado ACCEPTED (D52)
-    API->>S: mTLS assinar voucher (escrowId, comprador, vendedor, arbitro, termsCommitment, token, valor, chainId, factory, deadline)
-    S->>S: politica TERMS_APPROVER: so typed data, dominio EIP-712 esperado, deadline dentro do maximo
-    alt fora da politica
-        S-->>API: recusa
-        API-->>C: 422 Problem Details
-    end
+    API->>S: mTLS assinar voucher (escrowId, partes, arbitro, termsCommitment, valores, chainId, factory, prazos)
+    S->>S: politica TERMS_APPROVER: so typed data, dominio esperado, prazos dentro do maximo
     S-->>API: assinatura do voucher
     API->>DB: VOUCHER_ISSUED + audit.events
-    API-->>C: 201 voucher + assinatura + endereco previsto (CREATE2)
-    Note over C,API: Nenhuma tx da plataforma ate aqui
+    API-->>C: 201 voucher + approverSig + sellerSig + endereco previsto (CREATE2)
 
-    C->>W: confirma a criacao
-    W->>F: createEscrow(voucher, assinatura) com msg.sender = comprador
-    F->>F: recupera o assinante e confere papel TERMS_APPROVER, dominio, deadline e voucher nao usado
-    F->>F: confere msg.sender igual ao comprador do voucher (D46), token na allowlist (D47) e arbitro com papel ARBITER (D56)
-    F->>IR: comprador e vendedor com KYC valido?
+    C->>C: app monta a UserOperation: createEscrow(voucher, approverSig, sellerSig)
+    C->>API: POST /sponsorships (UserOperation)
+    API->>S: mTLS assinar patrocinio (PAYMASTER_SIGNER)
+    S->>S: politica: conta cadastrada, destino factory e seletor createEscrow, simulacao sem revert, sistema nao pausado, limite da conta
+    S-->>API: paymasterData (validade de 30 min, D112)
+    API-->>C: paymasterData
+    C->>C: assina a UserOperation com a passkey
+    C->>B: eth_sendUserOperation
+    B->>EP: handleOps
+    EP->>SA: validateUserOp (assinatura P-256 da passkey)
+    EP->>PM: validatePaymasterUserOp (assinatura de patrocinio e teto de custo)
+    EP->>SA: executa a chamada
+    SA->>F: createEscrow(voucher, approverSig, sellerSig) com msg.sender = smart account do comprador
+
+    F->>F: pausa, msg.sender == comprador (D46), validade e uso unico do voucher, partes, valores e prazos
+    F->>F: recupera o assinante do voucher e confere TERMS_APPROVER e ARBITER no AccessManager
+    F->>SV: isValidSignature(sellerDigest, sellerSig) (ERC-1271, staticcall)
+    F->>F: confere KYC das partes no IdentityRegistry
     alt alguma checagem falha
-        F-->>W: revert (VoucherExpired, VoucherUsed, NotBuyer, TokenNotAllowed ou NotKyc)
-        Note over W,F: Quem copiar o voucher do mempool cai em NotBuyer
+        F-->>SA: revert (NotBuyer, VoucherExpired, VoucherAlreadyUsed, VoucherIsRevoked, InvalidSellerSignature, PartyNotVerified...)
+        Note over SA,F: O gas patrocinado e gasto mesmo assim: por isso o signer simula antes de assinar o patrocinio
     end
+    F->>F: voucher Unused → Used, isEscrow[escrow] = true
     F->>E: CREATE2(salt = escrowId) do BeaconProxy e initialize na mesma tx
-    E->>NFT: mint do recebivel para o vendedor
-    NFT->>IR: vendedor com KYC valido?
-    F-->>W: emite EscrowCreated(escrowId, endereco)
+    E->>E: grava a negociacao em Active, mint do recebivel para a smart account do vendedor
+    F-->>SA: emite EscrowCreated
+    EP->>PM: postOp (registra o gasto da conta)
 
-    IDX->>IDX: eth_getLogs ate a cabeca segura
-    IDX->>IDX: confere endereco emitido com o CREATE2 calculado
-    alt endereco divergente
-        IDX->>IDX: descarta o evento e alerta o SOC
-    end
-    IDX-)API: escrow.events via Kafka (EscrowCreated)
-    API->>DB: inbox deduplica e escrow passa a CREATED
-    opt voucher vence sem criacao
+    IDX->>IDX: eth_getLogs ate a cabeca segura, confere o emissor com o CREATE2 calculado
+    IDX-)API: escrow.chain.events via Kafka (EscrowCreated)
+    API->>DB: inbox deduplica e a negociacao passa a CREATED
+
+    opt voucher vence sem criacao (D61)
         API->>DB: job marca VOUCHER_EXPIRED
-        C->>API: POST /escrows/{escrowId}/voucher (reemissao, D61)
-        API->>S: novo voucher com o mesmo escrowId e novo deadline
-        API->>DB: VOUCHER_ISSUED + audit.events
-        Note over API,DB: Se o prazo da propria negociacao vencer antes da criacao, o job marca EXPIRED
+        C->>API: POST /escrows/{escrowId}/voucher (reemissao, mesmo escrowId, novo prazo)
+    end
+    opt negociacao cancelada com voucher ja emitido (D66)
+        API->>DB: outbox tx.requested revokeVoucher (TERMS_APPROVER)
+        Note over API,DB: A API so considera CANCELLED depois de indexar VoucherRevoked
     end

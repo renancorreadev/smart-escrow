@@ -17,7 +17,7 @@
 | `AuditAnchor` | Âncora da auditoria | guardar raízes Merkle em sequência (D28) | raízes, faixas de `seq`, bloco | nenhum | UUPS (D73) | ancora raiz falsa; a verificação off-chain detecta a divergência |
 
 | `DeploymentBootstrap` | Configuração inicial dos papéis (D96) | no constructor, numa única tx: registrar as funções no `AccessManager`, conceder os papéis, dar `ADMIN_ROLE` ao Timelock e renunciar | nenhum depois do constructor | nenhum | criado uma vez (n14); sem funções públicas | nenhum depois do deploy: o contrato não tem papel nem função que mude estado |
-| `EscrowPaymaster` | Patrocínio de gás (D88) | aceitar `UserOperation` só para os contratos do Smart Escrow e seletores conhecidos, com limite por conta | regras de patrocínio e limites | depósito de ETH no `EntryPoint` (gás da plataforma) | **PROPOSED**: UUPS ou imutável, a definir com a implementação da conta (OPEN-24) | drena o depósito de gás (T41); não acessa fundos das negociações |
+| `EscrowPaymaster` | Patrocínio de gás (D88, D110) | aceitar só `UserOperation` com assinatura de patrocínio válida do `PAYMASTER_SIGNER`, dentro da validade e do teto de custo | endereço do signer de patrocínio, teto por operação, gasto por conta | depósito de ETH no `EntryPoint` (gás da plataforma) | **imutável** (PROP-30), com troca do signer via Timelock | drena o depósito de gás (T41); não acessa fundos das negociações |
 
 ## Contratos de terceiros (sem modificação)
 
@@ -30,7 +30,7 @@
 | `TimelockController` | OpenZeppelin | atraso de 48 h para upgrade, taxa, allowlist e concessão de papel (D8) | proposer: Safe |
 | `Safe` | Safe | multisig 2 de 3, proposer do timelock (D9); a tesouraria on-chain deixa de ser necessária com o BRL (PROP-19) | signatários |
 | `EntryPoint` | ERC-4337 (implantação padrão) | recebe as `UserOperation` das smart accounts e cobra o gás do paymaster (D87) | — |
-| Smart account com passkey | terceiro auditado (**OPEN-24**) | carteira de cada parte: assina com passkey P-256, responde ERC-1271, tem recuperação com atraso de 48 h cancelável (D84, D89) | a própria parte; a plataforma só como guardião de recuperação |
+| Smart account das partes | Safe + módulo ERC-4337 + signer de passkey (WebAuthn) + módulo de recuperação social (D107) | carteira de cada parte: assina com passkey P-256, responde ERC-1271, recuperação com atraso de 3 dias cancelável pelo dono (D108) | a própria parte; a plataforma só como guardião de recuperação (`RECOVERY_GUARDIAN` no HSM, D109) |
 
 ## Interfaces e bibliotecas
 

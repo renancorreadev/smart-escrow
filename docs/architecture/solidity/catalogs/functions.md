@@ -117,12 +117,18 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 | `anchor(bytes32 merkleRoot, uint64 fromSeq, uint64 toSeq)` | external | nonpayable | `AUDIT_ANCHOR` (`restricted`) | L | `flows/audit-anchor/anchor` | PROPOSED |
 | `lastToSeq() returns (uint64)` · `rootOf(uint64 toSeq) returns (bytes32)` | external | view | qualquer (`AuditVerifier`) | — | — | PROPOSED |
 
-## EscrowPaymaster (ERC-4337, D88)
+## EscrowPaymaster (ERC-4337, verifying, imutável; D88, D110)
+
+Os tipos (`PackedUserOperation`, `PostOpMode`) e o layout do `paymasterData` dependem da versão do `EntryPoint`, a
+fixar na configuração.
 
 | Assinatura | Vis. | Mut. | Chamador | Pausa | Fluxo | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `validatePaymasterUserOp(PackedUserOperation calldata op, bytes32 opHash, uint256 maxCost)` | external | nonpayable | só o `EntryPoint` | — | `flows/paymaster/validate` | OPEN (depende da conta escolhida, OPEN-24) |
-| `postOp(...)` | external | nonpayable | só o `EntryPoint` | — | — | OPEN |
+| `validatePaymasterUserOp(PackedUserOperation calldata op, bytes32 opHash, uint256 maxCost) returns (bytes context, uint256 validationData)` | external | nonpayable | só o `EntryPoint` | aplicada no signer (ERC-7562) | `flows/paymaster/escrow-paymaster` | PROPOSED |
+| `postOp(PostOpMode mode, bytes calldata context, uint256 actualGasCost, uint256 actualFeePerGas)` | external | nonpayable | só o `EntryPoint` | — | `flows/paymaster/escrow-paymaster` | PROPOSED |
+| `getHash(PackedUserOperation calldata op, uint48 validUntil, uint48 validAfter) returns (bytes32)` | public | view | signer (o mesmo digest) | — | — | PROPOSED |
+| `setSponsorSigner(address)` · `setMaxCostPerOp(uint256)` · `withdrawTo(address, uint256)` · `addStake`, `unlockStake`, `withdrawStake` | external | nonpayable | Timelock (`restricted`) | — | `flows/paymaster/escrow-paymaster` (spec) | PROPOSED |
+| `deposit()` | external | payable | qualquer | — | — | PROPOSED |
 
 ## Funções herdadas que precisam de atenção
 

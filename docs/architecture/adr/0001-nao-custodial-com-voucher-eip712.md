@@ -1,6 +1,9 @@
 # 0001: Modelo não custodial com criação por voucher EIP-712
 
-- Status: aceito
+- Status: aceito; **complementado** em 2026-12-12 pelo ADR 0009 (o dinheiro fica sob custódia do banco; o
+  pagamento é BRL emitido pela plataforma, não depositado pelo comprador), pelo ADR 0010 (a "carteira" da parte é uma
+  smart account com passkey) e pelas D61 (reemissão do voucher), D66 (revogação do voucher) e D74 (o vendedor
+  também assina o aceite on-chain)
 - Data: 2026-12-11
 - Decisores: Renan Correa
 - Requisitos/drivers: D2, D24, D43, D46; ameaças T23, T24, T33

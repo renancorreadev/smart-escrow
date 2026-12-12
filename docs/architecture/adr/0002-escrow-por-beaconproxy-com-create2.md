@@ -1,6 +1,8 @@
 # 0002: Um contrato por negociação, criado como BeaconProxy por CREATE2
 
-- Status: aceito
+- Status: aceito; **complementado** em 2026-12-12: além de factory, NFT e registry, também `BrlToken` (D82) e
+  `AuditAnchor` (D73) são UUPS; o `EscrowPaymaster` é imutável (D111); storage em ERC-7201 e endereços fixos
+  imutáveis na implementação (D72, D92); endereços do deploy previstos pelo nonce (D93)
 - Data: 2026-12-11
 - Decisores: Renan Correa
 - Requisitos/drivers: D8, D20, D21, D23, D25; ameaças T25, T32

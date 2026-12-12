@@ -49,7 +49,7 @@ PROP-18 aprovadas (**D90**). Continuam abertos OPEN-21 (precompile P-256, a conf
 
 | ID | Assunto | Por que importa |
 | --- | --- | --- |
-| OPEN-24 | Implementação da smart account (terceiro auditado com assinante P-256 e módulo de recuperação com atraso cancelável) | escrever uma conta própria é muito código crítico; escolher entre implementações existentes na etapa de configuração, conferindo auditoria e versão |
+| OPEN-24 (**resolvido: D107**, Safe + módulos; análise em `smart-account-options.md`) | Implementação da smart account (terceiro auditado com assinante P-256 e módulo de recuperação com atraso cancelável) | escrever uma conta própria é muito código crítico; escolher entre implementações existentes na etapa de configuração, conferindo auditoria e versão |
 | OPEN-19 | O que o signer confere como **prova de conciliação** (D81) | se for só um id enviado pela escrow-api, uma API comprometida inventa o id. Para valer, a prova precisa ser assinada por quem concilia (sistema do banco), com uma chave que a escrow-api não tem |
 | OPEN-20 | Padrão da smart account (D84) | quem só tem passkey não tem chave secp256k1, então EIP-7702 (que parte de uma EOA) não se aplica. ERC-4337 exige EntryPoint, bundler e paymaster; uma conta própria com relayer exige mais código nosso |
 | OPEN-21 | Verificação da assinatura da passkey on-chain | passkeys assinam em P-256 (secp256r1), não em secp256k1. A verificação barata depende de um precompile que existe ou não conforme o hardfork da rede (Anvil, Besu); sem ele, a verificação em Solidity custa muito mais gás. **Precisa ser conferido nas versões escolhidas** (OPEN-01) |
@@ -100,6 +100,7 @@ Resolvidos em 2026-12-12: OPEN-30 (**D101**); PROP-26, PROP-28 e PROP-29 (**D102
 
 | ID | Assunto | Por que importa |
 | --- | --- | --- |
+| PROP-30 | `EscrowPaymaster` imutável; troca do signer de patrocínio, teto de custo e saques via Timelock | o depósito fica no `EntryPoint` em nome do endereço do paymaster; lógica mínima, sem motivo para proxy |
 | OPEN-31 | `minSetback` do `AccessManager` | pelo que se conhece da série 5.x, mudanças de `grantDelay` só valem depois do `minSetback` (5 dias por padrão). Se confirmado na versão fixada, por 5 dias depois do deploy o Safe ainda concede papéis na hora. Opções: aceitar a janela, ou estender o `AccessManager` com `minSetback` menor (contrato próprio de terceiros modificado) |
 
 | ID | Tipo | Regra proposta ou lacuna | Motivo |

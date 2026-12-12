@@ -10,41 +10,41 @@ graph LR
     subgraph 9 ["Smart Escrow"]
       style 9 fill:#ffffff,stroke:#444444,color:#444444
 
-      10["<div style='font-weight: bold'>escrow-api</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j (so leitura)]</div><div style='font-size: 80%; margin-top:10px'>REST (FAPI 2.0), autorizacao<br />fina, alcadas e<br />maker-checker, vouchers<br />EIP-712, webhooks; grava<br />estado + outbox + auditoria<br />na mesma transacao</div>"]
+      10["<div style='font-weight: bold'>escrow-api</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j (so leitura)]</div><div style='font-size: 80%; margin-top:10px'>REST (FAPI 2.0), autorizacao<br />fina, alcadas e<br />maker-checker, vouchers<br />EIP-712, patrocinio de gas,<br />conciliacao e payout por Pix;<br />grava estado + outbox +<br />auditoria na mesma transacao</div>"]
       style 10 fill:#ffffff,stroke:#444444,color:#444444
-      31["<div style='font-weight: bold'>tx-manager</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Consome pedidos de tx por<br />particao (chave = endereco do<br />signer, um por papel); lease<br />de nonce, simulacao,<br />assinatura, envio, receipt,<br />substituicao e reconciliacao</div>"]
-      style 31 fill:#ffffff,stroke:#444444,color:#444444
-      46["<div style='font-weight: bold'>event-indexer</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Le logs por topico, valida o<br />emissor pelo endereco CREATE2<br />esperado, trata reorg, avanca<br />checkpoint e publica eventos<br />de dominio</div>"]
-      style 46 fill:#ffffff,stroke:#444444,color:#444444
-      58["<div style='font-weight: bold'>audit-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4]</div><div style='font-size: 80%; margin-top:10px'>Consome eventos de auditoria,<br />encadeia por hash, grava na<br />base de auditoria e pede a<br />ancoragem periodica da raiz<br />Merkle on-chain</div>"]
-      style 58 fill:#ffffff,stroke:#b00020,color:#444444
-      63["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx e typed data<br />EIP-712 so dentro da<br />politica; chaves secp256k1<br />por papel, nunca saem do HSM</div>"]
-      style 63 fill:#ffffff,stroke:#444444,color:#444444
-      76["<div style='font-weight: bold'>OTel Collector</div><div style='font-size: 70%; margin-top: 0px'>[Container: OpenTelemetry Collector]</div><div style='font-size: 80%; margin-top:10px'>Recebe traces, metricas e<br />logs; remove dados sensiveis<br />antes de exportar</div>"]
-      style 76 fill:#ffffff,stroke:#444444,color:#444444
-      77["<div style='font-weight: bold'>Prometheus</div><div style='font-size: 70%; margin-top: 0px'>[Container: Prometheus]</div><div style='font-size: 80%; margin-top:10px'>Metricas e regras de alerta<br />(nonce, signer, indexer,<br />outbox, autenticacao)</div>"]
-      style 77 fill:#ffffff,stroke:#444444,color:#444444
-      78["<div style='font-weight: bold'>Loki</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana Loki]</div><div style='font-size: 80%; margin-top:10px'>Logs JSON redigidos</div>"]
-      style 78 fill:#ffffff,stroke:#444444,color:#444444
-      79["<div style='font-weight: bold'>Tempo</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana Tempo]</div><div style='font-size: 80%; margin-top:10px'>Traces distribuidos</div>"]
-      style 79 fill:#ffffff,stroke:#444444,color:#444444
-      80["<div style='font-weight: bold'>Grafana</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana]</div><div style='font-size: 80%; margin-top:10px'>Dashboards e alertas<br />correlacionando metricas,<br />logs e traces</div>"]
-      style 80 fill:#ffffff,stroke:#444444,color:#444444
+      35["<div style='font-weight: bold'>tx-manager</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Consome pedidos de tx por<br />particao (chave = endereco do<br />signer, um por papel); lease<br />de nonce, simulacao,<br />assinatura, envio, receipt,<br />substituicao e reconciliacao</div>"]
+      style 35 fill:#ffffff,stroke:#444444,color:#444444
+      50["<div style='font-weight: bold'>event-indexer</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j]</div><div style='font-size: 80%; margin-top:10px'>Le logs por topico, valida o<br />emissor pelo endereco CREATE2<br />esperado, trata reorg, avanca<br />checkpoint e publica eventos<br />de dominio</div>"]
+      style 50 fill:#ffffff,stroke:#444444,color:#444444
+      62["<div style='font-weight: bold'>audit-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4]</div><div style='font-size: 80%; margin-top:10px'>Consome eventos de auditoria,<br />encadeia por hash, grava na<br />base de auditoria e pede a<br />ancoragem periodica da raiz<br />Merkle on-chain</div>"]
+      style 62 fill:#ffffff,stroke:#b00020,color:#444444
+      67["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx, typed data e<br />patrocinio so dentro da<br />politica de cada papel<br />(BRL_MINTER, ATTESTOR,<br />SETTLER, TERMS_APPROVER,<br />KYC_REGISTRAR, AUDIT_ANCHOR,<br />RECOVERY_GUARDIAN,<br />PAYMASTER_SIGNER); chaves<br />nunca saem do HSM</div>"]
+      style 67 fill:#ffffff,stroke:#444444,color:#444444
+      83["<div style='font-weight: bold'>OTel Collector</div><div style='font-size: 70%; margin-top: 0px'>[Container: OpenTelemetry Collector]</div><div style='font-size: 80%; margin-top:10px'>Recebe traces, metricas e<br />logs; remove dados sensiveis<br />antes de exportar</div>"]
+      style 83 fill:#ffffff,stroke:#444444,color:#444444
+      84["<div style='font-weight: bold'>Prometheus</div><div style='font-size: 70%; margin-top: 0px'>[Container: Prometheus]</div><div style='font-size: 80%; margin-top:10px'>Metricas e alertas (nonce,<br />signer, recusas, indexer,<br />outbox, saldo do paymaster,<br />evento sem Pix)</div>"]
+      style 84 fill:#ffffff,stroke:#444444,color:#444444
+      85["<div style='font-weight: bold'>Loki</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana Loki]</div><div style='font-size: 80%; margin-top:10px'>Logs JSON redigidos</div>"]
+      style 85 fill:#ffffff,stroke:#444444,color:#444444
+      86["<div style='font-weight: bold'>Tempo</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana Tempo]</div><div style='font-size: 80%; margin-top:10px'>Traces distribuidos</div>"]
+      style 86 fill:#ffffff,stroke:#444444,color:#444444
+      87["<div style='font-weight: bold'>Grafana</div><div style='font-size: 70%; margin-top: 0px'>[Container: Grafana]</div><div style='font-size: 80%; margin-top:10px'>Dashboards e alertas<br />correlacionando metricas,<br />logs e traces</div>"]
+      style 87 fill:#ffffff,stroke:#444444,color:#444444
     end
 
-    8-. "<div>Acompanha dashboards e<br />alertas</div><div style='font-size: 70%'>[HTTPS]</div>" .->80
-    10-. "<div>Pede assinatura do voucher<br />EIP-712</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->63
-    31-. "<div>Pede assinatura da tx</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->63
-    10-. "<div>Envia traces, metricas e logs</div><div style='font-size: 70%'>[OTLP]</div>" .->76
-    31-. "<div>Envia traces, metricas e logs</div><div style='font-size: 70%'>[OTLP]</div>" .->76
-    46-. "<div>Envia traces, metricas e logs</div><div style='font-size: 70%'>[OTLP]</div>" .->76
-    58-. "<div>Envia traces, metricas e logs</div><div style='font-size: 70%'>[OTLP]</div>" .->76
-    63-. "<div>Envia metricas e logs (sem<br />payload assinado)</div><div style='font-size: 70%'>[OTLP]</div>" .->76
-    76-. "<div>Exporta metricas</div><div style='font-size: 70%'>[Remote write]</div>" .->77
-    76-. "<div>Exporta logs</div><div style='font-size: 70%'>[OTLP]</div>" .->78
-    76-. "<div>Exporta traces</div><div style='font-size: 70%'>[OTLP]</div>" .->79
-    80-. "<div>Consulta metricas</div><div style='font-size: 70%'>[PromQL]</div>" .->77
-    80-. "<div>Consulta logs</div><div style='font-size: 70%'>[LogQL]</div>" .->78
-    80-. "<div>Consulta traces</div><div style='font-size: 70%'>[TraceQL]</div>" .->79
+    8-. "<div>Acompanha dashboards e<br />alertas</div><div style='font-size: 70%'>[HTTPS]</div>" .->87
+    10-. "<div>Pede voucher EIP-712 e<br />assinatura de patrocinio</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->67
+    35-. "<div>Pede assinatura da tx</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->67
+    10-. "<div>Envia traces, metricas e logs</div><div style='font-size: 70%'>[OTLP]</div>" .->83
+    35-. "<div>Envia traces, metricas e logs</div><div style='font-size: 70%'>[OTLP]</div>" .->83
+    50-. "<div>Envia traces, metricas e logs</div><div style='font-size: 70%'>[OTLP]</div>" .->83
+    62-. "<div>Envia traces, metricas e logs</div><div style='font-size: 70%'>[OTLP]</div>" .->83
+    67-. "<div>Envia metricas (inclusive<br />recusas) e logs, sem payload<br />assinado</div><div style='font-size: 70%'>[OTLP]</div>" .->83
+    83-. "<div>Exporta metricas</div><div style='font-size: 70%'>[Remote write]</div>" .->84
+    83-. "<div>Exporta logs</div><div style='font-size: 70%'>[OTLP]</div>" .->85
+    83-. "<div>Exporta traces</div><div style='font-size: 70%'>[OTLP]</div>" .->86
+    87-. "<div>Consulta metricas</div><div style='font-size: 70%'>[PromQL]</div>" .->84
+    87-. "<div>Consulta logs</div><div style='font-size: 70%'>[LogQL]</div>" .->85
+    87-. "<div>Consulta traces</div><div style='font-size: 70%'>[TraceQL]</div>" .->86
 
   end

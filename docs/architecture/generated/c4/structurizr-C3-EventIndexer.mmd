@@ -4,58 +4,58 @@ graph LR
   subgraph diagram ["Component View: Smart Escrow - event-indexer"]
     style diagram fill:#ffffff,stroke:#ffffff
 
-    91["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
-    style 91 fill:#ffffff,stroke:#444444,color:#444444
+    102["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
+    style 102 fill:#ffffff,stroke:#444444,color:#444444
 
     subgraph 9 ["Smart Escrow"]
       style 9 fill:#ffffff,stroke:#444444,color:#444444
 
-      subgraph 46 ["event-indexer"]
-        style 46 fill:#ffffff,stroke:#444444,color:#444444
-
-        47["<div style='font-weight: bold'>LogScanJob</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Scheduling]</div><div style='font-size: 80%; margin-top:10px'>Agendado: le faixas de blocos<br />ate a cabeca segura (latest -<br />confirmacoes)</div>"]
-        style 47 fill:#ffffff,stroke:#444444,color:#444444
-        48["<div style='font-weight: bold'>IndexLogsUseCase</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Decodifica, valida o emissor,<br />deduplica, grava e publica;<br />avanca o checkpoint por<br />ultimo</div>"]
-        style 48 fill:#ffffff,stroke:#444444,color:#444444
-        49["<div style='font-weight: bold'>ReorgHandler</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Compara hash do bloco do<br />checkpoint; em divergencia<br />recua e reprocessa</div>"]
-        style 49 fill:#ffffff,stroke:#444444,color:#444444
-        50["<div style='font-weight: bold'>KnownEscrowRegistry</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Escrows validos:<br />EscrowCreated da factory<br />conferido com o endereco<br />CREATE2 calculado</div>"]
+      subgraph 50 ["event-indexer"]
         style 50 fill:#ffffff,stroke:#444444,color:#444444
-        51("<div style='font-weight: bold'>ChainLogReader</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: eth_getLogs paginado e<br />cabecalhos de bloco</div>")
+
+        51["<div style='font-weight: bold'>LogScanJob</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Scheduling]</div><div style='font-size: 80%; margin-top:10px'>Agendado: le faixas de blocos<br />ate a cabeca segura (latest -<br />confirmacoes)</div>"]
         style 51 fill:#ffffff,stroke:#444444,color:#444444
-        52("<div style='font-weight: bold'>CheckpointStore</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: ultimo bloco processado<br />(numero + hash)</div>")
+        52["<div style='font-weight: bold'>IndexLogsUseCase</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Decodifica, valida o emissor,<br />deduplica, grava e publica;<br />avanca o checkpoint por<br />ultimo</div>"]
         style 52 fill:#ffffff,stroke:#444444,color:#444444
-        53("<div style='font-weight: bold'>ProcessedEventStore</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: evento unico por (chain<br />id, tx hash, log index)</div>")
+        53["<div style='font-weight: bold'>ReorgHandler</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Compara hash do bloco do<br />checkpoint; em divergencia<br />recua e reprocessa</div>"]
         style 53 fill:#ffffff,stroke:#444444,color:#444444
-        54("<div style='font-weight: bold'>DomainEventPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: publica eventos de<br />dominio</div>")
+        54["<div style='font-weight: bold'>KnownEscrowRegistry</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Escrows validos:<br />EscrowCreated da factory<br />conferido com o endereco<br />CREATE2 calculado</div>"]
         style 54 fill:#ffffff,stroke:#444444,color:#444444
-        55["<div style='font-weight: bold'>Web3jLogReader</div><div style='font-size: 70%; margin-top: 0px'>[Component: Web3j]</div><div style='font-size: 80%; margin-top:10px'>eth_getLogs por topico e<br />faixa; eth_getBlockByNumber</div>"]
+        55("<div style='font-weight: bold'>ChainLogReader</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: eth_getLogs paginado e<br />cabecalhos de bloco</div>")
         style 55 fill:#ffffff,stroke:#444444,color:#444444
-        56["<div style='font-weight: bold'>Mongo adapters</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Data MongoDB]</div><div style='font-size: 80%; margin-top:10px'>Implementa CheckpointStore e<br />ProcessedEventStore</div>"]
+        56("<div style='font-weight: bold'>CheckpointStore</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: ultimo bloco processado<br />(numero + hash)</div>")
         style 56 fill:#ffffff,stroke:#444444,color:#444444
-        57["<div style='font-weight: bold'>KafkaEventPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Publica escrow.events com<br />chave = endereco do escrow</div>"]
+        57("<div style='font-weight: bold'>ProcessedEventStore</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: evento unico por (chain<br />id, tx hash, log index)</div>")
         style 57 fill:#ffffff,stroke:#444444,color:#444444
+        58("<div style='font-weight: bold'>DomainEventPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: publica eventos de<br />dominio</div>")
+        style 58 fill:#ffffff,stroke:#444444,color:#444444
+        59["<div style='font-weight: bold'>Web3jLogReader</div><div style='font-size: 70%; margin-top: 0px'>[Component: Web3j]</div><div style='font-size: 80%; margin-top:10px'>eth_getLogs por topico e<br />faixa; eth_getBlockByNumber</div>"]
+        style 59 fill:#ffffff,stroke:#444444,color:#444444
+        60["<div style='font-weight: bold'>Mongo adapters</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Data MongoDB]</div><div style='font-size: 80%; margin-top:10px'>Implementa CheckpointStore e<br />ProcessedEventStore;<br />indexer_outbox na mesma<br />transacao</div>"]
+        style 60 fill:#ffffff,stroke:#444444,color:#444444
+        61["<div style='font-weight: bold'>KafkaEventPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Publica escrow.chain.events<br />com chave = endereco do<br />escrow</div>"]
+        style 61 fill:#ffffff,stroke:#444444,color:#444444
       end
 
-      70[("<div style='font-weight: bold'>MongoDB</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB replica set]</div><div style='font-size: 80%; margin-top:10px'>Escrows, intencoes<br />idempotentes, transacoes,<br />nonces, outbox/inbox e<br />checkpoints; usuario dinamico<br />por servico</div>")]
-      style 70 fill:#ffffff,stroke:#444444,color:#444444
-      73["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Apache Kafka (KRaft)]</div><div style='font-size: 80%; margin-top:10px'>escrow.tx.requested e<br />audit.anchor.requested<br />(particao por signer),<br />escrow.tx.result,<br />escrow.chain.events e<br />audit.events; mTLS e ACL por<br />topico desde o laboratorio<br />(D42)</div>"]
-      style 73 fill:#ffffff,stroke:#444444,color:#444444
+      77[("<div style='font-weight: bold'>MongoDB</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB replica set]</div><div style='font-size: 80%; margin-top:10px'>Negociacoes, intencoes<br />idempotentes, transacoes,<br />nonces, outbox/inbox,<br />checkpoints e payouts;<br />usuario dinamico por servico</div>")]
+      style 77 fill:#ffffff,stroke:#444444,color:#444444
+      80["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Apache Kafka (KRaft)]</div><div style='font-size: 80%; margin-top:10px'>escrow.tx.requested e<br />audit.anchor.requested<br />(particao por signer),<br />escrow.tx.result,<br />escrow.chain.events e<br />audit.events; mTLS e ACL por<br />topico (D42, D57)</div>"]
+      style 80 fill:#ffffff,stroke:#444444,color:#444444
     end
 
-    47-. "<div>Chama por faixa de blocos</div><div style='font-size: 70%'></div>" .->48
-    48-. "<div>Verifica continuidade da<br />cadeia</div><div style='font-size: 70%'></div>" .->49
-    48-. "<div>Valida o emissor</div><div style='font-size: 70%'></div>" .->50
-    48-. "<div>Le logs</div><div style='font-size: 70%'></div>" .->51
-    48-. "<div>Grava evento unico</div><div style='font-size: 70%'></div>" .->53
-    48-. "<div>Publica</div><div style='font-size: 70%'></div>" .->54
-    48-. "<div>Avanca o checkpoint por<br />ultimo</div><div style='font-size: 70%'></div>" .->52
-    55-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->51
-    56-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->52
-    56-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->53
-    57-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->54
-    55-. "<div>eth_getLogs e blocos</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->91
-    56-. "<div>Eventos e checkpoint</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
-    57-. "<div>Publica escrow.events</div><div style='font-size: 70%'>[Kafka]</div>" .->73
+    51-. "<div>Chama por faixa de blocos</div><div style='font-size: 70%'></div>" .->52
+    52-. "<div>Verifica continuidade da<br />cadeia</div><div style='font-size: 70%'></div>" .->53
+    52-. "<div>Valida o emissor</div><div style='font-size: 70%'></div>" .->54
+    52-. "<div>Le logs</div><div style='font-size: 70%'></div>" .->55
+    52-. "<div>Grava evento unico</div><div style='font-size: 70%'></div>" .->57
+    52-. "<div>Publica</div><div style='font-size: 70%'></div>" .->58
+    52-. "<div>Avanca o checkpoint por<br />ultimo</div><div style='font-size: 70%'></div>" .->56
+    59-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->55
+    60-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->56
+    60-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->57
+    61-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->58
+    59-. "<div>eth_getLogs e blocos</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->102
+    60-. "<div>Eventos, checkpoint e<br />indexer_outbox</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->77
+    61-. "<div>Publica escrow.chain.events</div><div style='font-size: 70%'>[Kafka]</div>" .->80
 
   end

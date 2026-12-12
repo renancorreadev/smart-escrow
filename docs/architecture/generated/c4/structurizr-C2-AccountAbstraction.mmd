@@ -1,0 +1,55 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Container View: Smart Escrow"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    1["<div style='font-weight: bold'>Comprador</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que paga por Pix. Usa<br />smart account Safe com<br />passkey no celular (D84,<br />D107); cliente com KYC</div>"]
+    style 1 fill:#ffffff,stroke:#444444,color:#444444
+    2["<div style='font-weight: bold'>Vendedor</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que entrega. Recebe o<br />NFT do recebivel ao abrir a<br />negociacao; smart account<br />Safe com passkey; cliente com<br />KYC</div>"]
+    style 2 fill:#ffffff,stroke:#444444,color:#444444
+    3["<div style='font-weight: bold'>Detentor do recebivel</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Quem tem o NFT recebe o Pix<br />da liquidacao; smart account<br />com KYC</div>"]
+    style 3 fill:#ffffff,stroke:#444444,color:#444444
+
+    subgraph 9 ["Smart Escrow"]
+      style 9 fill:#ffffff,stroke:#444444,color:#444444
+
+      10["<div style='font-weight: bold'>escrow-api</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / Spring Boot 4 / Web3j (so leitura)]</div><div style='font-size: 80%; margin-top:10px'>REST (FAPI 2.0), autorizacao<br />fina, alcadas e<br />maker-checker, vouchers<br />EIP-712, patrocinio de gas,<br />conciliacao e payout por Pix;<br />grava estado + outbox +<br />auditoria na mesma transacao</div>"]
+      style 10 fill:#ffffff,stroke:#444444,color:#444444
+      100["<div style='font-weight: bold'>EntryPoint ERC-4337</div><div style='font-size: 70%; margin-top: 0px'>[Container: EntryPoint padrao (versao a fixar)]</div><div style='font-size: 80%; margin-top:10px'>Valida e executa<br />UserOperation; cobra o gas do<br />deposito do paymaster</div>"]
+      style 100 fill:#ffffff,stroke:#444444,color:#444444
+      101["<div style='font-weight: bold'>Smart accounts das partes</div><div style='font-size: 70%; margin-top: 0px'>[Container: Safe + modulos auditados]</div><div style='font-size: 80%; margin-top:10px'>Safe + modulo ERC-4337 +<br />signer de passkey (WebAuthn,<br />ERC-1271) + modulo de<br />recuperacao social com 3 dias<br />cancelavel (D107, D108)</div>"]
+      style 101 fill:#ffffff,stroke:#444444,color:#444444
+      67["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx, typed data e<br />patrocinio so dentro da<br />politica de cada papel<br />(BRL_MINTER, ATTESTOR,<br />SETTLER, TERMS_APPROVER,<br />KYC_REGISTRAR, AUDIT_ANCHOR,<br />RECOVERY_GUARDIAN,<br />PAYMASTER_SIGNER); chaves<br />nunca saem do HSM</div>"]
+      style 67 fill:#ffffff,stroke:#444444,color:#444444
+      76["<div style='font-weight: bold'>Bundler ERC-4337</div><div style='font-size: 70%; margin-top: 0px'>[Container: Bundler de terceiro (versao a fixar)]</div><div style='font-size: 80%; margin-top:10px'>Recebe UserOperation das<br />smart accounts, simula<br />conforme as regras do<br />ERC-7562 e envia handleOps ao<br />EntryPoint</div>"]
+      style 76 fill:#ffffff,stroke:#444444,color:#444444
+      88["<div style='font-weight: bold'>EscrowFactory</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Cria negociacoes por CREATE2<br />com voucher EIP-712 e aceite<br />do vendedor (ERC-1271); pausa<br />global com relogio acumulado;<br />taxa e allowlist (D68, D74,<br />D94)</div>"]
+      style 88 fill:#ffffff,stroke:#444444,color:#444444
+      89["<div style='font-weight: bold'>Escrow (um por negociacao)</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / BeaconProxy]</div><div style='font-size: 80%; margin-top:10px'>Contrapartidas, emissao do<br />BRL (fundPayment), atestacao,<br />liquidacao DvP, disputa,<br />reembolso e devolucao pull<br />(D99)</div>"]
+      style 89 fill:#ffffff,stroke:#444444,color:#444444
+      91["<div style='font-weight: bold'>ReceivableNFT</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / ERC-721 / UUPS]</div><div style='font-size: 80%; margin-top:10px'>Recebivel condicionado a<br />entrega; so para KYC, travado<br />em disputa e nos 3 dias antes<br />do prazo (D26, D60)</div>"]
+      style 91 fill:#ffffff,stroke:#444444,color:#444444
+      94["<div style='font-weight: bold'>EscrowPaymaster</div><div style='font-size: 70%; margin-top: 0px'>[Container: Solidity / imutavel]</div><div style='font-size: 80%; margin-top:10px'>Verifying paymaster:<br />patrocina so UserOperation<br />com assinatura do<br />PAYMASTER_SIGNER, com teto de<br />custo (D110, D111)</div>"]
+      style 94 fill:#ffffff,stroke:#444444,color:#444444
+    end
+
+    1-. "<div>Propoe, obtem voucher, pede<br />patrocinio e acompanha</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->10
+    2-. "<div>Aceita, pede patrocinio e<br />acompanha</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->10
+    1-. "<div>Envia UserOperation assinada<br />com passkey (criar, disputar,<br />reembolsar)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->76
+    2-. "<div>Envia UserOperation assinada<br />com passkey (depositar,<br />liquidar, retirar devolucao)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->76
+    3-. "<div>Envia UserOperation (ceder o<br />recebivel, liquidar)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->76
+    10-. "<div>Pede voucher EIP-712 e<br />assinatura de patrocinio</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->67
+    76-. "<div>Envia handleOps (tx do<br />bundler)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->100
+    100-. "<div>validateUserOp e execucao</div><div style='font-size: 70%'>[ERC-4337]</div>" .->101
+    100-. "<div>validatePaymasterUserOp e<br />postOp</div><div style='font-size: 70%'>[ERC-4337]</div>" .->94
+    101-. "<div>createEscrow com voucher</div><div style='font-size: 70%'></div>" .->88
+    101-. "<div>depositDelivery, settle,<br />openDispute, refund,<br />withdrawReturnedDelivery</div><div style='font-size: 70%'></div>" .->89
+    101-. "<div>Cessao do recebivel</div><div style='font-size: 70%'></div>" .->91
+    88-. "<div>Confere o aceite do vendedor<br />(isValidSignature, ERC-1271)</div><div style='font-size: 70%'></div>" .->101
+    88-. "<div>Cria BeaconProxy por CREATE2<br />e inicializa</div><div style='font-size: 70%'></div>" .->89
+    89-. "<div>Le a pausa global e o tempo<br />pausado</div><div style='font-size: 70%'></div>" .->88
+    89-. "<div>Mint e burn do recebivel</div><div style='font-size: 70%'></div>" .->91
+    91-. "<div>Consulta a trava antes de<br />transferir (D60)</div><div style='font-size: 70%'></div>" .->89
+
+  end

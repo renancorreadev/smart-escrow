@@ -29,13 +29,13 @@
 | ReceivableNFT | `mint`, `burn`, 3 rotas de transferência | `receivable-nft/receivable-nft.mmd` | `receivable-nft.md` | PROPOSED | 3 rotas × KYC × trava × pausa + fuzz | — |
 | IdentityRegistry | `setKyc`, `revokeKyc` | `identity-registry/identity-registry.mmd` | `identity-registry.md` | PROPOSED | 5 | — |
 | AuditAnchor | `anchor` | `audit-anchor/anchor.mmd` | `anchor.md` | PROPOSED | 5 | — |
+| EscrowPaymaster | `validatePaymasterUserOp`, `postOp`, administração | `paymaster/escrow-paymaster.mmd` | `escrow-paymaster.md` | PROPOSED | 6 + testes com `EntryPoint` real | versão do `EntryPoint` e bundler (configuração); `maxCostPerOp` |
 
 ## Funções não cobertas
 
 | Contrato | Função | Motivo |
 | --- | --- | --- |
-| EscrowPaymaster | `validatePaymasterUserOp`, `postOp` | depende da implementação de smart account escolhida (OPEN-24) |
-| Smart account (terceiro) | todas | contrato de terceiros auditado; não é desenhado aqui (OPEN-24) |
+| Smart account (Safe + módulos, D107) | todas | contratos de terceiros auditados, sem modificação; a análise está em `smart-account-options.md` |
 | Funções `view` | `predictEscrowAddress`, `isEscrow`, `arbitrationEndsAt`, `isReceivableTransferLocked`, `totalPausedDuration` e outras | sem efeito de estado; fórmulas e regras estão nos catálogos (`storage.md`, `functions.md`) |
 | Herdadas sem alteração | `AccessManager`, `TimelockController`, `UpgradeableBeacon`, `Safe` | contratos de terceiros sem modificação; o uso está nos fluxos de deploy e governança |
 
@@ -43,7 +43,7 @@
 
 | Ferramenta | Comando | Resultado | Observação |
 | --- | --- | --- | --- |
-| Parser Mermaid (`docs/architecture/tooling`) | `npm --prefix docs/architecture/tooling run check` (no sandbox) | **PASS**: 38 PASS, 0 FAIL, 1 NOT RUN | os 23 fluxos de função, o mapa de dependências e o grafo de chamadas estão entre os PASS; o NOT RUN é o DSL do C4, validado à parte |
+| Parser Mermaid (`docs/architecture/tooling`) | `npm --prefix docs/architecture/tooling run check` (no sandbox) | **PASS**: 39 PASS, 0 FAIL, 1 NOT RUN | os 24 fluxos de função, o mapa de dependências e o grafo de chamadas estão entre os PASS; o NOT RUN é o DSL do C4, validado à parte |
 | Structurizr CLI | — | **NOT RUN** nesta etapa | o modelo C4 não mudou durante o LLD |
 | Compilação, testes, Slither | — | **NOT RUN** | não há código: esta etapa é só de design |
 
@@ -55,7 +55,8 @@ PASS do Mermaid só prova que o diagrama é válido. **Não** prova correção d
 | --- | --- | --- |
 | OPEN-01 | Versões fixadas: OpenZeppelin (Contracts e Upgradeable), `solc`, `evm_version` | etapa de configuração (próxima) |
 | OPEN-21 | Precompile P-256 no Anvil e no Besu nas versões escolhidas | etapa de configuração, com teste |
-| OPEN-24 | Implementação da smart account (ERC-4337, passkey, recuperação com atraso cancelável) | antes do `EscrowPaymaster` |
+| — | Versão do `EntryPoint` compatível com o módulo ERC-4337 do Safe e com o bundler do laboratório; versões dos módulos do Safe e relatórios de auditoria | etapa de configuração |
+| — | `maxCostPerOp` do paymaster e validade da assinatura de patrocínio | depois de medir o gás real |
 | D103 | Confirmar o `minSetback` do `AccessManager` na versão fixada | etapa de configuração, com teste |
 | P14 | Prazo e rito de regularização de KYC em `PaymentHeld` | compliance |
 | P24 | Retenção de dados por coleção | compliance |
@@ -79,5 +80,6 @@ segurança. Cada passo só termina com testes, invariantes e Slither verdes.
 8. **`DeploymentBootstrap`** e o script de deploy: endereços previstos, verificações finais, teste no Anvil.
 9. **Governança de ponta a ponta no Anvil**: Safe → Timelock → upgrade do Beacon e de um UUPS; pausa e despausa;
    `grantDelay`.
-10. **`EscrowPaymaster`**, depois da OPEN-24.
+10. **`EscrowPaymaster`** e integração com Safe (módulo ERC-4337, passkey e recuperação), bundler local e
+    `EntryPoint` da versão fixada.
 11. **Revisão de segurança independente** (skill `solidity-audit`), em etapa separada da implementação.

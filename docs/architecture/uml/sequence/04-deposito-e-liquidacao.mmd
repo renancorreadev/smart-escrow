@@ -1,73 +1,97 @@
-%% TO-BE - Deposito de contrapartida on-chain e liquidacao DvP (D17, D44, D47, D51, D53)
+%% TO-BE - Pix, emissao do BRL, entrega e liquidacao DvP com payout por Pix
+%% (D44, D51, D53, D75-D79, D81, D86, D90, D98, D110). Chamadas das partes passam por bundler, EntryPoint e paymaster (ver sequencia 01).
 sequenceDiagram
     autonumber
     actor C as Comprador
-    participant W as Carteira do comprador
-    participant T as Token ERC-20 (allowlist)
-    participant E as Escrow
-    participant IR as IdentityRegistry
-    participant NFT as ReceivableNFT
-    participant TR as Tesouraria (Safe)
-    participant IDX as event-indexer
+    actor V as Vendedor
+    participant BK as Banco (conta bolsao e Pix)
+    participant CNC as Conciliacao do banco
     participant API as escrow-api
     participant TM as tx-manager
     participant S as signer-service
+    participant E as Escrow
+    participant BRL as BrlToken
+    participant NFT as ReceivableNFT
+    participant IR as IdentityRegistry
+    participant IDX as event-indexer
 
-    C->>W: depositar a contrapartida de pagamento
-    W->>T: approve(escrow, valor)
-    W->>E: deposit(counterpartId)
-    E->>E: guardas: Active, nao pausado, antes do deadline, msg.sender e o dono da contrapartida, contrapartida on-chain pendente
-    alt alguma guarda falha
-        E-->>W: revert (NotActive, EnforcedPause, DeadlinePassed, NotCounterpartOwner)
+    C->>BK: Pix de R$ 5.000,00 para a negociacao
+    BK->>BK: congela os reais na conta bolsao
+    BK->>API: webhook Pix recebido (mTLS, id unico)
+    API->>API: inbox deduplica pelo id do Pix
+    API->>CNC: pede a prova de conciliacao (escrowId, valor, id do Pix)
+    CNC-->>API: prova assinada pelo sistema de conciliacao (D86)
+    API->>API: grava pix_receipt + outbox tx.requested fundPayment (particao BRL_MINTER, com a prova)
+    API-)TM: via Kafka
+    TM->>S: assinar fundPayment(pixRefCommitment) + prova
+    S->>S: ConciliationProofVerifier: assinatura do banco, escrowId e valor batem (D81)
+    alt prova invalida
+        S-->>TM: recusa (alerta ao SOC pela metrica)
     end
-    E->>T: transferFrom(comprador, escrow, valor)
-    E->>E: confere saldo antes e depois igual ao valor (D47 e I-C1)
-    E-->>W: emite CounterpartFulfilled
-    opt a outra contrapartida ja estava cumprida (deposito ou atestacao)
-        E-->>W: estado Ready e emite EscrowReady
+    S-->>TM: tx assinada
+    TM->>E: fundPayment(pixRefCommitment)
+    E->>E: BRL_MINTER, Active, antes do prazo, pagamento pendente (D78)
+    E->>E: payment.fulfilled = true
+    E->>BRL: mint(5.000,000000 BRL) para o proprio escrow
+    E->>E: confere o saldo recebido (D100)
+    E-->>TM: emite PaymentFunded
+
+    alt entrega on-chain (token da allowlist)
+        V->>E: approve + depositDelivery() numa UserOperation (smart account do vendedor)
+        E->>E: guardas, CEI, safeTransferFrom ou transferFrom e checagem de recebimento
+        E-->>V: emite DeliveryDeposited
+    else entrega off-chain (bem fisico ou servico)
+        Note over API,E: Atestacao com alcada e maker-checker (sequencia 02), o contrato emite CounterpartAttested
     end
-    IDX-)API: escrow.events (CounterpartFulfilled, EscrowReady)
-    API->>API: inbox deduplica e a negociacao passa a READY
+    E-->>IDX: emite EscrowReady quando as duas contrapartidas estao cumpridas
+
+    IDX-)API: escrow.chain.events (PaymentFunded, DeliveryDeposited ou CounterpartAttested, EscrowReady)
+    API->>API: negociacao READY
 
     alt plataforma liquida
-        API->>API: outbox tx.requested de settle (particao do SETTLER)
-        API-)TM: via Kafka
-        TM->>S: assinar settle (sem prova de aprovacao: as guardas estao no contrato)
+        API-)TM: outbox tx.requested settle (particao SETTLER)
+        TM->>S: assinar settle (as guardas estao no contrato)
         S-->>TM: tx assinada
-        TM->>E: settle() via RPC
+        TM->>E: settle()
     else parte liquida sozinha (D53)
-        W->>E: settle() pela carteira do comprador, vendedor ou detentor
+        V->>E: settle() numa UserOperation (comprador, vendedor ou detentor)
     end
 
-    E->>E: guardas: Ready, nao pausado, chamador SETTLER ou parte ou detentor
-    E->>E: CEI: muda o estado antes de transferir
-    E->>E: taxa = valor x feeBps / 10000 arredondada para baixo (I-C2)
-    opt contrapartida de entrega on-chain
-        E->>T: transfer(comprador, ativo depositado pelo vendedor)
-        Note over E,T: Se o ativo for de outro contrato (ERC-721 ou outro ERC-20), a chamada vai para ele
-    end
-    E->>NFT: ownerOf(tokenId)
+    E->>E: Ready, nao pausado, chamador permitido
+    E->>E: fee = (5.000.000000 x 100 / 10.000) arredondada ao centavo = 50,00 BRL, net = 4.950,00 BRL
+    E->>NFT: ownerOf(tokenId) = detentor
     E->>IR: detentor com KYC valido?
     alt detentor com KYC
-        E->>T: transfer(tesouraria, taxa)
-        T-->>TR: taxa
-        E->>T: transfer(detentor, valor menos taxa)
-        E->>NFT: burn(tokenId)
-        E-->>W: estado Settled e emite Settled
+        E->>E: estado Settled (CEI)
+        opt entrega on-chain
+            E->>C: transfere o ativo ao comprador (transferFrom ou safeTransfer)
+        end
+        E->>BRL: burn(5.000,00) - liquido e taxa
+        E->>NFT: burn()
+        E-->>IDX: emite Settled(escrowId, detentor, 4.950,00, 50,00)
     else detentor sem KYC (D44)
-        E->>T: transfer(tesouraria, taxa)
-        T-->>TR: taxa
-        E-->>W: retem o pagamento, estado PaymentHeld e emite PaymentHeld
-        Note over E,NFT: O NFT continua com o detentor para identificar quem recebe
+        E->>E: estado PaymentHeld, heldNetAmount = 4.950,00
+        opt entrega on-chain
+            E->>C: transfere o ativo ao comprador mesmo assim (D98)
+        end
+        E->>BRL: burn(50,00) - so a taxa
+        E-->>IDX: emite PaymentHeld
     end
-    Note over E: Se o pagamento foi off-chain (Pix pelo bolsao), a taxa e cobrada off-chain e o settle so move a entrega
 
-    opt PaymentHeld e KYC regularizado depois
-        TM->>IR: KYC_REGISTRAR registra o KYC do detentor
-        W->>E: releaseHeldPayment() por qualquer conta
-        E->>IR: detentor com KYC valido?
-        E->>T: transfer(detentor, valor menos taxa)
-        E->>NFT: burn(tokenId)
-        E-->>W: estado Settled e emite HeldPaymentReleased
+    IDX-)API: escrow.chain.events (Settled ou PaymentHeld)
+    alt Settled
+        API->>API: PayoutService: payout com _id = eventId (idempotente, I-O14)
+        API->>BK: ordem de Pix de R$ 4.950,00 para a conta do detentor, taxa lancada para a tesouraria (D77)
+        BK-->>API: Pix confirmado (id end-to-end)
+        API->>API: payout CONFIRMED + audit.events
+    else PaymentHeld
+        API->>API: avisa o detentor para regularizar o KYC (prazo e rito: P14)
     end
-    IDX-)API: escrow.events (Settled, PaymentHeld ou HeldPaymentReleased)
+
+    opt KYC do detentor regularizado
+        API-)TM: outbox tx.requested setKyc (KYC_REGISTRAR)
+        TM->>IR: setKyc(detentor, validUntil)
+        Note over C,E: Qualquer conta chama releaseHeldPayment(): BRL queimado, NFT queimado, HeldPaymentReleased
+        IDX-)API: HeldPaymentReleased
+        API->>BK: ordem de Pix de R$ 4.950,00 ao detentor (idempotente pelo eventId)
+    end

@@ -15,7 +15,16 @@
 | Domínio EIP-712 | EscrowFactory | — | — | name `"SmartEscrowFactory"`, version `"1"` | proposta | inicialização |
 | Atraso do timelock | TimelockController | `uint256` | segundos | **48 h** | D8, D41 (aprovado) | governável pelo próprio timelock |
 | Quórum do Safe | Safe | — | — | **2 de 3** | D9 (aprovado) | governável pelo Safe |
-| Atraso de recuperação da conta | smart account | — | segundos | **48 h** | D89 (aprovado) | depende da implementação (OPEN-24) |
+| Atraso de recuperação da conta | módulo de recuperação do Safe | — | segundos | **3 dias** | D108 (aprovado) | escolhido pelo endereço do módulo |
+| `maxCostPerOp` | EscrowPaymaster | `uint256` | wei | **OPEN** (calibrar com o gás real das operações) | proposta | governável via Timelock |
+| Validade da assinatura de patrocínio | signer (`PAYMASTER_SIGNER`) | `uint48` | segundos | **OPEN** (proposta: poucos minutos) | proposta | política do signer |
+
+## Papéis no HSM que não são papéis do AccessManager
+
+| Papel no HSM | Onde é reconhecido | Origem |
+| --- | --- | --- |
+| `PAYMASTER_SIGNER` | `EscrowPaymaster.sponsorSigner` | D110 |
+| `RECOVERY_GUARDIAN` | guardião no módulo de recuperação de cada smart account | D109 |
 
 ## Papéis do AccessManager (ids `uint64`)
 

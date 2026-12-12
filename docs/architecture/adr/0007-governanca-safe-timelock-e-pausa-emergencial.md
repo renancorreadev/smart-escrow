@@ -1,6 +1,9 @@
 # 0007: Governança por Safe + Timelock, com pausa e revogação emergenciais
 
-- Status: aceito
+- Status: aceito; **parcialmente substituído pelo ADR 0011** em 2026-12-12: o Safe **não** é mais tesouraria
+  on-chain (D91); pausa global num flag da factory (D68); bootstrap no deploy (D96); só o Safe executa operações do
+  Timelock (D97); o Safe administra os papéis operacionais com `grantDelay` de 48 h (D101). O restante continua
+  valendo
 - Data: 2026-12-11
 - Decisores: Renan Correa
 - Requisitos/drivers: D8, D9, D17, D22, D41, D45, D47; ameaças T16, T30

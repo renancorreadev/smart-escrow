@@ -9,9 +9,9 @@
 | Etapa | Artefato | Status |
 | --- | --- | --- |
 | 1. Inventário e dependências | `contract-inventory.md`, `contract-dependencies.mmd` | DRAFT |
-| 2. Decisões antes das funções | `decisions-open.md` | resolvidas D62–D104; abertos OPEN-01, OPEN-21, OPEN-24 (etapa de configuração) e duas PROPOSED (ver relatório de cobertura) |
+| 2. Decisões antes das funções | `decisions-open.md` | resolvidas D62–D110; abertos OPEN-01 e OPEN-21 e a versão do `EntryPoint` (etapa de configuração) |
 | 3. Catálogos | `catalogs/`: funções, storage, constantes, eventos, erros, acesso, transições, chamadas e rastreabilidade | PROPOSED |
-| 4. Fluxos por função | `flows/` (23 diagramas, 21 especificações) | PROPOSED; todos os contratos próprios cobertos, exceto `EscrowPaymaster` (OPEN-24) |
+| 4. Fluxos por função | `flows/` (24 diagramas, 22 especificações) | PROPOSED; **todos os contratos próprios cobertos**, inclusive o `EscrowPaymaster` |
 | 5. Rastreabilidade | `catalogs/traceability.md` | PROPOSED |
 | 6. Cobertura e validação | `validation/coverage-report.md` | concluído em 2026-12-12: 38 PASS, 0 FAIL; ordem de implementação definida |
 

@@ -43,6 +43,8 @@
 | `KycSet(address indexed account, uint64 validUntil)` | IdentityRegistry | `setKyc` | API e auditoria |
 | `KycRevoked(address indexed account)` | IdentityRegistry | `revokeKyc` | API: negociações com detentor afetado |
 | `Anchored(uint64 indexed fromSeq, uint64 indexed toSeq, bytes32 merkleRoot)` | AuditAnchor | `anchor` | `AuditVerifier` |
+| `GasSponsored(address indexed sender, uint256 actualGasCost, PostOpMode mode)` | EscrowPaymaster | `postOp` | signer: limite de gasto por conta; SOC: alerta de consumo |
+| `SponsorSignerUpdated(address oldSigner, address newSigner)` | EscrowPaymaster | `setSponsorSigner` | SOC |
 
 ## Ajuste nos diagramas existentes
 

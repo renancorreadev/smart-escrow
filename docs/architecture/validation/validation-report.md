@@ -1,15 +1,15 @@
 # Relatório de validação dos diagramas
 
-Gerado por `docs/architecture/tooling/validate.mjs` em 2026-12-12T03:40:21.725Z. PASS = a ferramenta rodou e não achou erro
+Gerado por `docs/architecture/tooling/validate.mjs` em 2026-12-12T04:05:31.428Z. PASS = a ferramenta rodou e não achou erro
 (não prova correção de negócio). NOT RUN = não rodou, com o motivo. Revisão humana continua necessária.
 
-Resumo: 38 PASS, 0 FAIL, 1 NOT RUN.
+Resumo: 39 PASS, 0 FAIL, 1 NOT RUN.
 
 | Arquivo | Ferramenta | Resultado | Detalhe |
 | --- | --- | --- | --- |
 | c4/workspace.dsl | structurizr | NOT RUN | validar com o structurizr-cli da stack (architecture-diagrams-as-code) |
 | data/README.md | mermaid (bloco 1) | PASS | flowchart-v2 |
-| data/model.dbml | @dbml/core | PASS | 25 tabelas |
+| data/model.dbml | @dbml/core | PASS | 27 tabelas |
 | security/threat-model.md | mermaid (bloco 1) | PASS | flowchart-v2 |
 | solidity/catalogs/call-graph.md | mermaid (bloco 1) | PASS | flowchart-v2 |
 | solidity/contract-dependencies.mmd | mermaid | PASS | flowchart-v2 |
@@ -35,6 +35,7 @@ Resumo: 38 PASS, 0 FAIL, 1 NOT RUN.
 | solidity/flows/governance/unpause.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/governance/upgrade.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/identity-registry/identity-registry.mmd | mermaid | PASS | flowchart-v2 |
+| solidity/flows/paymaster/escrow-paymaster.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/receivable-nft/receivable-nft.mmd | mermaid | PASS | flowchart-v2 |
 | uml/class/tx-manager-code.mmd | mermaid | PASS | classDiagram |
 | uml/sequence/01-criacao-com-voucher.mmd | mermaid | PASS | sequence |

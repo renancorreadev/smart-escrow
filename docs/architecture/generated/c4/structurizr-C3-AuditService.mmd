@@ -4,37 +4,37 @@ graph LR
   subgraph diagram ["Component View: Smart Escrow - audit-service"]
     style diagram fill:#ffffff,stroke:#ffffff
 
-    91["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
-    style 91 fill:#ffffff,stroke:#444444,color:#444444
+    102["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
+    style 102 fill:#ffffff,stroke:#444444,color:#444444
 
     subgraph 9 ["Smart Escrow"]
       style 9 fill:#ffffff,stroke:#444444,color:#444444
 
-      subgraph 58 ["audit-service"]
-        style 58 fill:#ffffff,stroke:#b00020,color:#b00020
+      subgraph 62 ["audit-service"]
+        style 62 fill:#ffffff,stroke:#b00020,color:#b00020
 
-        59["<div style='font-weight: bold'>AuditEventConsumer</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Consome audit.events;<br />deduplica pelo id do evento</div>"]
-        style 59 fill:#ffffff,stroke:#444444,color:#444444
-        60["<div style='font-weight: bold'>HashChainAppender</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Cada evento guarda o hash do<br />anterior; escrita so por<br />append</div>"]
-        style 60 fill:#ffffff,stroke:#444444,color:#444444
-        61["<div style='font-weight: bold'>MerkleAnchorJob</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Scheduling]</div><div style='font-size: 80%; margin-top:10px'>Agendado: calcula a raiz<br />Merkle do lote e pede tx de<br />ancoragem (chave de<br />idempotencia = raiz)</div>"]
-        style 61 fill:#ffffff,stroke:#444444,color:#444444
-        62["<div style='font-weight: bold'>AuditVerifier</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Recalcula a cadeia e compara<br />com as raizes ancoradas<br />on-chain</div>"]
-        style 62 fill:#ffffff,stroke:#444444,color:#444444
+        63["<div style='font-weight: bold'>AuditEventConsumer</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Consome audit.events;<br />deduplica pelo id do evento</div>"]
+        style 63 fill:#ffffff,stroke:#444444,color:#444444
+        64["<div style='font-weight: bold'>HashChainAppender</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Cada evento guarda o hash do<br />anterior; escrita so por<br />append</div>"]
+        style 64 fill:#ffffff,stroke:#444444,color:#444444
+        65["<div style='font-weight: bold'>MerkleAnchorJob</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Scheduling]</div><div style='font-size: 80%; margin-top:10px'>Agendado: calcula a raiz<br />Merkle do lote e pede tx de<br />ancoragem (chave de<br />idempotencia = raiz)</div>"]
+        style 65 fill:#ffffff,stroke:#444444,color:#444444
+        66["<div style='font-weight: bold'>AuditVerifier</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Recalcula a cadeia e compara<br />com as raizes ancoradas<br />on-chain</div>"]
+        style 66 fill:#ffffff,stroke:#444444,color:#444444
       end
 
-      72[("<div style='font-weight: bold'>Base de auditoria</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB (base e papeis separados)]</div><div style='font-size: 80%; margin-top:10px'>Eventos encadeados por hash;<br />servicos so gravam, SOC so<br />le, ninguem apaga antes da<br />retencao</div>")]
-      style 72 fill:#ffffff,stroke:#b00020,color:#444444
-      73["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Apache Kafka (KRaft)]</div><div style='font-size: 80%; margin-top:10px'>escrow.tx.requested e<br />audit.anchor.requested<br />(particao por signer),<br />escrow.tx.result,<br />escrow.chain.events e<br />audit.events; mTLS e ACL por<br />topico desde o laboratorio<br />(D42)</div>"]
-      style 73 fill:#ffffff,stroke:#444444,color:#444444
+      79[("<div style='font-weight: bold'>Base de auditoria</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB (base e papeis separados)]</div><div style='font-size: 80%; margin-top:10px'>Eventos encadeados por hash;<br />servicos so gravam, SOC so<br />le, ninguem apaga antes da<br />retencao</div>")]
+      style 79 fill:#ffffff,stroke:#b00020,color:#444444
+      80["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Apache Kafka (KRaft)]</div><div style='font-size: 80%; margin-top:10px'>escrow.tx.requested e<br />audit.anchor.requested<br />(particao por signer),<br />escrow.tx.result,<br />escrow.chain.events e<br />audit.events; mTLS e ACL por<br />topico (D42, D57)</div>"]
+      style 80 fill:#ffffff,stroke:#444444,color:#444444
     end
 
-    73-. "<div>Entrega audit.events</div><div style='font-size: 70%'>[Kafka]</div>" .->59
-    59-. "<div>Encadeia e grava</div><div style='font-size: 70%'></div>" .->60
-    60-. "<div>Append</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->72
-    61-. "<div>Le o lote ainda nao ancorado</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->72
-    61-. "<div>Publica<br />audit.anchor.requested<br />(signer AUDIT_ANCHOR)</div><div style='font-size: 70%'>[Kafka]</div>" .->73
-    62-. "<div>Recalcula a cadeia</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->72
-    62-. "<div>Le raizes do AuditAnchor<br />(eth_call)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->91
+    80-. "<div>Entrega audit.events</div><div style='font-size: 70%'>[Kafka]</div>" .->63
+    63-. "<div>Encadeia e grava</div><div style='font-size: 70%'></div>" .->64
+    64-. "<div>Append</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->79
+    65-. "<div>Le o lote ainda nao ancorado</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->79
+    65-. "<div>Publica<br />audit.anchor.requested<br />(signer AUDIT_ANCHOR)</div><div style='font-size: 70%'>[Kafka]</div>" .->80
+    66-. "<div>Recalcula a cadeia</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->79
+    66-. "<div>Le raizes do AuditAnchor<br />(eth_call)</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->102
 
   end

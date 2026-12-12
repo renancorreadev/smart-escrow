@@ -4,75 +4,75 @@ graph LR
   subgraph diagram ["Component View: Smart Escrow - tx-manager"]
     style diagram fill:#ffffff,stroke:#ffffff
 
-    91["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
-    style 91 fill:#ffffff,stroke:#444444,color:#444444
+    102["<div style='font-weight: bold'>Rede EVM</div><div style='font-size: 70%; margin-top: 0px'>[Software System]</div><div style='font-size: 80%; margin-top:10px'>No RPC que executa os<br />contratos. Laboratorio:<br />Anvil, chain id 31337</div>"]
+    style 102 fill:#ffffff,stroke:#444444,color:#444444
 
     subgraph 9 ["Smart Escrow"]
       style 9 fill:#ffffff,stroke:#444444,color:#444444
 
-      subgraph 31 ["tx-manager"]
-        style 31 fill:#ffffff,stroke:#444444,color:#444444
-
-        32["<div style='font-weight: bold'>TxRequestConsumer</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Consome tx.requested da<br />particao do signer; guarda a<br />prova de aprovacao junto da<br />intencao; commit do offset so<br />depois de persistir</div>"]
-        style 32 fill:#ffffff,stroke:#444444,color:#444444
-        33["<div style='font-weight: bold'>ReconciliationJob</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Scheduling]</div><div style='font-size: 80%; margin-top:10px'>Agendado: revisa tx nao<br />terminais e o nonce da conta<br />contra a rede</div>"]
-        style 33 fill:#ffffff,stroke:#444444,color:#444444
-        34["<div style='font-weight: bold'>SubmitTransactionUseCase</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Orquestra RECEIVED ate<br />PENDING: valida, simula,<br />reserva nonce, assina, envia</div>"]
-        style 34 fill:#ffffff,stroke:#444444,color:#444444
-        35["<div style='font-weight: bold'>ReconcileTransactionUseCase</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Decide: avanca, reenvia os<br />mesmos bytes, substitui ou<br />pede humano</div>"]
+      subgraph 35 ["tx-manager"]
         style 35 fill:#ffffff,stroke:#444444,color:#444444
-        36["<div style='font-weight: bold'>Dominio TransactionIntent</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Maquina de estados da tx,<br />politica de gas e de<br />substituicao</div>"]
+
+        36["<div style='font-weight: bold'>TxRequestConsumer</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Consome os topicos de pedido;<br />confere papel x topico (D57);<br />guarda as provas junto da<br />intencao; commit do offset so<br />depois de persistir</div>"]
         style 36 fill:#ffffff,stroke:#444444,color:#444444
-        37("<div style='font-weight: bold'>TransactionStore</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: intencao idempotente,<br />estados e linhagem de<br />substituicao</div>")
+        37["<div style='font-weight: bold'>ReconciliationJob</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Scheduling]</div><div style='font-size: 80%; margin-top:10px'>Agendado: revisa tx nao<br />terminais e o nonce da conta<br />contra a rede</div>"]
         style 37 fill:#ffffff,stroke:#444444,color:#444444
-        38("<div style='font-weight: bold'>NonceAllocator</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: reserva atomica do<br />proximo nonce por (chain id,<br />signer) com lease</div>")
+        38["<div style='font-weight: bold'>SubmitTransactionUseCase</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Orquestra RECEIVED ate<br />PENDING: valida, simula,<br />reserva nonce, assina, envia</div>"]
         style 38 fill:#ffffff,stroke:#444444,color:#444444
-        39("<div style='font-weight: bold'>TransactionSigner</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: assina a tx; nunca<br />expoe a chave</div>")
+        39["<div style='font-weight: bold'>ReconcileTransactionUseCase</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Decide: avanca, reenvia os<br />mesmos bytes, substitui,<br />cancela (D49) ou pede humano</div>"]
         style 39 fill:#ffffff,stroke:#444444,color:#444444
-        40("<div style='font-weight: bold'>ChainGateway</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: simular, enviar, buscar<br />tx e receipt, nonce da conta</div>")
+        40["<div style='font-weight: bold'>Dominio TransactionIntent</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Maquina de estados da tx,<br />tentativas da linhagem,<br />politica de gas e de<br />substituicao</div>"]
         style 40 fill:#ffffff,stroke:#444444,color:#444444
-        41("<div style='font-weight: bold'>TxResultPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: publica o resultado da<br />tx</div>")
+        41("<div style='font-weight: bold'>TransactionStore</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: intencao idempotente,<br />estados e linhagem</div>")
         style 41 fill:#ffffff,stroke:#444444,color:#444444
-        42["<div style='font-weight: bold'>Mongo adapters</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Data MongoDB]</div><div style='font-size: 80%; margin-top:10px'>Implementa TransactionStore e<br />NonceAllocator<br />(findOneAndUpdate + indice<br />unico chain/signer/nonce)</div>"]
+        42("<div style='font-weight: bold'>NonceAllocator</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: reserva atomica do<br />proximo nonce por (chain id,<br />signer) com lease</div>")
         style 42 fill:#ffffff,stroke:#444444,color:#444444
-        43["<div style='font-weight: bold'>SignerServiceClient</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring RestClient]</div><div style='font-size: 80%; margin-top:10px'>Cliente mTLS do<br />signer-service</div>"]
+        43("<div style='font-weight: bold'>TransactionSigner</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: assina a tx; nunca<br />expoe a chave</div>")
         style 43 fill:#ffffff,stroke:#444444,color:#444444
-        44["<div style='font-weight: bold'>Web3jChainGateway</div><div style='font-size: 70%; margin-top: 0px'>[Component: Web3j]</div><div style='font-size: 80%; margin-top:10px'>eth_call, eth_estimateGas,<br />eth_sendRawTransaction,<br />receipts,<br />eth_getTransactionCount</div>"]
+        44("<div style='font-weight: bold'>ChainGateway</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: simular, enviar, buscar<br />tx e receipt, nonce da conta</div>")
         style 44 fill:#ffffff,stroke:#444444,color:#444444
-        45["<div style='font-weight: bold'>KafkaTxResultPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Publica tx.result com chave =<br />id da intencao</div>"]
+        45("<div style='font-weight: bold'>TxResultPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: publica o resultado da<br />tx</div>")
         style 45 fill:#ffffff,stroke:#444444,color:#444444
+        46["<div style='font-weight: bold'>Mongo adapters</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Data MongoDB]</div><div style='font-size: 80%; margin-top:10px'>Implementa TransactionStore e<br />NonceAllocator; tx_outbox na<br />mesma transacao</div>"]
+        style 46 fill:#ffffff,stroke:#444444,color:#444444
+        47["<div style='font-weight: bold'>SignerServiceClient</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring RestClient]</div><div style='font-size: 80%; margin-top:10px'>Cliente mTLS do<br />signer-service</div>"]
+        style 47 fill:#ffffff,stroke:#444444,color:#444444
+        48["<div style='font-weight: bold'>Web3jChainGateway</div><div style='font-size: 70%; margin-top: 0px'>[Component: Web3j]</div><div style='font-size: 80%; margin-top:10px'>eth_call, eth_estimateGas,<br />eth_sendRawTransaction,<br />receipts,<br />eth_getTransactionCount</div>"]
+        style 48 fill:#ffffff,stroke:#444444,color:#444444
+        49["<div style='font-weight: bold'>KafkaTxResultPublisher</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Kafka]</div><div style='font-size: 80%; margin-top:10px'>Publica tx.result com chave =<br />id da intencao</div>"]
+        style 49 fill:#ffffff,stroke:#444444,color:#444444
       end
 
-      63["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx e typed data<br />EIP-712 so dentro da<br />politica; chaves secp256k1<br />por papel, nunca saem do HSM</div>"]
-      style 63 fill:#ffffff,stroke:#444444,color:#444444
-      70[("<div style='font-weight: bold'>MongoDB</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB replica set]</div><div style='font-size: 80%; margin-top:10px'>Escrows, intencoes<br />idempotentes, transacoes,<br />nonces, outbox/inbox e<br />checkpoints; usuario dinamico<br />por servico</div>")]
-      style 70 fill:#ffffff,stroke:#444444,color:#444444
-      73["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Apache Kafka (KRaft)]</div><div style='font-size: 80%; margin-top:10px'>escrow.tx.requested e<br />audit.anchor.requested<br />(particao por signer),<br />escrow.tx.result,<br />escrow.chain.events e<br />audit.events; mTLS e ACL por<br />topico desde o laboratorio<br />(D42)</div>"]
-      style 73 fill:#ffffff,stroke:#444444,color:#444444
+      67["<div style='font-weight: bold'>signer-service</div><div style='font-size: 70%; margin-top: 0px'>[Container: Java 21 / PKCS#11 / SoftHSM2]</div><div style='font-size: 80%; margin-top:10px'>Fronteira de confianca:<br />assina tx, typed data e<br />patrocinio so dentro da<br />politica de cada papel<br />(BRL_MINTER, ATTESTOR,<br />SETTLER, TERMS_APPROVER,<br />KYC_REGISTRAR, AUDIT_ANCHOR,<br />RECOVERY_GUARDIAN,<br />PAYMASTER_SIGNER); chaves<br />nunca saem do HSM</div>"]
+      style 67 fill:#ffffff,stroke:#444444,color:#444444
+      77[("<div style='font-weight: bold'>MongoDB</div><div style='font-size: 70%; margin-top: 0px'>[Container: MongoDB replica set]</div><div style='font-size: 80%; margin-top:10px'>Negociacoes, intencoes<br />idempotentes, transacoes,<br />nonces, outbox/inbox,<br />checkpoints e payouts;<br />usuario dinamico por servico</div>")]
+      style 77 fill:#ffffff,stroke:#444444,color:#444444
+      80["<div style='font-weight: bold'>Kafka</div><div style='font-size: 70%; margin-top: 0px'>[Container: Apache Kafka (KRaft)]</div><div style='font-size: 80%; margin-top:10px'>escrow.tx.requested e<br />audit.anchor.requested<br />(particao por signer),<br />escrow.tx.result,<br />escrow.chain.events e<br />audit.events; mTLS e ACL por<br />topico (D42, D57)</div>"]
+      style 80 fill:#ffffff,stroke:#444444,color:#444444
     end
 
-    73-. "<div>Entrega tx.requested em ordem<br />por signer</div><div style='font-size: 70%'>[Kafka]</div>" .->32
-    32-. "<div>Chama</div><div style='font-size: 70%'></div>" .->34
-    33-. "<div>Chama</div><div style='font-size: 70%'></div>" .->35
-    34-. "<div>Transita estados</div><div style='font-size: 70%'></div>" .->36
-    35-. "<div>Transita estados</div><div style='font-size: 70%'></div>" .->36
-    34-. "<div>Persiste intencao e estados</div><div style='font-size: 70%'></div>" .->37
-    34-. "<div>Reserva nonce</div><div style='font-size: 70%'></div>" .->38
-    34-. "<div>Pede assinatura</div><div style='font-size: 70%'></div>" .->39
-    34-. "<div>Simula e envia</div><div style='font-size: 70%'></div>" .->40
-    34-. "<div>Publica resultado</div><div style='font-size: 70%'></div>" .->41
-    35-. "<div>Le tx nao terminais</div><div style='font-size: 70%'></div>" .->37
-    35-. "<div>Confere e corrige o proximo<br />nonce</div><div style='font-size: 70%'></div>" .->38
-    35-. "<div>Busca tx, receipt e nonce da<br />conta</div><div style='font-size: 70%'></div>" .->40
-    35-. "<div>Publica resultado</div><div style='font-size: 70%'></div>" .->41
-    42-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->37
-    42-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->38
-    43-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->39
-    44-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->40
-    45-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->41
-    42-. "<div>Intencoes, estados e nonces</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->70
-    43-. "<div>Pede assinatura</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->63
-    44-. "<div>Simula, envia e acompanha</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->91
-    45-. "<div>Publica tx.result</div><div style='font-size: 70%'>[Kafka]</div>" .->73
+    80-. "<div>Entrega pedidos de tx em<br />ordem por signer</div><div style='font-size: 70%'>[Kafka]</div>" .->36
+    36-. "<div>Chama</div><div style='font-size: 70%'></div>" .->38
+    37-. "<div>Chama</div><div style='font-size: 70%'></div>" .->39
+    38-. "<div>Transita estados</div><div style='font-size: 70%'></div>" .->40
+    39-. "<div>Transita estados</div><div style='font-size: 70%'></div>" .->40
+    38-. "<div>Persiste intencao e estados</div><div style='font-size: 70%'></div>" .->41
+    38-. "<div>Reserva nonce</div><div style='font-size: 70%'></div>" .->42
+    38-. "<div>Pede assinatura</div><div style='font-size: 70%'></div>" .->43
+    38-. "<div>Simula e envia</div><div style='font-size: 70%'></div>" .->44
+    38-. "<div>Publica resultado</div><div style='font-size: 70%'></div>" .->45
+    39-. "<div>Le tx nao terminais</div><div style='font-size: 70%'></div>" .->41
+    39-. "<div>Confere e corrige o proximo<br />nonce</div><div style='font-size: 70%'></div>" .->42
+    39-. "<div>Busca tx, receipt e nonce da<br />conta</div><div style='font-size: 70%'></div>" .->44
+    39-. "<div>Publica resultado</div><div style='font-size: 70%'></div>" .->45
+    46-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->41
+    46-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->42
+    47-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->43
+    48-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->44
+    49-. "<div>Implementa</div><div style='font-size: 70%'></div>" .->45
+    46-. "<div>Intencoes, estados, nonces e<br />tx_outbox</div><div style='font-size: 70%'>[MongoDB driver]</div>" .->77
+    47-. "<div>Pede assinatura</div><div style='font-size: 70%'>[HTTPS/mTLS]</div>" .->67
+    48-. "<div>Simula, envia e acompanha</div><div style='font-size: 70%'>[JSON-RPC]</div>" .->102
+    49-. "<div>Publica tx.result</div><div style='font-size: 70%'>[Kafka]</div>" .->80
 
   end

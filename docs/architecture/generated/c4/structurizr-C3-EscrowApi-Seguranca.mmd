@@ -4,7 +4,7 @@ graph LR
   subgraph diagram ["Component View: Smart Escrow - escrow-api"]
     style diagram fill:#ffffff,stroke:#ffffff
 
-    1["<div style='font-weight: bold'>Comprador</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que paga. Assina na<br />propria carteira (nao<br />custodial); cliente com KYC</div>"]
+    1["<div style='font-weight: bold'>Comprador</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Parte que paga por Pix. Usa<br />smart account Safe com<br />passkey no celular (D84,<br />D107); cliente com KYC</div>"]
     style 1 fill:#ffffff,stroke:#444444,color:#444444
     4["<div style='font-weight: bold'>Operador da plataforma</div><div style='font-size: 70%; margin-top: 0px'>[Person]</div><div style='font-size: 80%; margin-top:10px'>Atesta contrapartidas<br />off-chain e trata excecoes,<br />por alcada (D36) e com<br />passkey validada pela<br />aplicacao (D37)</div>"]
     style 4 fill:#ffffff,stroke:#444444,color:#444444
@@ -17,41 +17,45 @@ graph LR
 
         11["<div style='font-weight: bold'>EscrowController</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring MVC]</div><div style='font-size: 80%; margin-top:10px'>Endpoints REST; exige<br />Idempotency-Key; erros em<br />Problem Details (RFC 9457);<br />DTOs explicitos</div>"]
         style 11 fill:#ffffff,stroke:#444444,color:#444444
-        14["<div style='font-weight: bold'>TokenValidator</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Security 7]</div><div style='font-size: 80%; margin-top:10px'>Resource server: valida iss,<br />aud, exp e algoritmo; exige<br />token atrelado ao cliente<br />(mTLS ou DPoP)</div>"]
-        style 14 fill:#ffffff,stroke:#b00020,color:#444444
-        15["<div style='font-weight: bold'>WalletLinkService</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Vincula usuario a endereco<br />por SIWE (EIP-4361) com nonce<br />de uso unico</div>"]
+        14["<div style='font-weight: bold'>SponsorshipController</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring MVC]</div><div style='font-size: 80%; margin-top:10px'>Recebe a UserOperation<br />montada pelo app e pede a<br />assinatura de patrocinio ao<br />signer (D110)</div>"]
+        style 14 fill:#ffffff,stroke:#444444,color:#444444
+        15["<div style='font-weight: bold'>TokenValidator</div><div style='font-size: 70%; margin-top: 0px'>[Component: Spring Security 7]</div><div style='font-size: 80%; margin-top:10px'>Resource server: valida iss,<br />aud, exp e algoritmo; exige<br />token atrelado ao cliente<br />(mTLS ou DPoP)</div>"]
         style 15 fill:#ffffff,stroke:#b00020,color:#444444
-        16["<div style='font-weight: bold'>AuthorizationPolicies</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Autorizacao fina: objeto<br />(parte do escrow), agencia,<br />alcada, segregacao de<br />funcoes, estado on-chain e<br />contexto</div>"]
+        16["<div style='font-weight: bold'>WalletLinkService</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Vincula usuario a smart<br />account por SIWE (EIP-4361,<br />via ERC-1271) com nonce de<br />uso unico</div>"]
         style 16 fill:#ffffff,stroke:#b00020,color:#444444
-        17["<div style='font-weight: bold'>ApprovalWorkflow</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Alcada: ate R$ 50.000 um<br />operador; acima,<br />maker-checker com checker<br />diferente do maker e sem<br />conflito</div>"]
+        17["<div style='font-weight: bold'>AuthorizationPolicies</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Autorizacao fina: objeto<br />(parte da negociacao),<br />agencia, alcada, segregacao<br />de funcoes, estado on-chain e<br />contexto</div>"]
         style 17 fill:#ffffff,stroke:#b00020,color:#444444
-        18["<div style='font-weight: bold'>PasskeyVerifier</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java / WebAuthn]</div><div style='font-size: 80%; margin-top:10px'>WebAuthn validado pela<br />aplicacao; a assinatura cobre<br />o hash exato da acao aprovada</div>"]
+        18["<div style='font-weight: bold'>ApprovalWorkflow</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Alcada: ate R$ 50.000 um<br />operador; acima,<br />maker-checker; tambem para<br />recuperacao de conta (D109)</div>"]
         style 18 fill:#ffffff,stroke:#b00020,color:#444444
-        19["<div style='font-weight: bold'>AuditRecorder</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Evento de auditoria tipado<br />gravado no outbox da mesma<br />transacao; sucesso so apos<br />commit</div>"]
+        19["<div style='font-weight: bold'>PasskeyVerifier</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java / WebAuthn]</div><div style='font-size: 80%; margin-top:10px'>WebAuthn validado pela<br />aplicacao; a assinatura cobre<br />o hash exato da acao aprovada</div>"]
         style 19 fill:#ffffff,stroke:#b00020,color:#444444
-        20["<div style='font-weight: bold'>Casos de uso do escrow</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Abrir (emite voucher),<br />aceitar, registrar pagamento<br />fiat, pedir atestacao,<br />aprovar, pedir liquidacao,<br />aplicar resultado</div>"]
-        style 20 fill:#ffffff,stroke:#444444,color:#444444
-        24("<div style='font-weight: bold'>Outbox</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: grava mensagens (tx e<br />auditoria) na mesma transacao<br />do agregado</div>")
-        style 24 fill:#ffffff,stroke:#444444,color:#444444
+        20["<div style='font-weight: bold'>AuditRecorder</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Evento de auditoria tipado<br />gravado no outbox da mesma<br />transacao; sucesso so apos<br />commit</div>"]
+        style 20 fill:#ffffff,stroke:#b00020,color:#444444
+        21["<div style='font-weight: bold'>Casos de uso da negociacao</div><div style='font-size: 70%; margin-top: 0px'>[Component: Java]</div><div style='font-size: 80%; margin-top:10px'>Propor, aceitar, emitir<br />voucher, cancelar, registrar<br />Pix e pedir emissao de BRL,<br />pedir atestacao, aprovar,<br />pedir liquidacao, aplicar<br />resultado</div>"]
+        style 21 fill:#ffffff,stroke:#444444,color:#444444
+        26("<div style='font-weight: bold'>Outbox</div><div style='font-size: 70%; margin-top: 0px'>[Component: Interface Java]</div><div style='font-size: 80%; margin-top:10px'>Port: grava mensagens (tx e<br />auditoria) na mesma transacao<br />do agregado</div>")
+        style 26 fill:#ffffff,stroke:#444444,color:#444444
       end
 
-      74["<div style='font-weight: bold'>Keycloak</div><div style='font-size: 70%; margin-top: 0px'>[Container: Keycloak / OIDC / FAPI 2.0]</div><div style='font-size: 80%; margin-top:10px'>So autentica: realm de<br />clientes e realm de<br />funcionarios separados; admin<br />fora da rede da aplicacao;<br />sem DCR, impersonation e FGAP<br />(D32)</div>"]
-      style 74 fill:#ffffff,stroke:#b00020,color:#444444
+      81["<div style='font-weight: bold'>Keycloak</div><div style='font-size: 70%; margin-top: 0px'>[Container: Keycloak / OIDC / FAPI 2.0]</div><div style='font-size: 80%; margin-top:10px'>So autentica: realm de<br />clientes e realm de<br />funcionarios separados; admin<br />fora da rede da aplicacao<br />(D32)</div>"]
+      style 81 fill:#ffffff,stroke:#b00020,color:#444444
     end
 
-    4-. "<div>Autentica (realm<br />funcionarios)</div><div style='font-size: 70%'>[HTTPS]</div>" .->74
-    1-. "<div>Chama a API com token<br />atrelado (mTLS/DPoP)</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->14
-    4-. "<div>Chama a API com token<br />atrelado (mTLS/DPoP)</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->14
-    14-. "<div>Busca JWKS</div><div style='font-size: 70%'>[HTTPS]</div>" .->74
-    14-. "<div>Repassa identidade verificada</div><div style='font-size: 70%'></div>" .->11
-    11-. "<div>Chama</div><div style='font-size: 70%'></div>" .->20
-    11-. "<div>Vincula carteira (SIWE)</div><div style='font-size: 70%'></div>" .->15
-    20-. "<div>Pergunta se pode</div><div style='font-size: 70%'></div>" .->16
-    20-. "<div>Aplica alcada e maker-checker</div><div style='font-size: 70%'></div>" .->17
-    17-. "<div>Confere a passkey da<br />aprovacao</div><div style='font-size: 70%'></div>" .->18
-    20-. "<div>Registra evento de auditoria</div><div style='font-size: 70%'></div>" .->19
-    19-. "<div>Grava no outbox da mesma<br />transacao</div><div style='font-size: 70%'></div>" .->24
-    20-. "<div>Grava pedido de tx</div><div style='font-size: 70%'></div>" .->24
-    1-. "<div>Autentica (OIDC + PKCE + MFA,<br />realm clientes)</div><div style='font-size: 70%'>[HTTPS]</div>" .->74
+    1-. "<div>Autentica (OIDC + PKCE + MFA,<br />realm clientes)</div><div style='font-size: 70%'>[HTTPS]</div>" .->81
+    4-. "<div>Autentica (realm<br />funcionarios)</div><div style='font-size: 70%'>[HTTPS]</div>" .->81
+    1-. "<div>Chama a API com token<br />atrelado (mTLS/DPoP)</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->15
+    4-. "<div>Chama a API com token<br />atrelado (mTLS/DPoP)</div><div style='font-size: 70%'>[HTTPS/JSON]</div>" .->15
+    15-. "<div>Busca JWKS</div><div style='font-size: 70%'>[HTTPS]</div>" .->81
+    15-. "<div>Repassa identidade verificada</div><div style='font-size: 70%'></div>" .->11
+    15-. "<div>Repassa identidade verificada</div><div style='font-size: 70%'></div>" .->14
+    11-. "<div>Chama</div><div style='font-size: 70%'></div>" .->21
+    11-. "<div>Vincula smart account (SIWE)</div><div style='font-size: 70%'></div>" .->16
+    14-. "<div>Confere a parte e a<br />negociacao</div><div style='font-size: 70%'></div>" .->17
+    21-. "<div>Pergunta se pode</div><div style='font-size: 70%'></div>" .->17
+    21-. "<div>Aplica alcada e maker-checker</div><div style='font-size: 70%'></div>" .->18
+    18-. "<div>Confere a passkey da<br />aprovacao</div><div style='font-size: 70%'></div>" .->19
+    21-. "<div>Registra evento de auditoria</div><div style='font-size: 70%'></div>" .->20
+    20-. "<div>Grava no outbox da mesma<br />transacao</div><div style='font-size: 70%'></div>" .->26
+    21-. "<div>Grava pedido de tx</div><div style='font-size: 70%'></div>" .->26
 
   end

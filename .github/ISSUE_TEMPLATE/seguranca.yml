@@ -1,6 +1,6 @@
 name: Achado de segurança (desenvolvimento)
 description: Achado de revisão, threat model, gitleaks, semgrep ou auditoria em algo ainda fora de produção.
-title: "fix(security): "
+title: "[SEC] - "
 labels: [seguranca]
 body:
   - type: markdown

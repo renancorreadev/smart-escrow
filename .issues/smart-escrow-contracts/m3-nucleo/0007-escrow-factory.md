@@ -1,10 +1,10 @@
 ---
 id: contracts/escrow-factory
 number: 7
-title: "feat(factory): EscrowFactory"
+title: "EscrowFactory"
 milestone: M3
 labels: [contrato]
-adrs: ["0001", "0002", "0007", "0011", "0016", "0018", "0019"]
+adrs: ["0002", "0001", "0007", "0011", "0016", "0018", "0019"]
 depends_on: [contracts/base, contracts/identity-registry, contracts/brl-token, contracts/receivable-nft]
 status: todo
 pr: null

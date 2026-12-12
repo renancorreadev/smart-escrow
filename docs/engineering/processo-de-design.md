@@ -365,6 +365,26 @@ comando.
 | Ambientes | `dev` (só branches protegidas); `homolog` e `prod` (1 revisor, `prevent_self_review: true`) | `gh api -X PUT repos/<dono>/<repo>/environments/<nome>` |
 | Templates | `.github/ISSUE_TEMPLATE/` (entrega, bug, segurança, `config.yml` sem issue em branco) e `pull_request_template.md` | arquivos no repositório |
 | Labels | `contrato`, `seguranca`, `deploy`, `epico`, `adr:NNNN`, `marco:Mx` | o `issues-sync` cria as que faltam |
+| Título das issues | `[ADR-NNNN] - <título>` com o ADR principal; `[ROADMAP]`, `[BUG]`, `[SEC]` (D159) | gerado pelo `issues.py`; o arquivo guarda o título sem prefixo |
+
+### 2.3 Board do GitHub Projects (um por projeto)
+
+1. Pelo site, na conta dona: **Projects → New project**, modelo *Team planning* ou *Board*. Ele já traz Status,
+   Priority, Size, Iteration e as visões Backlog, Board e Roadmap.
+2. Em cada repositório: **Projects → Link a project**.
+3. **Add item → Add items from repository** para as issues que já existem.
+4. **Workflows** nativos:
+   - *Auto-add to project* (repositório principal das entregas; um por projeto no plano gratuito);
+   - *Item added* → Todo;
+   - *Item closed* → Done;
+   - *Pull request merged* → Done;
+   - *Item reopened* → In progress.
+5. **Settings → Manage access:** a segunda conta com **Write**, e ela precisa aceitar o convite.
+6. Visões por Status (board), por Milestone (tabela, com as labels `adr:*`) e Roadmap por Milestone.
+
+Projeto de conta pessoal só aceita automação pela API com token clássico de escopo `project`; o fine-grained e o
+GitHub App só servem para projeto de organização. Por isso as automações são as nativas, e "Em andamento" é movido
+à mão (o `.issues/` marca sozinho).
 
 Campos da proteção (`branch-protection.json`):
 
@@ -394,7 +414,7 @@ A lista `checks` leva **todos** os jobs obrigatórios, pelo nome exato que apare
 
 Renomear um job sem atualizar a proteção trava todos os PRs: o check antigo fica esperando para sempre.
 
-### 2.3 Segredos
+### 2.4 Segredos
 
 | Segredo | Onde | Para quê | Permissões |
 | --- | --- | --- | --- |
@@ -405,7 +425,7 @@ O `GITHUB_TOKEN` do Actions não serve para esses dois: não escreve em outro re
 não dispara os checks obrigatórios. Os workflows que dependem de segredo **pulam com aviso no summary** quando ele
 não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 
-### 2.4 Arquivos para copiar num projeto novo
+### 2.5 Arquivos para copiar num projeto novo
 
 | Arquivo | O que adaptar |
 | --- | --- |
@@ -425,13 +445,13 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 | `docs/architecture/` (estrutura e `tooling/`) | conteúdo do projeto; os validadores vêm prontos |
 | `docs/engineering/{git-workflow,environments}.md` | nomes dos repositórios e ambientes |
 
-### 2.5 Ordem de configuração de um repositório de serviço
+### 2.6 Ordem de configuração de um repositório de serviço
 
 1. Criar o repositório `<projeto>-<servico>` (dono: a conta admin) e dar escrita à conta autora.
 2. Ligá-lo como submódulo no principal (`services/<servico>` ou `blockchain/contracts`).
 3. CI chamando os workflows reutilizáveis do principal por SHA; templates; `CODEOWNERS`; release-please.
 4. Primeiro PR com o CI verde; então aplicar `branch-protection.json` e a configuração de merge.
-5. Ambientes, `RELEASE_PLEASE_TOKEN` e o repositório no `ISSUES_SYNC_TOKEN`.
+5. Ambientes, `RELEASE_PLEASE_TOKEN`, o repositório no `ISSUES_SYNC_TOKEN` e o link com o board do projeto.
 6. `.issues/<projeto>-<servico>/repo.yml` com os marcos, issues como arquivos, `make issues-index` e PR no
    principal.
 
@@ -557,6 +577,7 @@ Engenharia:
 - [ ] Fluxo trunk-based, check de título, release-please e BOM
 - [ ] Ambientes em `deploy/environments/` validados no CI e GitHub Environments com aprovação
 - [ ] Segredos `ISSUES_SYNC_TOKEN` e `RELEASE_PLEASE_TOKEN`
-- [ ] Plano de entregas por formulário, marcos, issues em `.issues/`, épico fixado e sync respondendo "nada a
-      sincronizar"
+- [ ] Plano de entregas por formulário, marcos, issues em `.issues/` com título `[ADR-NNNN] - …`, épico fixado e
+      sync respondendo "nada a sincronizar"
+- [ ] Board do GitHub Projects ligado aos repositórios, com as automações nativas e a segunda conta com Write
 - [ ] Primeira entrega pelo ciclo da etapa 20

@@ -1,10 +1,10 @@
 ---
 id: contracts/escrow-value
 number: 8
-title: "feat(escrow): inicialização e fluxos de valor"
+title: "Escrow: inicialização e fluxos de valor"
 milestone: M3
 labels: [contrato]
-adrs: ["0002", "0008", "0009", "0016"]
+adrs: ["0009", "0002", "0008", "0016"]
 depends_on: [contracts/escrow-factory]
 status: todo
 pr: null

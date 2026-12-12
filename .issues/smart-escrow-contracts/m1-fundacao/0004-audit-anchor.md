@@ -1,7 +1,7 @@
 ---
 id: contracts/audit-anchor
 number: 4
-title: "feat(audit): AuditAnchor"
+title: "AuditAnchor"
 milestone: M1
 labels: [contrato]
 adrs: ["0006", "0007"]

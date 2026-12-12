@@ -1,7 +1,7 @@
 ---
 id: contracts/identity-registry
 number: 3
-title: "feat(identity): IdentityRegistry"
+title: "IdentityRegistry"
 milestone: M1
 labels: [contrato]
 adrs: ["0001", "0007", "0008", "0011"]

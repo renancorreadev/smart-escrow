@@ -1,7 +1,7 @@
 ---
 id: contracts/paymaster
 number: 13
-title: "feat(paymaster): EscrowPaymaster e smart accounts"
+title: "EscrowPaymaster e smart accounts"
 milestone: M5
 labels: [contrato]
 adrs: ["0010", "0019"]

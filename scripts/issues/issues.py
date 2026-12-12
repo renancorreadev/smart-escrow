@@ -38,6 +38,7 @@ API = f"https://{API_HOST}"
 
 STATUSES = {"todo": "⬜ a fazer", "in-progress": "🟡 em andamento", "done": "✅ feita"}
 REQUIRED = {"id": str, "title": str, "labels": list, "adrs": list, "status": str}
+TITLE_PREFIX_RE = re.compile(r"^\[(ADR-(\d{4})|ROADMAP|BUG|SEC)\] - (.+)$")
 MARKER = "<!-- issue-id: {} -->"
 MARKER_RE = re.compile(r"<!-- issue-id: ([a-z0-9/._-]+) -->")
 ADR_COLOR, MILESTONE_COLOR = "C5DEF5", "FBCA04"
@@ -62,6 +63,14 @@ class Issue:
     @property
     def is_epic(self) -> bool:
         return self.fm.get("kind") == "epic"
+
+    @property
+    def github_title(self) -> str:
+        """Titulo publicado (D159): `[ADR-NNNN] - titulo`, com o ADR principal (o primeiro da lista)."""
+        if self.is_epic:
+            return f"[ROADMAP] - {self.fm['title']}"
+        adrs = self.fm.get("adrs") or []
+        return f"[ADR-{adrs[0]}] - {self.fm['title']}" if adrs else self.fm["title"]
 
 
 @dataclass
@@ -130,6 +139,11 @@ def validate(repos: list[Repo]) -> list[str]:
                     errors.append(f"{where}: campo '{key}' ausente ou com tipo errado ({typ.__name__})")
             if it.fm.get("status") not in STATUSES:
                 errors.append(f"{where}: status deve ser um de {', '.join(STATUSES)}")
+            title = it.fm.get("title")
+            if isinstance(title, str) and title.startswith("["):
+                errors.append(f"{where}: 'title' sem prefixo; o [ADR-NNNN] e gerado do primeiro ADR da lista")
+            if not it.is_epic and it.path.parent.name != "inbox" and not it.fm.get("adrs"):
+                errors.append(f"{where}: 'adrs' vazio; o primeiro ADR da lista e o principal e vai no titulo")
             if it.fm.get("status") == "done" and not it.fm.get("pr"):
                 errors.append(f"{where}: status done exige o link do PR em 'pr'")
             iid = it.fm.get("id")
@@ -198,7 +212,7 @@ def render_index(repos: list[Repo]) -> str:
         out += [f"## {repo.name}", ""]
         epic = next((i for i in repo.issues if i.is_epic), None)
         if epic:
-            out += [f"Épico: {issue_link(repo.name, epic.number)} {epic.fm['title']}", ""]
+            out += [f"Épico: {issue_link(repo.name, epic.number)} {epic.github_title}", ""]
         groups = [(m, [i for i in repo.issues if i.fm.get("milestone") == m["key"]]) for m in repo.milestones]
         inbox = [i for i in repo.issues if not i.is_epic and i.path.parent.name == "inbox"]
         if inbox:
@@ -222,7 +236,7 @@ def render_index(repos: list[Repo]) -> str:
                 )
                 adr_links = ", ".join(f"[{a}](../{adr_file(a)})" for a in it.fm["adrs"] if adr_file(a))
                 pr = f"[PR]({it.fm['pr']})" if it.fm.get("pr") else "—"
-                title = f"[{it.fm['title']}]({it.path.relative_to(ISSUES).as_posix()})"
+                title = f"[{it.github_title}]({it.path.relative_to(ISSUES).as_posix()})"
                 out.append(
                     f"| {issue_link(repo.name, it.number)} | {title} | {STATUSES[it.fm['status']]} "
                     f"| {adr_links or '—'} | {deps or '—'} | {pr} |"
@@ -350,13 +364,20 @@ def pull(gh: GitHub, repo: Repo, remote: list[dict]) -> list[str]:
             short = repo.dir.name.removeprefix("smart-escrow-")
             labels = [lb["name"] for lb in gi["labels"]]
             ms = next((m for m in repo.milestones if gi.get("milestone") and m["title"] == gi["milestone"]["title"]), None)
+            # "[ADR-0009] - titulo" vira adrs = ["0009", ...] e title = "titulo" (D159)
+            title, adrs = gi["title"], sorted(lb[4:] for lb in labels if lb.startswith("adr:"))
+            prefix = TITLE_PREFIX_RE.match(title)
+            if prefix:
+                title = prefix.group(3)
+                if prefix.group(2):
+                    adrs = [prefix.group(2)] + [a for a in adrs if a != prefix.group(2)]
             fm = {
                 "id": f"{short}/issue-{gi['number']}",
                 "number": gi["number"],
-                "title": gi["title"],
+                "title": title,
                 "milestone": ms["key"] if ms else None,
                 "labels": [lb for lb in labels if not lb.startswith(("adr:", "marco:"))],
-                "adrs": sorted(lb[4:] for lb in labels if lb.startswith("adr:")),
+                "adrs": adrs,
                 "depends_on": [],
                 "status": "done" if gi["state"] == "closed" else "todo",
                 "pr": None,
@@ -413,7 +434,7 @@ def push(gh: GitHub, repo: Repo, remote: list[dict]) -> list[str]:
     for it in repo.issues:
         ms = repo.milestone(it.fm.get("milestone"))
         payload = {
-            "title": it.fm["title"],
+            "title": it.github_title,
             "body": render_body(repo, it),
             "labels": labels_of(repo, it),
             "milestone": milestones[ms["title"]]["number"] if ms else None,

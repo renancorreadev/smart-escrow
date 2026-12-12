@@ -29,6 +29,11 @@ ABI e os endereços por pacote versionado, e não pelo código dos contratos (AD
 - Nenhuma chave, senha, PIN, token ou certificado em arquivo versionado. O material do laboratório é gerado por
   `stack/pki/gen-lab-pki.sh` em `stack/pki/out/` e `stack/secrets/` (ignorados). Chave de assinatura on-chain só no HSM.
 - Tudo que é código fica em inglês (rotas, campos, eventos, enums, funções, tópicos); documentação em português.
+- **Entregas: a issue no GitHub é a fonte da verdade (D163).** Antes de trabalhar numa entrega, leia a issue no
+  GitHub (`gh issue view <n> -R <repo>`). Criar e mudar entrega também é no GitHub, com título
+  `[ADR-NNNN] - <entrega>`, labels `adr:*` e milestone. O `.issues/` é só um retrato local gerado por
+  `make issues-pull`: nunca edite, nunca versione. O PR do serviço diz `Closes #n`; não abra PR só para mudar
+  status.
 - Comentários de código também em inglês, escritos corretamente: NatSpec, comentários de linha, mensagens de
   `assert`/`require` e comentários de configuração (`foundry.toml`, workflows, scripts) (D160). Português só em
   `docs/`, `.issues/`, PRs, issues e templates de issue.

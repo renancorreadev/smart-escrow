@@ -78,7 +78,8 @@
 | `ReceivableLocked(uint256 tokenId)` | transferência em `Disputed` ou na janela de 3 dias (D60) | `ReceivableNFT` (rotas de transferência) |
 | `RecipientNotVerified(address to)` | destino sem KYC (D26) | `ReceivableNFT` (rotas de transferência) |
 | `InvalidValidUntil(uint64 validUntil)` | validade no passado | `IdentityRegistry.setKyc` |
-| `InvalidAccount(address account)` | endereço nulo | `IdentityRegistry.setKyc`, `revokeKyc` |
+| `InvalidAccount(address account)` | endereço nulo (também `factory` no constructor e `accessManager` no `initialize`, D162) | `IdentityRegistry.setKyc`, `revokeKyc`, `constructor`, `initialize` |
+| `EnforcedPause()` | `FACTORY.paused()` verdadeiro; declarado na `IIdentityRegistry` com o mesmo seletor do OpenZeppelin, porque o registry não herda `Pausable` | `IdentityRegistry.setKyc` |
 | `InvalidAmount(uint256 amount)` | `mint` de zero | `BrlToken.mint` |
 | `NonSequentialAnchor(uint64 expectedFromSeq, uint64 fromSeq)` | `fromSeq != lastToSeq + 1` (D73) | `AuditAnchor.anchor` |
 | `InvalidRange(uint64 fromSeq, uint64 toSeq)` | `toSeq < fromSeq` | `AuditAnchor.anchor` |

@@ -14,7 +14,7 @@ OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de pr
 | `blockchain/oracles/` | oráculos (futuro), cada um um submódulo `smart-escrow-<x>` |
 | `services/<x>/` | microserviços (escrow-api, tx-manager, event-indexer, audit-service, signer-service): hoje só um `.gitkeep`; cada um vira o submódulo `smart-escrow-<x>` |
 | `stack/` | laboratório: uma pasta por serviço com o próprio `compose.yaml`, juntadas por `include` em `stack/compose.yaml`; veja `stack/README.md` |
-| `stack/besu/` | rede Besu QBFT do Andromeda (chaves dos nós fora do Git); `besu` na raiz é um link para cá (compatibilidade com o Andromeda) |
+| `stack/besu/` | rede Besu QBFT do Andromeda (chaves dos nós fora do Git); o módulo Besu do Andromeda monta esta pasta direto. Não use link para ela |
 | `stack/simulators/bank-sim/` | dublê do banco: Pix, conciliação assinada, payout, MED, KYC |
 | `poc/hsm-secp256k1/` | PoC P29 (SunPKCS11 + SoftHSM2 + secp256k1), base do futuro signer-service |
 | `.github/workflows/reusable-*.yml` | esteiras reutilizáveis que todos os repositórios chamam fixadas por SHA (ADR 0021) |

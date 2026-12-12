@@ -32,7 +32,7 @@ smart-escrow/
 │   ├── audit-service/
 │   └── signer-service/
 ├── stack/                  laboratório: um compose por serviço
-│   ├── besu/               rede Besu QBFT (o `besu` da raiz é um link para cá)
+│   ├── besu/               rede Besu QBFT (o Andromeda lê a configuração daqui)
 │   ├── simulators/         dublês de sistemas externos (bank-sim)
 │   └── mongo/ kafka/ vault/ keycloak/ bank-sim/ hsm-poc/ docs/ pki/ tests/
 ├── poc/                    provas de conceito (HSM)

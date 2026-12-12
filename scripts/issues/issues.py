@@ -17,12 +17,12 @@ Uso: python3 scripts/issues/issues.py <comando> [args]
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import re
+import ssl
 import sys
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -33,7 +33,8 @@ ISSUES = ROOT / ".issues"
 ADR_DIR = ROOT / "docs" / "architecture" / "adr"
 INDEX = ISSUES / "INDEX.md"
 META_REPO = "renancorreadev/smart-escrow"
-API = "https://api.github.com"
+API_HOST = "api.github.com"
+API = f"https://{API_HOST}"
 
 STATUSES = {"todo": "⬜ a fazer", "in-progress": "🟡 em andamento", "done": "✅ feita"}
 REQUIRED = {"id": str, "title": str, "labels": list, "adrs": list, "status": str}
@@ -279,22 +280,40 @@ class GitHub:
         self.token = token
 
     def call(self, method: str, path: str, payload=None):
-        url = path if path.startswith("http") else f"{API}{path}"
-        req = urllib.request.Request(url, method=method, data=json.dumps(payload).encode() if payload else None)
-        req.add_header("Authorization", f"Bearer {self.token}")
-        req.add_header("Accept", "application/vnd.github+json")
-        req.add_header("X-GitHub-Api-Version", "2022-11-28")
+        """Chamada a api.github.com: host e esquema fixos; so o caminho varia."""
+        if path.startswith(API):
+            path = path[len(API) :]
+        if not path.startswith("/"):
+            raise SystemExit(f"caminho da API invalido: {path}")
+        headers = {
+            "Authorization": f"Bearer {self.token}",
+            "Accept": "application/vnd.github+json",
+            "X-GitHub-Api-Version": "2022-11-28",
+            "User-Agent": "smart-escrow-issues-sync",
+        }
+        body = json.dumps(payload).encode() if payload else None
+        if body:
+            headers["Content-Type"] = "application/json"
+        # Host fixo e TLS verificado explicitamente (certificado e hostname). A regra do semgrep alerta para Python
+        # < 3.4.3, que nao verificava certificados; aqui o contexto e passado de forma explicita.
+        conn = http.client.HTTPSConnection(  # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
+            API_HOST, timeout=30, context=ssl.create_default_context()
+        )
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                body = resp.read()
-                return json.loads(body) if body else None, resp.headers.get("Link", "")
-        except urllib.error.HTTPError as err:
-            if err.code == 404 and method == "GET":
-                return None, ""
-            raise SystemExit(f"GitHub {method} {path}: {err.code} {err.read().decode()[:300]}") from err
+            conn.request(method, path, body=body, headers=headers)
+            resp = conn.getresponse()
+            data = resp.read()
+            link = resp.getheader("Link", "")
+        finally:
+            conn.close()
+        if resp.status == 404 and method == "GET":
+            return None, ""
+        if resp.status >= 400:
+            raise SystemExit(f"GitHub {method} {path}: {resp.status} {data.decode()[:300]}")
+        return (json.loads(data) if data else None), link
 
     def paged(self, path: str) -> list:
-        items, url = [], f"{API}{path}{'&' if '?' in path else '?'}per_page=100"
+        items, url = [], f"{path}{'&' if '?' in path else '?'}per_page=100"
         while url:
             page, link = self.call("GET", url)
             items += page or []

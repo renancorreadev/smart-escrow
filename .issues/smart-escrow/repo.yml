@@ -1,4 +1,2 @@
-# Issues do proprio smart-escrow (stack, esteira, documentacao). Sem marcos por enquanto: as issues criadas no
-# site sao importadas para inbox/ pelo issues-sync (D156).
+# GitHub repository whose issues `make issues-pull` downloads into this folder (D163).
 repo: renancorreadev/smart-escrow
-milestones: []

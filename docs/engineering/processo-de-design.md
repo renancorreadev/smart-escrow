@@ -305,24 +305,26 @@ Três regras valem para todas as etapas:
 
 ### Etapa 19: plano de entregas e rastreio
 
-- **Objetivo:** ver por etapas o que está sendo entregue, no repositório e no GitHub, sem os dois divergirem.
+- **Objetivo:** ver por etapas o que está sendo entregue, com um PR por entrega e nenhum PR mecânico.
 - **Como:**
   1. **Formulário de plano:** estratégia de fatiamento (por dependência ou fatia vertical), o que fica para depois,
      tamanho do PR, profundidade de testes e revisão de segurança.
-  2. **Marcos (milestones) por fase** e **uma issue por entrega**, com as funções do LLD, os testes previstos da
-     matriz de rastreabilidade (com os nomes exatos) e a definição de pronto.
-  3. **`.issues/<repositorio>/<marco>/NNNN-slug.md` é a fonte da verdade.** O front matter tem id, número, marco,
-     labels, **ADRs**, dependências, status e PR. O `INDEX.md` gerado mostra o progresso por marco e por ADR.
-  4. **Sync automático** (`issues-sync`): cria e atualiza issues, marcos e labels `adr:NNNN` e `marco:Mx`; traz o
-     status (PR aberto → em andamento, fechada → feita); importa para `inbox/` o que foi aberto pelo site; devolve
-     os arquivos por PR. Cada repositório de serviço tem um `issues-notify.yml` que dispara o sync por
-     `repository_dispatch` quando uma issue ou PR dele muda, para o status chegar em minutos (D161).
-  5. **Épico fixado** por repositório, templates de issue (entrega, bug, achado de segurança) e de PR com
-     `Closes #n`. Falha explorável em código implantado vai por security advisory privado.
+  2. **Marcos (milestones) por fase** e **uma issue por entrega**, criadas no GitHub, com as funções do LLD, os
+     testes previstos da matriz de rastreabilidade (com os nomes exatos) e a definição de pronto.
+  3. **A issue no GitHub é a fonte da verdade (D163):** conteúdo, status, marco, labels e PRs. Título
+     `[ADR-NNNN] - <entrega>` com o ADR principal; labels `adr:NNNN` para os demais ADRs e `marco:Mx`.
+  4. **Retrato local sob demanda:** `make issues-pull` baixa as issues e gera o `.issues/` (um arquivo por issue e o
+     `INDEX.md` por marco e por ADR). Esse retrato **não é versionado**: no Git ficam só o README e os `repo.yml`.
+  5. **Board do GitHub Projects** com as automações nativas, **épico fixado** por repositório, templates de issue
+     (entrega, bug, achado de segurança) e de PR com `Closes #n`. Falha explorável em código implantado vai por
+     security advisory privado.
 - **Skills:** `solidity-low-level-design` (matriz de rastreabilidade), `solidity-testing`, `btt`.
-- **Artefatos:** `.issues/`, `scripts/issues/issues.py`, `.github/workflows/issues-sync.yml`,
-  `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`.
-- **Pronto quando:** `make issues-check` passa e o primeiro sync manual responde "nada a sincronizar".
+- **Artefatos:** issues, milestones, labels e board no GitHub; `.issues/README.md` e `repo.yml`;
+  `scripts/issues/issues.py`; `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`.
+- **Pronto quando:** as issues do primeiro marco existem com título, labels e milestone, e `make issues-pull` gera o
+  retrato.
+- **Não faça:** gravar status em arquivo versionado. No Smart Escrow isso chegou a exigir cinco PRs por entrega
+  (código, documentação, dois de sync e o ponteiro) até virar a D163.
 
 ### Etapa 20: ciclo de uma entrega
 
@@ -374,8 +376,8 @@ comando.
 | Code owners | `.github/CODEOWNERS` com as duas contas por área crítica | arquivo no repositório |
 | Ambientes | `dev` (só branches protegidas); `homolog` e `prod` (1 revisor, `prevent_self_review: true`) | `gh api -X PUT repos/<dono>/<repo>/environments/<nome>` |
 | Templates | `.github/ISSUE_TEMPLATE/` (entrega, bug, segurança, `config.yml` sem issue em branco) e `pull_request_template.md` | arquivos no repositório |
-| Labels | `contrato`, `seguranca`, `deploy`, `epico`, `adr:NNNN`, `marco:Mx` | o `issues-sync` cria as que faltam |
-| Título das issues | `[ADR-NNNN] - <título>` com o ADR principal; `[ROADMAP]`, `[BUG]`, `[SEC]` (D159) | gerado pelo `issues.py`; o arquivo guarda o título sem prefixo |
+| Labels | `contrato`, `seguranca`, `deploy`, `epico`, `adr:NNNN`, `marco:Mx` | `gh label create` na criação do repositório |
+| Título das issues | `[ADR-NNNN] - <título>` com o ADR principal; `[ROADMAP]`, `[BUG]`, `[SEC]` (D159) | escrito direto no GitHub; os templates já trazem o prefixo |
 
 ### 2.3 Board do GitHub Projects (um por projeto)
 
@@ -394,7 +396,7 @@ comando.
 
 Projeto de conta pessoal só aceita automação pela API com token clássico de escopo `project`; o fine-grained e o
 GitHub App só servem para projeto de organização. Por isso as automações são as nativas, e "Em andamento" é movido
-à mão (o `.issues/` marca sozinho).
+à mão (o `make issues-pull` mostra 🟡 quando há PR aberto citando a issue).
 
 Campos da proteção (`branch-protection.json`):
 
@@ -428,11 +430,11 @@ Renomear um job sem atualizar a proteção trava todos os PRs: o check antigo fi
 
 | Segredo | Onde | Para quê | Permissões |
 | --- | --- | --- | --- |
-| `ISSUES_SYNC_TOKEN` | principal **e** cada repositório de serviço | `issues-sync` no principal; `issues-notify` nos serviços (avisa o principal por `repository_dispatch`, D161) | fine-grained PAT (ou GitHub App) só nos repositórios do projeto: Issues RW, Pull requests RW, Contents RW, Metadata R |
 | `RELEASE_PLEASE_TOKEN` | cada repositório | PR de release que dispara os checks | GitHub App com Contents e Pull requests RW |
 
-O `GITHUB_TOKEN` do Actions não serve para esses dois: não escreve em outro repositório, e um PR aberto com ele
-não dispara os checks obrigatórios. Os workflows que dependem de segredo **pulam com aviso no summary** quando ele
+Não há token para as issues: elas são criadas no GitHub, e o retrato local (`make issues-pull`) lê a API pública
+sem credencial (D163). O `GITHUB_TOKEN` do Actions não serve para o release-please: um PR aberto com ele não dispara
+os checks obrigatórios. Os workflows que dependem de segredo **pulam com aviso no summary** quando ele
 não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 
 ### 2.5 Arquivos para copiar num projeto novo
@@ -443,16 +445,15 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 | `Makefile` | nome do container do sandbox e caminhos dos projetos |
 | `.github/workflows/ci.yml` | jobs do que existe no projeto; manter os nomes iguais aos da proteção |
 | `.github/workflows/reusable-*.yml` | nada (são genéricos); os serviços chamam por SHA |
-| `.github/workflows/{release-please,release-bom,issues-sync}.yml` | nada além do nome do repositório nas mensagens |
-| `.github/workflows/issues-notify.yml` (em cada serviço) | o repositório principal que recebe o `repository_dispatch` |
+| `.github/workflows/{release-please,release-bom}.yml` | nada além do nome do repositório nas mensagens |
 | `.github/scripts/{ci_summary.py,protect-main.sh}` | repositório padrão no `protect-main.sh` |
 | `.github/{CODEOWNERS,branch-protection.json}` | contas e áreas críticas; lista de checks |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | links do advisory e do índice |
 | `.gitleaks.toml`, `.semgrepignore` | regras específicas (chaves de nó, keyfiles) |
 | `release-please-config.json`, `.release-please-manifest.json` | componente e separador da tag |
-| `scripts/release/bom.sh`, `scripts/deploy/validate_environments.py`, `scripts/issues/issues.py`, `scripts/ci/test-pr-title.sh` | `META_REPO` no `issues.py` |
+| `scripts/release/bom.sh`, `scripts/deploy/validate_environments.py`, `scripts/issues/issues.py`, `scripts/ci/test-pr-title.sh` | nada |
 | `deploy/environments/*/environment.yaml` | chainId, RPC, aprovações, origem dos artefatos |
-| `.issues/README.md` e `.issues/<repo>/repo.yml` | repositórios e marcos do projeto |
+| `.issues/README.md`, `.issues/<repo>/repo.yml` e o trecho `/.issues/*` do `.gitignore` | os repositórios do projeto |
 | `docs/architecture/` (estrutura e `tooling/`) | conteúdo do projeto; os validadores vêm prontos |
 | `docs/engineering/{git-workflow,environments}.md` | nomes dos repositórios e ambientes |
 
@@ -462,10 +463,9 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 2. Ligá-lo como submódulo no principal (`services/<servico>` ou `blockchain/contracts`).
 3. CI chamando os workflows reutilizáveis do principal por SHA; templates; `CODEOWNERS`; release-please.
 4. Primeiro PR com o CI verde; então aplicar `branch-protection.json` e a configuração de merge.
-5. Ambientes, `RELEASE_PLEASE_TOKEN`, o repositório no `ISSUES_SYNC_TOKEN` (o mesmo token, guardado também como
-   segredo do serviço), o workflow `issues-notify.yml` e o link com o board do projeto.
-6. `.issues/<projeto>-<servico>/repo.yml` com os marcos, issues como arquivos, `make issues-index` e PR no
-   principal.
+5. Ambientes, `RELEASE_PLEASE_TOKEN` e o link com o board do projeto.
+6. Labels (`adr:*`, `marco:*`, tipos), milestones e as issues do primeiro marco, criadas no GitHub; no principal, um
+   `.issues/<projeto>-<servico>/repo.yml` para o `make issues-pull` incluir o repositório.
 
 ## Parte 3: registro do Smart Escrow
 
@@ -491,7 +491,7 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 | 16 | Laboratório com MongoDB, Kafka, Vault, Keycloak, mTLS em tudo, simulador do banco e PoC do HSM provada com 200 assinaturas. A rede Besu estava em London e foi recriada em Osaka com chaves novas, depois que as antigas foram para o repositório público | D123–D129, D132, D134, D138, ADR 0020, P29 e P30 |
 | 17 | Monorepo virou meta-repo: contratos extraídos com histórico para `smart-escrow-contracts`, workflows reutilizáveis fixados por SHA, `stack/` com Besu e simuladores, `services/` com uma pasta por serviço, oráculos fora de `blockchain/` | D140–D146, ADRs 0021–0022 |
 | 18 | Trunk-based, Conventional Commits conferidos no CI, release-please, BOM do sistema, ambientes dev/homolog/prod em arquivo e no GitHub (1 aprovação em homolog e prod) | D147–D153, ADR 0023 |
-| 19 | Plano dos contratos por dependência, um PR por contrato e o paymaster depois do núcleo. Marcos M1–M5, issues #2–#13 e épico #14 fixado. `.issues/` como fonte da verdade, com sync, templates e labels por ADR | D154–D157, P36 e P37 |
+| 19 | Plano dos contratos por dependência, um PR por contrato e o paymaster depois do núcleo. Marcos M1–M5, issues #2–#13 e épico #14 fixado, títulos `[ADR-NNNN] - …`, board do Projects. Primeiro com o `.issues/` como fonte e sync nos dois sentidos; ao ver que isso gerava até cinco PRs por entrega, a issue no GitHub virou a fonte e o `.issues/` um retrato local | D154–D163, P36, P37 |
 
 ## Parte 4: lições para o próximo projeto
 
@@ -514,6 +514,12 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
   em `docs/`, `.issues/`, PRs e issues.
 - **A matriz de rastreabilidade do LLD vira o backlog.** Com os nomes dos testes já definidos, cada issue nasce com
   a definição de pronto escrita.
+- **Dado vivo tem um dono só.** Status de issue muda sozinho quando um PR abre ou faz merge. Copiá-lo para um
+  arquivo versionado com a `main` protegida transforma cada mudança num PR. No Smart Escrow chegou a cinco PRs por
+  entrega até a D163. Regra: o GitHub guarda o estado, e o repositório guarda o que só ele tem (código, ADRs, LLD).
+  Antes de automatizar uma sincronização, pergunte qual lado é a fonte e se o outro precisa mesmo existir.
+- **Separe o que é conteúdo do que é mecânico.** Só conteúdo (código, testes, revisão, decisão) merece PR com
+  aprovação humana. O que apenas reflete um merge já aprovado não deveria virar PR.
 
 ### Sobre as ferramentas de design
 
@@ -592,8 +598,8 @@ Engenharia:
 - [ ] Workflows reutilizáveis chamados por SHA nos repositórios dos serviços
 - [ ] Fluxo trunk-based, check de título, release-please e BOM
 - [ ] Ambientes em `deploy/environments/` validados no CI e GitHub Environments com aprovação
-- [ ] Segredos `ISSUES_SYNC_TOKEN` e `RELEASE_PLEASE_TOKEN`
-- [ ] Plano de entregas por formulário, marcos, issues em `.issues/` com título `[ADR-NNNN] - …`, épico fixado e
-      sync respondendo "nada a sincronizar"
+- [ ] Segredo `RELEASE_PLEASE_TOKEN`
+- [ ] Plano de entregas por formulário; marcos e issues criados no GitHub com título `[ADR-NNNN] - …`, épico fixado
+      e `make issues-pull` gerando o retrato local
 - [ ] Board do GitHub Projects ligado aos repositórios, com as automações nativas e a segunda conta com Write
 - [ ] Primeira entrega pelo ciclo da etapa 20

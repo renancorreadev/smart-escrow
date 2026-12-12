@@ -1,23 +1,3 @@
-# Repositorio do GitHub cujas issues esta pasta espelha (D155). Os marcos viram milestones e labels marco:<key>.
+# GitHub repository whose issues `make issues-pull` downloads into this folder (D163). Milestones, labels and status
+# come from GitHub; nothing else is configured here.
 repo: renancorreadev/smart-escrow-contracts
-milestones:
-  - key: M1
-    folder: m1-fundacao
-    title: M1 Fundação
-    description: "Base compartilhada (tipos, erros, eventos, papéis, interfaces), IdentityRegistry e AuditAnchor: firma o padrão UUPS + AccessManager."
-  - key: M2
-    folder: m2-ativos
-    title: M2 Ativos
-    description: BrlToken (recibo BRL restrito) e ReceivableNFT (recebível com KYC e travas).
-  - key: M3
-    folder: m3-nucleo
-    title: M3 Núcleo
-    description: EscrowFactory e Escrow com invariantes por handler e auditoria independente no fim do marco.
-  - key: M4
-    folder: m4-deploy-dev
-    title: M4 Deploy dev
-    description: DeploymentBootstrap, script de deploy e implantação no Besu dev (chainId 1337), factory pausada até a verificação.
-  - key: M5
-    folder: m5-gas-e-contas
-    title: M5 Gás e contas
-    description: EscrowPaymaster (ERC-4337, EntryPoint v0.7.0) e smart accounts com passkey. Depois do núcleo.

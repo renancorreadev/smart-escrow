@@ -25,8 +25,9 @@ Trabalho longo entra aos poucos, atrás de uma flag de configuração, e não nu
     vale para ABI incompatível (ADR 0022);
   - exemplos: `feat(escrow): carência no settle (D133)`, `fix(ci): filtro do Slither`,
     `feat(abi)!: remove evento EscrowFunded`.
-- **Issue ligada:** o corpo do PR diz `Closes #n` (o template já traz). A entrega nasce como arquivo em
-  `.issues/` e o status volta para ele sozinho quando a issue fecha (D155, D156, `.issues/README.md`).
+- **Issue ligada:** o corpo do PR diz `Closes #n` (o template já traz). A entrega nasce como issue no
+  GitHub, que é a fonte da verdade da entrega; no merge, a issue fecha e o board a leva para *Done*. Não há PR para
+  mudar status (D163, `.issues/README.md`).
 - **Quem abre não aprova:** quem faz o último push e abre o PR não aprova. Aprova o outro code owner.
 - **Merge:** sempre squash; a branch é apagada no merge.
 - **Checks:** todos verdes. Falha de infraestrutura (rede, registro) é reexecutada; falha de código é corrigida

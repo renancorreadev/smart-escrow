@@ -128,8 +128,7 @@ jobs:
           python3 "$SUMMARY" text hsm.txt --exit-code "$code" --title "🔐 PoC do HSM (SoftHSM2 + secp256k1)"
           exit "$code"
 
-  # Integracao (D142): valida o projeto de contratos no commit em que ele esta fixado aqui. Enquanto os contratos
-  # forem pasta deste repositorio, e a propria pasta; depois da extracao, e o submodulo smart-escrow-contracts.
+  # Integracao (D142): valida o submodulo smart-escrow-contracts no commit em que ele esta fixado aqui.
   contracts:
     name: contratos
     uses: ./.github/workflows/reusable-foundry.yml

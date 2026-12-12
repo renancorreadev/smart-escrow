@@ -10,7 +10,7 @@ OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de pr
 | --- | --- |
 | `docs/architecture/` | README com todas as decisões (D), riscos (R) e pendências (P); C4, sequências, estados, dados, threat model, invariantes, ADRs, LLD dos contratos em `solidity/` |
 | `docs/engineering/processo-de-design.md` | roteiro do processo de design, reutilizável em outros projetos |
-| `blockchain/contracts/` | contratos (Foundry); vira o submódulo `smart-escrow-contracts` (D141) |
+| `blockchain/contracts/` | contratos (Foundry): submódulo `smart-escrow-contracts` (D141). Commits e PRs de contrato são feitos lá; aqui só se move o ponteiro |
 | `blockchain/oracles/` | oráculos (futuro), cada um um submódulo `smart-escrow-<x>` |
 | `services/` | microserviços (futuro: escrow-api, tx-manager, event-indexer, audit-service, signer-service), cada um um submódulo `smart-escrow-<x>` |
 | `.github/workflows/reusable-*.yml` | esteiras reutilizáveis que todos os repositórios chamam fixadas por SHA (ADR 0021) |

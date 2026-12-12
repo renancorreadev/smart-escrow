@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# Aplica a protecao da branch main a partir de .github/branch-protection.json (D45, D121).
-# Roda no Mac, com o gh autenticado por quem administra o repositorio: bash .github/scripts/protect-main.sh
+# Aplica a protecao da branch main a partir de um branch-protection.json (D45, D121, D141).
+# Roda no Mac, com o gh autenticado por quem administra o repositorio:
+#   bash .github/scripts/protect-main.sh                                        # smart-escrow
+#   REPO=renancorreadev/smart-escrow-contracts \
+#     CONFIG=blockchain/contracts/.github/branch-protection.json bash .github/scripts/protect-main.sh
 # Depois disso, nem admin faz push direto na main: tudo passa por pull request aprovado pelo outro code owner
 # e pelos checks do CI.
 set -euo pipefail
 REPO="${REPO:-renancorreadev/smart-escrow}"
-CONFIG="$(dirname "$0")/../branch-protection.json"
+CONFIG="${CONFIG:-$(dirname "$0")/../branch-protection.json}"
 
 gh api --method PUT "repos/$REPO/branches/main/protection" \
   -H "Accept: application/vnd.github+json" --input "$CONFIG" > /dev/null

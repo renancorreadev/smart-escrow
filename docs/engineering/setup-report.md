@@ -23,7 +23,8 @@ Bugs conhecidos do solc 0.8.39 que ficam abertos:
 
 ## Estrutura
 
-`contracts/src` (contratos), `contracts/test` (testes), `contracts/script` (deploy), `lib/` (dependências como
+Monorepo (D140): os contratos são um projeto Foundry autocontido em `blockchain/contracts`, com `src` (contratos),
+`test` (testes), `script` (deploy) e `lib/` (dependências como
 submódulos do Git, fixadas por commit), `remappings.txt` explícito.
 
 ## Resultado dos gates
@@ -33,7 +34,7 @@ submódulos do Git, fixadas por commit), `remappings.txt` explícito.
 | Formatação | `fmt-check` | PASS |
 | Lint | `lint` | PASS, sem avisos |
 | Build | `build` | PASS |
-| Testes | `test` | **4/4 PASS** (`contracts/test/toolchain/Toolchain.t.sol`) |
+| Testes | `test` | **4/4 PASS** (`blockchain/contracts/test/toolchain/Toolchain.t.sol`) |
 | Cobertura | `coverage` | N/A: ainda não há contrato de produto |
 | Slither 0.11.6 | `slither` | 0 achados (37 contratos das dependências, 102 detectores; `lib/` e testes filtrados) |
 | EVM da rede Besu | `besu-check` | PASS: `PUSH0`, `MCOPY` e P-256 aceita a assinatura válida e recusa a adulterada; o Anvil com `--hardfork osaka` também PASS |

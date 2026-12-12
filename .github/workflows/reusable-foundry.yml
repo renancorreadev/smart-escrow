@@ -1,0 +1,129 @@
+# Esteira reutilizavel de contratos Foundry (D141, ADR 0021). Usada pelo smart-escrow-contracts e pela integracao do
+# smart-escrow. Chamada assim, sempre fixada por SHA:
+#
+#   jobs:
+#     contratos:
+#       uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@<sha>
+#       with:
+#         ci-ref: <o mesmo sha>   # versao do ci_summary.py; tem de ser a mesma do `uses`
+#
+# Gates: forge fmt, forge lint (--deny warnings), build com tamanhos, testes, cobertura e Slither. Cada passo publica
+# uma secao no summary e os achados viram anotacoes no pull request.
+name: reusable-foundry
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: pasta do projeto Foundry dentro do repositorio que chama
+        type: string
+        default: "."
+      foundry-version:
+        type: string
+        default: v1.10.1
+      slither-version:
+        type: string
+        default: "0.11.6"
+      ci-repository:
+        description: repositorio que guarda .github/scripts/ci_summary.py
+        type: string
+        default: renancorreadev/smart-escrow
+      ci-ref:
+        description: SHA do ci-repository (o mesmo do `uses`)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  foundry:
+    name: foundry (fmt, lint, build, test, coverage, slither)
+    runs-on: ubuntu-24.04
+    env:
+      FOUNDRY_PROFILE: ci
+      # anotacoes e tabelas com caminho a partir da raiz do repositorio que chama
+      PROJECT_DIR: ${{ inputs.working-directory != '.' && inputs.working-directory || '' }}
+      SUMMARY: ${{ github.workspace }}/.smart-escrow-ci/.github/scripts/ci_summary.py
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: ci_summary.py (versao fixada)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.ci-repository }}
+          ref: ${{ inputs.ci-ref }}
+          path: .smart-escrow-ci
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: ${{ inputs.foundry-version }}
+      - name: forge fmt
+        run: |
+          set +e
+          forge fmt --check > fmt.txt 2>&1
+          code=$?
+          python3 "$SUMMARY" fmt fmt.txt --exit-code "$code"
+          exit "$code"
+      - name: forge lint
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          # sem --deny warnings o forge lint sai com 0 mesmo com avisos
+          forge lint --deny warnings --json > lint.json 2> lint.err
+          code=$?
+          [ "$code" -ne 0 ] && cat lint.err
+          python3 "$SUMMARY" lint lint.json --exit-code "$code"
+          exit "$code"
+      - name: forge build (tamanhos)
+        id: build
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          forge build --sizes --json > sizes.json 2> build.err
+          code=$?
+          [ "$code" -ne 0 ] && cat build.err
+          python3 "$SUMMARY" sizes sizes.json --exit-code "$code"
+          exit "$code"
+      - name: forge test
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set +e
+          forge test --json > test.json 2> test.err
+          code=$?
+          python3 "$SUMMARY" tests test.json --exit-code "$code"
+          [ "$code" -ne 0 ] && forge test --rerun -vvv
+          exit "$code"
+      - name: forge coverage
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set +e
+          forge coverage --report lcov --report-file lcov.info > coverage.txt 2>&1
+          code=$?
+          [ "$code" -ne 0 ] && cat coverage.txt
+          python3 "$SUMMARY" coverage lcov.info --exit-code "$code"
+          exit "$code"
+      # Slither no runner (a slither-action roda num container sem `forge`). Filtro em slither.config.json do projeto.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        with:
+          python-version: "3.12"
+      - name: slither
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          SLITHER_VERSION: ${{ inputs.slither-version }}
+        run: |
+          pip install --quiet "slither-analyzer==$SLITHER_VERSION"
+          set +e
+          # build-info limpo e recente: build-info velho (arquivo apagado) derruba o Slither
+          rm -rf out/build-info && forge build --build-info --force > /dev/null
+          slither . --ignore-compile --fail-low --json slither.json
+          code=$?
+          python3 "$SUMMARY" slither slither.json --exit-code "$code"
+          exit "$code"

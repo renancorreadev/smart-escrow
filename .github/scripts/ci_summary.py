@@ -32,8 +32,18 @@ def summary(markdown: str) -> None:
         print(markdown)
 
 
+def repo_path(file: str | None) -> str | None:
+    """Caminho a partir da raiz do repositorio. Num projeto do monorepo (ex.: blockchain/contracts), as ferramentas
+    reportam caminhos relativos ao projeto; PROJECT_DIR diz onde ele fica, para a anotacao cair no arquivo certo."""
+    prefix = os.environ.get("PROJECT_DIR", "").strip("/")
+    if not file or not prefix or file.startswith("/") or file.startswith(prefix + "/"):
+        return file
+    return f"{prefix}/{file}"
+
+
 def annotate(level: str, file: str | None, line: int | None, title: str, message: str) -> None:
     """Anotacao do GitHub Actions. Quebras de linha e % precisam de escape."""
+    file = repo_path(file)
     message = message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
     title = title.replace(",", ";").replace("::", ":")
     location = ""
@@ -148,7 +158,7 @@ def forge_sizes(path: str, code: int) -> None:
         return
     md = [f"### 🏗️ Build e tamanho dos contratos {status_badge(code)}", ""]
     if not sizes:
-        md.append("Sem contratos implantáveis em `contracts/src` ainda.")
+        md.append(f"Sem contratos implantáveis em `{repo_path('src')}` ainda.")
         summary("\n".join(md))
         return
     rows = []
@@ -180,10 +190,11 @@ def coverage(path: str, code: int) -> None:
             key, _, value = line.partition(":")
             if key in files[current]:
                 files[current][key] = int(value or 0)
-    product = {f: v for f, v in files.items() if f.startswith("contracts/src/")}
+    # lcov do forge: caminhos relativos ao projeto; contrato de produto = src/ (testes e scripts ficam de fora)
+    product = {repo_path(f): v for f, v in files.items() if f.startswith("src/")}
     md = [f"### 📊 Cobertura (forge coverage) {status_badge(code)}", ""]
     if not product:
-        md.append("N/A: ainda não há contrato de produto em `contracts/src`.")
+        md.append(f"N/A: ainda não há contrato de produto em `{repo_path('src')}`.")
         summary("\n".join(md))
         return
 
@@ -211,7 +222,7 @@ def forge_fmt(path: str, code: int) -> None:
         md.append("Todos os arquivos formatados.")
     else:
         files = sorted(set(re.findall(r"^Diff in (\S+):", out, re.M)))
-        md.append(f"{len(files) or 'Alguns'} arquivo(s) fora do padrão. Rode `make fmt` (ou `forge fmt contracts`).")
+        md.append(f"{len(files) or 'Alguns'} arquivo(s) fora do padrão. Rode `make fmt` (ou `forge fmt` no projeto).")
         for f in files:
             annotate("error", f, None, "forge fmt", "Arquivo fora do padrão de formatação")
         if out:
@@ -240,7 +251,7 @@ def forge_lint(path: str, code: int) -> None:
         md.append("Nenhum aviso.")
     else:
         md.append(table(["Nível", "Regra", "Local", "Mensagem"],
-                        [[lvl, f"`{rule}`", f"`{f}:{ln}`", msg] for lvl, rule, f, ln, msg in findings]))
+                        [[lvl, f"`{rule}`", f"`{repo_path(f)}:{ln}`", msg] for lvl, rule, f, ln, msg in findings]))
         for lvl, rule, f, ln, msg in findings:
             annotate("error" if lvl == "error" else "warning", f, ln, f"forge lint: {rule}", msg)
     summary("\n".join(md))
@@ -272,7 +283,7 @@ def slither(path: str, code: int) -> None:
         file, lines = sm.get("filename_relative"), sm.get("lines") or [None]
         first = d.get("description", "").strip().splitlines()[0] if d.get("description") else ""
         rows.append([IMPACT_ICON.get(impact, ""), impact, d.get("confidence", "?"), f"`{d.get('check')}`",
-                     f"`{file}:{lines[0]}`" if file else "—", first[:200]])
+                     f"`{repo_path(file)}:{lines[0]}`" if file else "—", first[:200]])
         level = "error" if impact in ("High", "Medium") else "warning" if impact == "Low" else "notice"
         annotate(level, file, lines[0], f"Slither {impact}: {d.get('check')}", d.get("description", "").strip())
     md.append(table(["🔴 Alta", "🟠 Média", "🟡 Baixa", "🔵 Informativa", "⚪ Otimização"],
@@ -281,7 +292,7 @@ def slither(path: str, code: int) -> None:
     if rows:
         md += ["", table(["", "Impacto", "Confiança", "Detector", "Local", "Descrição"], rows)]
     else:
-        md += ["", "Nenhum achado nos contratos do projeto (`lib/` e testes filtrados em `slither.config.json`)."]
+        md += ["", "Nenhum achado nos contratos do projeto (`lib/` e `test/` filtrados em `slither.config.json`)."]
     summary("\n".join(md))
 
 
@@ -363,8 +374,7 @@ def text(path: str, code: int, title: str) -> None:
 
 
 OVERVIEW_LABELS = {
-    "secrets": "🔑 Segredos (gitleaks)",
-    "sast": "🛡️ SAST (semgrep)",
+    "security": "🔑 Segurança (gitleaks + semgrep)",
     "docs": "📐 Diagramas e C4",
     "stack": "🐳 Stack e shellcheck",
     "bank-sim": "🏦 Simulador do banco",

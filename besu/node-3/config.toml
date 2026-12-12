@@ -1,7 +1,8 @@
 # Configuração do nó (edite e aplique com: docker restart <container do nó>)
 genesis-file="/config/genesis.json"
 node-private-key-file="/config/node/key"
-data-path="/opt/besu/data"
+data-path="/opt/besu/data/osaka-1"
+static-nodes-file="/config/node/static-nodes.json"
 p2p-host="172.20.0.13"
 p2p-port=30303
 rpc-http-enabled=true

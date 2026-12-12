@@ -1,7 +1,8 @@
 # CLAUDE.md: regras do projeto Smart Escrow
 
 Escrow tokenizado para banco: Pix → token BRL restrito no escrow → liquidação DvP → Pix ao detentor do recebível.
-Status: desenho fechado (D1–D137, ADRs 0001–0020), laboratório de pé, **nenhum contrato nem serviço implementado**.
+Status: desenho fechado (D1–D139, ADRs 0001–0020), laboratório de pé, base Foundry pronta (solc 0.8.39, Osaka,
+OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de produto implementado**.
 
 ## Onde está cada coisa
 
@@ -46,5 +47,5 @@ Status: desenho fechado (D1–D137, ADRs 0001–0020), laboratório de pé, **ne
 
 LLD em `docs/architecture/solidity/` → implementação na ordem do `validation/coverage-report.md` → testes (unitários,
 negativos, fuzz, invariantes) → verificação no sandbox → NatSpec e docs → auditoria independente em etapa separada →
-deploy só simulado ou na rede de laboratório. Não há decisão de contrato pendente: a próxima etapa é a base Foundry
-(versões fixadas do solc, OpenZeppelin e EntryPoint; OPEN-01, OPEN-21 e o `minSetback` da D118).
+deploy só simulado ou na rede de laboratório. Contratos em `contracts/src`, testes em `contracts/test`; gates em
+`make contracts-check`. A EVM é Osaka em todo lugar: mudar o `evm_version` exige recriar a rede Besu.

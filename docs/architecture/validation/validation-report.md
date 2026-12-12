@@ -1,9 +1,9 @@
 # Relatório de validação dos diagramas
 
-Gerado por `docs/architecture/tooling/validate.mjs` em 2026-12-12T05:42:36.772Z. PASS = a ferramenta rodou e não achou erro
+Gerado por `docs/architecture/tooling/validate.mjs` em 2026-12-12T06:38:55.866Z. PASS = a ferramenta rodou e não achou erro
 (não prova correção de negócio). NOT RUN = não rodou, com o motivo. Revisão humana continua necessária.
 
-Resumo: 39 PASS, 0 FAIL, 1 NOT RUN.
+Resumo: 42 PASS, 0 FAIL, 1 NOT RUN.
 
 | Arquivo | Ferramenta | Resultado | Detalhe |
 | --- | --- | --- | --- |
@@ -25,13 +25,16 @@ Resumo: 39 PASS, 0 FAIL, 1 NOT RUN.
 | solidity/flows/escrow/refund.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/escrow/release-held-payment.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/escrow/resolve-dispute.mmd | mermaid | PASS | flowchart-v2 |
+| solidity/flows/escrow/reverse-payment.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/escrow/settle.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/escrow/withdraw-returned-delivery.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/escrow-factory/create-escrow.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/escrow-factory/revoke-voucher.mmd | mermaid | PASS | flowchart-v2 |
+| solidity/flows/governance/escrow-groups.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/governance/pause.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/governance/set-asset.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/governance/set-fee.mmd | mermaid | PASS | flowchart-v2 |
+| solidity/flows/governance/set-settlement-hold.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/governance/unpause.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/governance/upgrade.mmd | mermaid | PASS | flowchart-v2 |
 | solidity/flows/identity-registry/identity-registry.mmd | mermaid | PASS | flowchart-v2 |

@@ -3,6 +3,20 @@
 > Status: **DRAFT**. Nenhum fluxo de função será escrito sobre um item `CONFLICT` ou `OPEN` sem decisão.
 > Itens `PROPOSED` viram regra quando o usuário aprovar.
 
+## Pesquisa de versões para a OPEN-01, a OPEN-21 e a D118 (2026-12-12)
+
+Fontes: releases do GitHub de cada projeto, `docs/bugs.json` do Solidity e o código do `AccessManager` na tag
+v5.7.0. Nada foi compilado ainda (sandbox indisponível na sessão).
+
+| Item | Achado | Consequência |
+| --- | --- | --- |
+| solc | última da série 0.8: **0.8.39** (19/11/2026); 0.9.0 saiu em 08/12/2026 (versão nova, com mudanças incompatíveis) | 0.8.39 corrige os bugs de severidade média recentes (`OverlappingRecursiveStorageStructCopyCorruption`, inclusive via IR). Continuam abertos `UnusedStoreEliminatorStaleOverlap` (baixa, otimizador Yul, corrigido só na 0.9.1) e `ABIDecodeStaticArrayMemoryAliasing` (muito baixa, só coder v1, que não usamos) |
+| OpenZeppelin | estável: **v5.7.0** (29/07/2026); v5.8.0 ainda em release candidate | `AccessManager` com `pragma ^0.8.20` |
+| `minSetback` | **5 dias** no `AccessManager` v5.7.0; `setGrantDelay` usa `withUpdate(newDelay, minSetback())` | confirma a janela que motivou a D118: o `grantDelay` de 48 h só vale 5 dias depois do deploy |
+| EntryPoint | releases v0.7.0, v0.8.0 e v0.9.0 | o módulo ERC-4337 do Safe (`4337/v0.3.0`, último release) suporta **só o EntryPoint v0.7.0**. Com a D107 (Safe), o EntryPoint fica fixado na v0.7.0 |
+| Módulos do Safe | `4337/v0.3.0`, `passkey/v0.2.1`, `recovery/v0.1.0` | versões a fixar; relatórios de auditoria a conferir na configuração |
+| Rede Besu do laboratório | `genesis.json` só com `berlinBlock` e `londonBlock`: **EVM London** | sem `PUSH0` (Shanghai), sem `MCOPY` e transient storage (Cancun) e sem o precompile P-256 (Osaka, EIP-7951). Compilar para a EVM padrão do solc quebraria no Besu; a passkey cairia no verificador em Solidity (OPEN-21) |
+
 ## CONFLICT: o desenho atual não funciona como está
 
 | ID | Problema | Por quê | Proposta |
@@ -14,7 +28,7 @@
 
 | ID | Assunto | Por que importa | Opções |
 | --- | --- | --- | --- |
-| OPEN-01 | Versões fixadas: OpenZeppelin Contracts e Upgradeable, `solc`, `evm_version` | a API e o comportamento mudam entre versões (ex.: `AccessManager` só existe a partir da 5.0) | decidir na etapa de configuração (skill `solidity-configuration`), conferindo a lista de bugs do `solc` |
+| OPEN-01 (**resolvido: D139**) | Versões fixadas | — | solc 0.8.39, Osaka, OpenZeppelin 5.7.0, EntryPoint v0.7.0 (`docs/engineering/setup-report.md`) |
 | OPEN-03 (**resolvido: D63**) | Tipos de ativo nas contrapartidas on-chain | — | ERC-20 + ERC-721 |
 | OPEN-04 (**resolvido: D64**) | Taxa aplicada | — | fotografada na criação |
 | OPEN-05 (**resolvido: D65, D69**) | Valor de `MAX_FEE_BPS` | — | teto = taxa inicial = 100 bps |
@@ -45,7 +59,8 @@ Resolvidos em 2026-12-11: OPEN-15 (**D84**, smart account com passkey), OPEN-16 
 ## OPEN: consequências da D81 e da D84
 
 Resolvidos em 2026-12-11: OPEN-19 (**D86**), OPEN-20 (**D87**), OPEN-22 (**D88**), OPEN-23 (**D89**); PROP-17 e
-PROP-18 aprovadas (**D90**). Continuam abertos OPEN-21 (precompile P-256, a conferir nas versões) e OPEN-24 (abaixo).
+PROP-18 aprovadas (**D90**). OPEN-21 **resolvida pela D138**: Besu e Anvil em Osaka, com o precompile P-256
+conferido por teste. OPEN-24 resolvida pela D107.
 
 | ID | Assunto | Por que importa |
 | --- | --- | --- |

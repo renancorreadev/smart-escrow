@@ -206,6 +206,8 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D135 | (P27) **MED durante a negociação:** `Escrow.reversePayment` desfaz **só uma negociação ainda não liquidada** (`Active`, `Ready` ou `Disputed`, com BRL emitido), pelo papel novo `PAYMENT_REVERSER` no HSM. O signer exige ordem de reversão assinada pelo banco e **maker-checker**. O BRL é queimado e o Pix volta **à conta de origem** do Pix de entrada, nunca a uma conta informada pelo comprador. Reabre, de forma restrita, o papel de reversão recusado na revisão externa | devolve à vítima dentro do prazo do MED sem dar à plataforma poder sobre negociação liquidada |
 | D136 | (LLD) Aprovadas PROP-31 a PROP-38: carência também na decisão do árbitro pela entrega; carência em tempo real, sem descontar pausa, com limites de 1 a 30 dias; `groupId` assinado no voucher e igual ao grupo ativo; `reversePayment` bloqueada na pausa; ordem do banco amarrada ao Pix que financiou a negociação; beacons criados só pela factory, com dono Timelock e `VERSION()` na implementação; NFT do recebível travado durante a carência | detalhes que o LLD precisou fixar para a D122, a D133 e a D135 |
 | D137 | (P33) O app **orienta o vendedor a enviar o bem só depois da carência** (mostra `settlementReleaseAt`), e o aceite dos termos deixa explícito que quem envia antes assume o risco de reversão por MED | protege o vendedor sem custo de seguro nem perda direta para a plataforma |
+| D138 | (Infra) Rede Besu do laboratório **recriada em Osaka** (estava em London), com chaves novas dos 4 validadores, `static-nodes.json` e `data-path` novo (`besu/rotate-network.sh`); Anvil também em Osaka. `PUSH0`, `MCOPY` e o precompile P-256 conferidos por `besu/check-evm.sh`. Resolve a OPEN-21 e a rotação da P30 | passkey verificada on-chain a custo baixo; a mesma EVM no compilador, no Anvil e no Besu |
+| D139 | (Base Foundry) solc **0.8.39**, `evm_version` **osaka**, pipeline legado com otimizador e **sem via-IR**, otimizador Yul desligado, OpenZeppelin **5.7.0** (Contracts e Upgradeable), forge-std 1.17.0, Foundry 1.10.1; EntryPoint fixado na **v0.7.0** pela compatibilidade com o módulo ERC-4337 do Safe. Resolve a OPEN-01 (`docs/engineering/setup-report.md`) | versões estáveis e conferidas na lista de bugs; o único bug aberto relevante fica mitigado |
 | D132 | (Infra) Um `compose.yaml` por pasta de serviço (`stack/<servico>/`), juntados por `include` em `stack/compose.yaml`; caminhos relativos à pasta de cada arquivo. Substitui a parte de organização da D126 | o Andromeda passou a aceitar `include` e âncoras, filtrando todos os serviços juntos; cada serviço fica com compose, configuração, scripts e testes no mesmo lugar |
 
 ## Riscos residuais aceitos no MVP (revisar antes de produção)
@@ -243,9 +245,10 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
   política do signer para `PAYMENT_REVERSER` (D135, PROP-35) entra junto com o signer-service.
 - ~~**P29** PoC de assinatura secp256k1 pelo SoftHSM2 via PKCS#11~~ → **fechada em 2026-12-12** (D128):
   `poc/hsm-secp256k1/README.md`.
-- **P30** As chaves privadas dos 4 validadores do Besu de laboratório (`besu/node-N/key`) entraram no commit `a31728d`
-  e estão no GitHub público. Tirar do índice (`git rm --cached`), recriar as chaves da rede do laboratório e registrar
-  a exceção do commit antigo no `.gitleaks.toml`. Impacto baixo (rede só local), mas chave publicada é chave queimada.
+- **P30** As chaves dos 4 validadores do Besu entraram no commit `a31728d`, que está no GitHub público. Já feito em
+  2026-12-12: chaves novas e rede recriada (D138); o commit antigo virou exceção documentada no `.gitleaks.toml`.
+  **Falta, do lado do usuário:** `git rm --cached besu/node-*/key` antes do próximo commit. As chaves novas ainda
+  são rastreadas, e o gitleaks do CI barra o commit se elas forem junto.
 - **P31** Modo de assinatura das imagens com cosign (sem chave, com log público de transparência, ou com chave fora
   do Git), antes de publicar imagens.
 - **P32** Perfil FAPI 2.0 do Keycloak e chaves `private_key_jwt` dos BFFs, junto com a escrow-api.

@@ -22,9 +22,13 @@ regex = '''[A-Za-z0-9+/=]{100,}'''
 tags = ["key", "mongodb"]
 
 [allowlist]
-description = "Dependencias e derivados gerados"
+description = "Dependencias, derivados gerados e o commit com as chaves Besu ja rotacionadas"
 paths = [
   '''(^|/)node_modules/''',
   '''(^|/)package-lock\.json$''',
   '''^docs/architecture/generated/''',
+  '''^lib/''',
 ]
+# a31728d publicou as chaves dos 4 validadores da rede Besu de laboratorio (P30). Elas foram descartadas e a rede
+# recriada com chaves novas em 2026-12-12 (D138). So este commit e excecao: chave nova commitada continua barrada.
+commits = ["a31728dc55c5f23fc02581dd783c865e7b559a63"]

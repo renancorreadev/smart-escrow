@@ -56,11 +56,11 @@ PASS do Mermaid só prova que o diagrama é válido. **Não** prova correção d
 
 | ID | Assunto | Quando resolver |
 | --- | --- | --- |
-| OPEN-01 | Versões fixadas: OpenZeppelin (Contracts e Upgradeable), `solc`, `evm_version` | etapa de configuração (próxima) |
-| OPEN-21 | Precompile P-256 no Anvil e no Besu nas versões escolhidas | etapa de configuração, com teste |
-| — | Versão do `EntryPoint` compatível com o módulo ERC-4337 do Safe e com o bundler do laboratório; versões dos módulos do Safe e relatórios de auditoria | etapa de configuração |
+| ~~OPEN-01~~ | resolvida pela D139 | — |
+| ~~OPEN-21~~ | resolvida pela D138 (P-256 conferido no Besu e no Anvil) | — |
+| — | Bundler compatível com o EntryPoint v0.7.0; relatórios de auditoria dos módulos do Safe | etapa do paymaster |
 | — | `maxCostPerOp` do paymaster e validade da assinatura de patrocínio | depois de medir o gás real |
-| D118 | Confirmar o `minSetback` do `AccessManager` na versão fixada (a factory nasce pausada de qualquer forma) | etapa de configuração, com teste |
+| ~~D118~~ | `minSetback` confirmado: 5 dias no OpenZeppelin v5.7.0, preso por teste de regressão | — |
 | D137 | Texto do aceite dos termos sobre envio antes da carência | revisão jurídica antes de produção |
 | P14 | Prazo e rito de regularização de KYC em `PaymentHeld` | compliance |
 | P24 | Retenção de dados por coleção | compliance |

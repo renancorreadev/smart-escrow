@@ -1,25 +1,25 @@
-# Donos das areas criticas (D45, ADR 0015). Com a regra de protecao da branch main exigindo revisao dos donos
-# e duas aprovacoes, ninguem muda sozinho o que assina, o que custodia ou o que autoriza.
-# Hoje ha um unico dono; a segunda aprovacao exige incluir outra pessoa (ou um time) nas linhas abaixo.
+# Donos das areas criticas (D45, ADR 0015). Com a protecao da branch main exigindo revisao de code owner, ninguem
+# muda sozinho o que assina, o que custodia ou o que autoriza: quem abre o pull request nao conta como aprovacao,
+# entao o outro dono precisa aprovar. Varios donos na mesma linha significam "qualquer um deles" (regra do GitHub).
 
-*                               @renancorreadev
+*                               @renancorreadev @trazorCripto
 
 # O que assina e onde ficam as chaves
-/poc/hsm-secp256k1/             @renancorreadev
-/stack/pki/                     @renancorreadev
-/stack/vault/                   @renancorreadev
+/poc/hsm-secp256k1/             @renancorreadev @trazorCripto
+/stack/pki/                     @renancorreadev @trazorCripto
+/stack/vault/                   @renancorreadev @trazorCripto
 
 # O que autoriza: ACLs de mensageria, papeis de banco e identidade
-/stack/kafka/                   @renancorreadev
-/stack/mongo/                   @renancorreadev
-/stack/keycloak/                @renancorreadev
+/stack/kafka/                   @renancorreadev @trazorCripto
+/stack/mongo/                   @renancorreadev @trazorCripto
+/stack/keycloak/                @renancorreadev @trazorCripto
 
 # Contratos e decisoes de arquitetura
-/contracts/                     @renancorreadev
-/docs/architecture/adr/         @renancorreadev
-/docs/architecture/security/    @renancorreadev
+/contracts/                     @renancorreadev @trazorCripto
+/docs/architecture/adr/         @renancorreadev @trazorCripto
+/docs/architecture/security/    @renancorreadev @trazorCripto
 
 # O proprio pipeline e as regras de varredura
-/.github/                       @renancorreadev
-/.gitleaks.toml                 @renancorreadev
-/.semgrepignore                 @renancorreadev
+/.github/                       @renancorreadev @trazorCripto
+/.gitleaks.toml                 @renancorreadev @trazorCripto
+/.semgrepignore                 @renancorreadev @trazorCripto

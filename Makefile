@@ -3,7 +3,8 @@
 SANDBOX  ?= docker exec andromeda-sbx-smartescrow bash -lc
 STACKCTL ?= $(HOME)/Projetos/Andromeda/backend/data/modules/stack/stackctl smartescrow
 
-.PHONY: help lab-pki lab-up lab-setup lab-smoke lab-ps hsm-poc check secrets-scan sast shellcheck docs-check
+.PHONY: help lab-pki lab-up lab-setup lab-smoke lab-ps hsm-poc besu-check check secrets-scan sast shellcheck \
+	docs-check build test fmt-check lint coverage slither contracts-check
 
 help: ## lista os alvos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -31,8 +32,32 @@ lab-ps: ## estado dos servicos
 hsm-poc: ## PoC P29: provisiona as chaves por papel no SoftHSM2 e verifica
 	$(STACKCTL) exec hsm-poc bash /poc/run.sh
 
+besu-check: ## confere PUSH0, MCOPY e o precompile P-256 na rede Besu (D138)
+	$(SANDBOX) 'cd /workspace && bash besu/check-evm.sh http://node-1:8545'
+
+# ---------------------------------------------------------------- contratos (Foundry, no sandbox)
+build: ## compila os contratos
+	$(SANDBOX) 'cd /workspace && forge build --sizes'
+
+test: ## roda os testes
+	$(SANDBOX) 'cd /workspace && forge test -vvv'
+
+fmt-check: ## confere a formatacao
+	$(SANDBOX) 'cd /workspace && forge fmt --check contracts'
+
+lint: ## forge lint
+	$(SANDBOX) 'cd /workspace && forge lint contracts'
+
+coverage: ## cobertura (resumo)
+	$(SANDBOX) 'cd /workspace && forge coverage --report summary'
+
+slither: ## analise estatica, sem dependencias nem testes
+	$(SANDBOX) 'cd /workspace && forge build --build-info --force >/dev/null && slither . --ignore-compile --filter-paths "lib/|contracts/test/"'
+
+contracts-check: fmt-check lint build test slither ## todos os gates de contratos
+
 # ---------------------------------------------------------------- qualidade (os mesmos gates do CI)
-check: secrets-scan sast shellcheck docs-check ## todos os gates locais
+check: secrets-scan sast shellcheck docs-check contracts-check ## todos os gates locais
 
 secrets-scan: ## gitleaks no historico inteiro
 	$(SANDBOX) 'cd /workspace && gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 .'
@@ -41,7 +66,7 @@ sast: ## semgrep com os mesmos rulesets do CI
 	$(SANDBOX) 'cd /workspace && semgrep scan --error --metrics=off --quiet --config p/default --config p/dockerfile --config p/github-actions --config p/secrets'
 
 shellcheck: ## scripts da stack e da PoC
-	$(SANDBOX) 'cd /workspace && shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh stack/tests/*.sh poc/hsm-secp256k1/*.sh'
+	$(SANDBOX) 'cd /workspace && shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh'
 
 docs-check: ## diagramas Mermaid, DBML e BPMN
 	$(SANDBOX) 'cd /workspace && npm --prefix docs/architecture/tooling run check'

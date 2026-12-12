@@ -111,9 +111,11 @@ jobs:
       - run: forge lint contracts
       - run: forge build --sizes --build-info
       - run: forge test -vvv
-      - uses: crytic/slither-action@b52cc1cbfee9ca3e8722dd5224299d16c9a6b80f # v0.4.2
-        # Filtro de caminhos em slither.config.json: aspas em slither-args chegam literais ao Slither e anulam o
-        # filtro (achado no primeiro run do CI, 2026-12-12).
+      # Slither instalado com a mesma versao do sandbox, em vez da slither-action (que roda num container proprio,
+      # com outra versao, e falhou no CI sem reproduzir localmente). Filtro de caminhos em slither.config.json.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          ignore-compile: true
-          fail-on: low
+          python-version: "3.12"
+      - run: pip install slither-analyzer==0.11.6
+      - name: slither
+        run: slither . --ignore-compile --fail-low

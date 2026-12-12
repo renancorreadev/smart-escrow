@@ -1,6 +1,7 @@
 # 0010: Smart accounts com passkey e gás patrocinado por paymaster
 
-- Status: aceito
+- Status: aceito; **parcialmente substituído pelo 0019**: patrocínio de 5 minutos com teto diário (D119 substitui a
+  D112); controles de recuperação (D120)
 - Data: 2026-12-12
 - Decisores: Renan Correa
 - Requisitos/drivers: D84, D87, D88, D89, D90, D107, D108, D109, D110, D111, D112; ameaças T41, T42, T45, T46, T47

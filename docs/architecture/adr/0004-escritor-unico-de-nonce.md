@@ -2,7 +2,7 @@
 
 - Status: aceito; **complementado** em 2026-12-12: pedidos de tx em dois tópicos com o papel conferido contra o
   tópico de origem (D57); tx-manager e event-indexer também têm outbox próprio na mesma transação (revisão geral
-  R-02, I-O12)
+  R-02, I-O12). **Complementado pelo 0016**: fencing token no lease do nonce (D116, I-O16)
 - Data: 2026-12-11
 - Decisores: Renan Correa
 - Requisitos/drivers: D10, D11, D18, D19, D38, D39, D49; ameaças T17, T18, T22

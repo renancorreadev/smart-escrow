@@ -12,12 +12,14 @@ desenho estabilizar.
 | C3 Componentes (hexagonal) | `c4/workspace.dsl` (views `C3-EscrowApi`, `C3-EscrowApi-Seguranca`, `C3-TxManager`, `C3-EventIndexer`, `C3-AuditService`, `C3-Signer`) | em revisão; validado |
 | C4 Code do tx-manager | `uml/class/tx-manager-code.mmd` + regras em `uml/class/tx-manager-code.md` | em revisão; validado |
 | Estados | `uml/state/negociacao-on-chain.mmd`, `negociacao-off-chain.mmd`, `atestacao.mmd`, `transacao.mmd` | rascunho; validado |
-| Invariantes | `security/invariants.md` (16 on-chain, 14 off-chain, cada uma com o teste) | rascunho |
+| Invariantes | `security/invariants.md` (16 on-chain, 18 off-chain, cada uma com o teste) | rascunho |
 | Revisão geral | `review/2026-12-11-revisao-geral.md` | 10 achados: 7 corrigidos, 3 decididos (D59–D61) |
-| ADRs | `adr/0001` a `adr/0015` (índice em `adr/README.md`) | aceitos; 0001–0008 revisados em 2026-12-12 (0007 parcialmente substituído pelo 0011); nenhum candidato pendente |
+| ADRs | `adr/0001` a `adr/0019` (índice em `adr/README.md`) | aceitos; 0016–0019 da revisão externa de 2026-12-12 |
+| Revisão externa | decisões D113–D122, riscos R1–R5, pendências P27–P29 | registrada em 2026-12-12 |
+| Roteiro do processo | `../engineering/processo-de-design.md` | passo a passo reutilizável em outros projetos |
 | Sequências | `uml/sequence/01` criação (smart account, bundler, paymaster), `02` atestação, `03` reconciliação de nonce, `04` Pix, emissão do BRL, entrega, liquidação e payout, `05` disputa, reembolso e devolução *pull* | sincronizado com o LLD em 2026-12-12; validado |
 | Modelo de dados | `data/model.dbml` (27 coleções em 5 bancos, com `pix_receipts` e `payouts`), `data/kafka-topics.md`, `data/README.md` (classificação e DFD de informação) | sincronizado; validado |
-| Threat model (STRIDE) | `security/threat-model.md` (DFD + 49 ameaças, 13 ativos) | sincronizado com o LLD em 2026-12-12; DFD validado |
+| Threat model (STRIDE) | `security/threat-model.md` (DFD + 52 ameaças, 13 ativos) | sincronizado com o LLD e a revisão externa em 2026-12-12; DFD validado |
 
 ## Princípio do produto
 
@@ -145,14 +147,14 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D76 | O token BRL é **restrito**: só a plataforma emite, só um escrow registrado recebe, nunca sai do escrow, e é queimado no desfecho | não circula, então não vira stablecoin: é o lançamento contábil on-chain do saldo congelado |
 | D77 | **Liquidação:** o escrow queima o BRL (valor líquido e taxa) e emite o evento; o banco faz o Pix ao detentor do NFT, menos a taxa, e lança a taxa para a tesouraria fora da chain. **Reembolso:** queima e Pix de volta ao comprador. Ajusta a D73 (PROP-12): para o BRL, a taxa não é transferência on-chain | o vendedor recebe reais sem precisar de cripto |
 | D78 | Controles da emissão **no contrato:** só para escrow `Active`, com a contrapartida de pagamento pendente, no valor exato e uma única vez | uma chave de emissão roubada não cria dinheiro solto nem paga em dobro |
-| D79 | MVP **só com Pix**; cartão de crédito numa fase seguinte | Pix não tem estorno: o valor congelado é definitivo |
+| D79 | MVP **só com Pix**; cartão de crédito numa fase seguinte | sem chargeback de cartão. **Motivo corrigido pela D113:** o Pix tem devolução por fraude (MED) e bloqueio cautelar; o valor congelado não é definitivo |
 | D80 | Nome e símbolo do token: **BRL** (no código, contrato `BrlToken`); novo papel `BRL_MINTER` no HSM, com endereço e partição Kafka próprios (amplia D39) | — |
 | D81 | (LLD OPEN-17) BRL só é emitido depois de **Pix confirmado** (webhook do Pix, com mTLS e anti-replay) **e conciliado**; o signer confere a prova de conciliação antes de assinar como `BRL_MINTER` | todo BRL tem real congelado por trás; reduz T39 |
 | D82 | (LLD) Aprovadas PROP-14 (emissão via `Escrow.fundPayment`), PROP-15 (`BrlToken` ERC-20 restrito e UUPS) e PROP-16 (pagamento sempre em BRL; entrega em ERC-20 ou ERC-721, depositada pelo vendedor) | — |
 | D83 | (LLD OPEN-18) O BRL tem **6 casas decimais** | precisão para a taxa em bps; o Pix paga em centavos, então o arredondamento ao centavo fica em aberto (PROP-17) |
 | D84 | (LLD OPEN-15) Cada parte usa uma **smart account com passkey** criada para ela. **Antecipa a account abstraction da fase 2 e substitui a D16** | a parte assina com o celular, sem conhecer cripto, e continua sendo ela quem assina (não custodial) |
 | D85 | (LLD OPEN-16) **A D70 está aposentada:** o pagamento é sempre BRL on-chain | um modelo só; nenhum caso do MVP usa as duas contrapartidas off-chain |
-| D86 | (LLD OPEN-19) A prova de conciliação é uma mensagem **assinada pelo sistema de conciliação do banco** sobre (`escrowId`, valor, id do Pix); o signer confere a assinatura com a chave pública desse sistema antes de assinar como `BRL_MINTER` | uma escrow-api comprometida não inventa conciliação; T39 cai para Baixo |
+| D86 | (LLD OPEN-19) A prova de conciliação é uma mensagem **assinada pelo sistema de conciliação do banco** sobre (`escrowId`, valor, id do Pix); o signer confere a assinatura com a chave pública desse sistema antes de assinar como `BRL_MINTER`. **Formato da mensagem substituído pela D114** | uma escrow-api comprometida não inventa conciliação; T39 cai para Baixo |
 | D87 | (LLD OPEN-20) Smart accounts no padrão **ERC-4337** (EntryPoint padrão + bundler + paymaster) | padrão de mercado; contas auditadas disponíveis; trocar de bundler não muda contrato |
 | D88 | (LLD OPEN-22) **Paymaster da plataforma** patrocina o gás das partes, só para chamadas aos contratos do Smart Escrow | a parte nunca precisa de ETH; o patrocínio não serve para outra coisa |
 | D89 | **Atraso ajustado pela D108 (3 dias).** (LLD OPEN-23) Recuperação de passkey perdida pela plataforma, após KYC, com **atraso de 48 h** que a própria conta pode cancelar | o cliente nunca perde tudo; uma troca indevida pode ser cancelada pelo dono durante o atraso |
@@ -169,7 +171,7 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D100 | (LLD) Aprovados: detentor do NFT que não é parte não abre disputa; decidir pela entrega on-chain exige o ativo depositado; a decisão do árbitro dá a entrega off-chain por cumprida; `Refunded` com valor pago = 0 quando o BRL nunca foi emitido; `fundPayment` confere o saldo de BRL recebido | quem disputa é quem negociou; nunca se paga sem o ativo ir ao comprador; o banco sabe quando não há Pix a devolver |
 | D101 | (LLD OPEN-30) O Safe administra os papéis operacionais no `AccessManager`, com `grantDelay` de 48 h em cada um: revogação imediata, concessão efetiva só 48 h depois (`hasRole` devolve falso até lá). O Timelock continua com o `ADMIN_ROLE` | cumpre a D41 com o próprio mecanismo do `AccessManager` |
 | D102 | (LLD) Aprovadas PROP-26 (reemissão só de voucher vencido, nunca de revogado), PROP-28 (allowlist recusa ativo nulo, sem código ou igual ao `BrlToken`) e PROP-29 (migração de upgrade UUPS por `reinitializer` na mesma tx) | negociação cancelada não volta; configuração inválida não entra; migração com falha desfaz o upgrade |
-| D103 | (LLD OPEN-31) Se a versão fixada do `AccessManager` aplicar o `minSetback` às mudanças de `grantDelay`, a janela inicial (concessão ainda imediata por alguns dias após o deploy) é aceita e documentada no runbook do deploy | evita modificar contrato de terceiros; o Safe já exige 2 de 3 |
+| D103 | (LLD OPEN-31) Se a versão fixada do `AccessManager` aplicar o `minSetback` às mudanças de `grantDelay`, a janela inicial (concessão ainda imediata por alguns dias após o deploy) é aceita e documentada no runbook do deploy. **Substituída pela D118** | evita modificar contrato de terceiros; o Safe já exige 2 de 3 |
 | D104 | (LLD) Aprovados: KYC do destino conferido também no mint do NFT; `approve` e `setApprovalForAll` do NFT sem restrição; `InvalidAccount` para endereço nulo e `revokeKyc` idempotente no `IdentityRegistry`; `AuditAnchor` começa a sequência em 1; `BrlToken` recusa mint de zero | regras explícitas e testáveis; a restrição do NFT fica toda na transferência |
 | D105 | (LLD PROP-27, **rejeitada**, decidido pelo assistente a pedido do usuário) A devolução da entrega vai sempre para o próprio vendedor: `withdrawReturnedDelivery()` sem parâmetro de destino | se o bloqueio do token for sanção ou ordem judicial, redirecionar o ativo para outro endereço contornaria o congelamento do emissor |
 | D106 | (LLD) Em `reassignArbiter`, o substituto precisa ser diferente do árbitro atual | troca que não troca nada é recusada |
@@ -178,15 +180,30 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D109 | Papel `RECOVERY_GUARDIAN` no HSM (guardião de recuperação de cada conta), com maker-checker e passkeys dos aprovadores conferidas pelo signer, como na D40 | a escrow-api comprometida não toma contas de clientes |
 | D110 | `EscrowPaymaster` no modelo **verifying**: só patrocina `UserOperation` com assinatura de patrocínio do papel `PAYMASTER_SIGNER` no HSM; o signer aplica a política (destino, seletor, simulação, limites por conta, pausa) | independe do formato de chamada da conta; política testável no signer |
 | D111 | (LLD PROP-30) `EscrowPaymaster` **imutável**; troca do signer de patrocínio, teto de custo e saques do depósito via Timelock | lógica mínima, sem proxy para proteger |
-| D112 | Assinatura de patrocínio do paymaster vale por **30 minutos** | folga para o usuário concluir a operação; a janela depois de uma pausa ou de vazamento da chave fica registrada na T41 |
+| D112 | Assinatura de patrocínio do paymaster vale por **30 minutos**. **Substituída pela D119** | folga para o usuário concluir a operação; a janela depois de uma pausa ou de vazamento da chave fica registrada na T41 |
+| D113 | (Revisão externa) **Carência entre o Pix de entrada e o settle:** a negociação só liquida depois de N dias contados da confirmação do Pix que financiou o BRL. O valor de N e o tratamento de um MED ou bloqueio cautelar que chegue **durante** a carência estão na P27. Contestação que chegue **depois** do payout é perda da plataforma, coberta por provisão | o MED pode devolver o Pix de entrada; sem carência, o banco já teria pago o vendedor quando a contestação chegar |
+| D114 | (Revisão externa) A prova de conciliação passa a ser uma mensagem tipada no estilo EIP-712: domínio (nome, versão, `chainId`, endereço do `BrlToken`), finalidade (`FUND_PAYMENT`), `escrow`, valor, id end-to-end do Pix, emissão e validade. O signer recusa prova vencida, de outro domínio ou com id de Pix já usado. Substitui o formato da D86 | uma prova não vale em outra rede, para outro escrow ou depois de vencida |
+| D115 | (Revisão externa) **Job diário de lastro:** `totalSupply` do BRL num bloco de referência + payouts ainda não confirmados = saldo congelado na conta bolsão. Divergência gera alerta crítico e o signer suspende o papel `BRL_MINTER` até a reconciliação | transforma a I-O13 numa checagem que roda sozinha (nova I-O15) |
+| D116 | (Revisão externa) **Fencing token no lease do nonce:** cada claim do lease (D11) recebe uma época crescente. Gravações do tx-manager são condicionais à época atual, e o signer recusa pedido com época menor que a maior já vista para aquele endereço | um tx-manager travado que perdeu o lease não assina nem grava com nonce velho (nova I-O16) |
+| D117 | (Revisão externa) **Ledger de partidas dobradas** na fase do núcleo financeiro, com contas para conta bolsão congelada, obrigações de payout, taxa, devoluções e provisão de fraude. Até lá, `pix_receipts` e `payouts` são a fonte | contabilidade auditável do BRL como ativo contábil, não só como ERC-20 |
+| D118 | (Revisão externa) A `EscrowFactory` **nasce pausada** no bootstrap. O unpause só é agendado no Timelock depois que um script de verificação on-chain passar: `grantDelay`, papéis, admin de cada alvo e ausência de poder do deployer. Substitui a D103 | não existe janela operacional com concessão imediata; o unpause de 48 h já passa do `minSetback` |
+| D119 | (Revisão externa) Assinatura de patrocínio do paymaster vale por **5 minutos**, renovada pelo app. Teto global on-chain: o depósito do paymaster no `EntryPoint` fica pequeno e é recarregado uma vez por dia; os limites por conta e por operação continuam no signer. Substitui a D112 | uma operação que reverte (por pausa, por exemplo) ainda consome gás do paymaster; a perda máxima por dia fica limitada pelo depósito |
+| D120 | (Revisão externa) **Recuperação de conta:** aviso ao cliente em pelo menos dois canais quando a recuperação começa; enquanto ela está pendente, o signer não patrocina operações nem emite voucher para a conta. O modelo de confiança passa a dizer que **o uso da conta é não custodial, mas a recuperação é controlada pelo banco**. Limite de recuperações por período não foi adotado | o dono percebe e cancela; o atacante não aproveita a janela, porque a conta não tem ETH para operar sem patrocínio |
+| D121 | (Revisão externa) **DevSecOps:** Gitleaks, Semgrep, Slither e assinatura de imagem com cosign desde o primeiro commit, em CI/CD no GitHub Actions com actions fixadas por SHA. Vault PKI antes da homologação; Vault Transit nos campos classificados como CONFIDENCIAL antes da homologação; unseal de produção antes da produção. Fecha o R3 | o maior risco do threat model é perder o controle do software |
+| D122 | (Revisão externa) **Beacon versionado por grupo já no MVP:** a factory mantém um registro de grupos, cada um com o seu `UpgradeableBeacon` e uma versão. Cada escrow nasce no grupo ativo e fica preso a ele; upgrade, criação de grupo e troca do grupo ativo passam pelo Timelock. O desenho detalhado volta ao LLD (P28). Complementa a D20 e o ADR 0002 | um upgrade com defeito atinge um grupo, e não todas as negociações; a versão de cada escrow fica rastreável |
 
 ## Riscos residuais aceitos no MVP (revisar antes de produção)
 
-- **R1** Sem Vault PKI: os certificados mTLS do laboratório são estáticos. Um certificado vazado vale até expirar.
-- **R2** Sem Vault Transit: dados pessoais no MongoDB dependem só da criptografia em repouso do banco.
-- **R3** Sem varredura de segredos, SAST nem assinatura de imagem. As duas aprovações (D45) cobrem a mudança de
-  código no signer, nos contratos e nas políticas; uma **dependência** comprometida ainda passa só pelo SCA (D30).
-- **R4** Auto-unseal do Vault via HSM (PKCS#11) é recurso Enterprise. O laboratório usa modo dev; produção exige ADR.
+- **R1** Sem Vault PKI no laboratório: os certificados mTLS são estáticos. Um certificado vazado vale até expirar.
+  **Prazo: antes da homologação (D121).**
+- **R2** Sem Vault Transit no laboratório: dados pessoais no MongoDB dependem só da criptografia em repouso do banco.
+  **Prazo: antes da homologação, nos campos CONFIDENCIAL (D121).**
+- ~~**R3** Sem varredura de segredos, SAST nem assinatura de imagem~~ → **fechado pela D121** (ADR 0017): Gitleaks,
+  Semgrep, Slither e cosign desde o primeiro commit.
+- **R4** Auto-unseal do Vault via HSM (PKCS#11) é recurso Enterprise. O laboratório usa modo dev. **Prazo: antes da
+  produção (D121).**
+- **R5** Fraude no Pix de entrada contestada **depois** do payout (MED fora da carência): perda da plataforma, coberta
+  por provisão (D113).
 
 ## Hipóteses a confirmar
 
@@ -200,6 +217,14 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 - **P25** Decisões em aberto do LLD dos contratos: `solidity/decisions-open.md`.
 - ~~**P26** Artefatos defasados em relação ao token BRL e às smart accounts~~ → **fechada em 2026-12-12**: sequências
   01, 04 e 05 reescritas; coleções `pix_receipts` e `payouts` no modelo de dados; C4 e threat model sincronizados.
+- **P27** Carência da D113 (negócio e compliance): valor de N; onde ela vive (no `settle` on-chain, com valor fixado
+  na criação como a taxa, ou só no payout off-chain); e o que acontece quando um MED ou bloqueio cautelar chega
+  **durante** a carência. Hoje nenhum caminho do contrato devolve o BRL nesse caso: só o reembolso depois do prazo ou
+  a decisão do árbitro, e a plataforma não abre disputa.
+- **P28** Voltar ao LLD para a D122: registro de grupos na factory, endereço CREATE2 que depende do beacon do grupo
+  (D25), validação do emissor no indexer, storage ERC-7201 da factory e a carência da P27, se ela for on-chain.
+- **P29** Antes de qualquer código Java: PoC de assinatura secp256k1 pelo SoftHSM2 via PKCS#11, com normalização do
+  `s` baixo e cálculo do `v` de recuperação na aplicação (proposta pelo revisor externo; a numeração dele não é a nossa).
 
 ## Validar e visualizar
 

@@ -1,6 +1,7 @@
 # 0009: Pagamento por Pix com token de recibo BRL restrito
 
-- Status: aceito
+- Status: aceito; **complementado pelo 0016**: o Pix tem MED, então há carência antes do settle (D113); a prova de
+  conciliação ganha domínio e validade (D114, substitui o formato da D86); lastro conferido todo dia (D115)
 - Data: 2026-12-12
 - Decisores: Renan Correa
 - Requisitos/drivers: D75, D76, D77, D78, D79, D80, D81, D82, D83, D85, D86, D90, D91, D100; ameaças T39, T40, T43, T44;

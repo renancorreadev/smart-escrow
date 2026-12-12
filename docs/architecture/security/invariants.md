@@ -43,6 +43,10 @@
 | I-O13 | **Lastro do BRL:** `totalSupply` do BRL = reais congelados na conta bolsão para negociações não encerradas. **Só a conciliação do banco garante** (OPEN-17) | T39, T40 | conciliação diária com alerta de divergência; raiz da conciliação ancorada na auditoria |
 | I-O14 | **Pagamento em reais segue o desfecho:** todo `Settled` gera exatamente um Pix ao detentor, e todo `Refunded` um Pix de volta ao comprador | T40 | evento indexado sem Pix correspondente após o prazo gera alerta; o `eventId` deduplica o Pix |
 | I-O12 | **Auditoria de todos os serviços no mesmo commit:** escrow-api, tx-manager e event-indexer gravam eventos de auditoria no próprio outbox | T22 | crash entre mudar o estado e publicar não perde o evento |
+| I-O15 | **Lastro global conferido todo dia:** `totalSupply` do BRL no bloco de referência + payouts não confirmados = saldo congelado na conta bolsão; divergência suspende o `BRL_MINTER` (D115) | T39, T40, T43 | divergência simulada gera alerta e o signer recusa a próxima emissão |
+| I-O16 | **Época do lease manda:** nenhuma gravação nem assinatura acontece com época menor que a maior já vista para o endereço (D116) | T17, T51 | tx-manager pausado perde o lease, volta e tem a gravação e a assinatura recusadas |
+| I-O17 | **Prova de conciliação usada uma vez, no domínio certo:** o signer só assina `fundPayment` com prova válida, do domínio da rede atual, finalidade `FUND_PAYMENT` e id de Pix nunca usado (D114) | T39, T43 | prova vencida, de outro `chainId`, de outro escrow e repetida são recusadas |
+| I-O18 | **Conta em recuperação não opera patrocinada:** com recuperação pendente, o signer não assina patrocínio nem voucher para a conta (D120) | T42 | pedido de patrocínio durante a recuperação é recusado |
 
 ## Fora do escopo das invariantes
 

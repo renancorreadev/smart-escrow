@@ -1,6 +1,7 @@
 # 0015: Controle da cadeia de suprimento de software
 
-- Status: aceito
+- Status: aceito; **parcialmente substituído pelo 0017** (varredura de segredos, SAST e assinatura de imagem entram
+  no primeiro commit; R3 fechado)
 - Data: 2026-12-12
 - Decisores: Renan Correa
 - Requisitos/drivers: D30, D45; risco residual R3; ameaças T34, T35, T46

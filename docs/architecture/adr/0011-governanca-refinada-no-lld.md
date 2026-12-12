@@ -1,6 +1,7 @@
 # 0011: Refinamentos de governança decididos no LLD
 
-- Status: aceito
+- Status: aceito; **parcialmente substituído pelo 0019**: a factory nasce pausada e só despausa depois da
+  verificação on-chain (D118 substitui a D103)
 - Data: 2026-12-12
 - Decisores: Renan Correa
 - Requisitos/drivers: D68, D91, D96, D97, D101, D103; ameaças T16, T30, T48, T49

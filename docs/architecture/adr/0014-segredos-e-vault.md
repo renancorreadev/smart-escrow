@@ -1,6 +1,6 @@
 # 0014: Segredos: Vault com credenciais dinâmicas do MongoDB; chaves de blockchain só no HSM
 
-- Status: aceito
+- Status: aceito; complementado pelo 0017 (R1 e R2 antes da homologação, R4 antes da produção)
 - Data: 2026-12-12
 - Decisores: Renan Correa
 - Requisitos/drivers: D4, D27; riscos residuais R1, R2, R4; ameaças T19, T36

@@ -1,7 +1,7 @@
 ---
 id: contracts/core-invariants
 number: 10
-title: "test: invariantes do núcleo com handler"
+title: "Invariantes do núcleo com handler"
 milestone: M3
 labels: [seguranca]
 adrs: ["0008", "0009", "0016", "0018"]

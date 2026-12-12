@@ -1,7 +1,7 @@
 ---
 id: contracts/core-audit
 number: 11
-title: "auditoria independente do núcleo (M1–M3)"
+title: "Auditoria independente do núcleo (M1–M3)"
 milestone: M3
 labels: [seguranca]
 adrs: ["0017"]

@@ -2,14 +2,14 @@
 id: contracts/roadmap
 number: 14
 kind: epic
-title: "Roadmap: implementação dos contratos"
+title: "Implementação dos contratos"
 labels: [epico]
 adrs: ["0021", "0023"]
 status: in-progress
 pr: null
 ---
 
-Visão geral da implementação dos contratos do Smart Escrow. O progresso por marco também aparece em [Milestones](https://github.com/renancorreadev/smart-escrow-contracts/milestones).
+Visão geral da implementação dos contratos do Smart Escrow. O quadro com status e linha do tempo está no [board do projeto](https://github.com/users/renancorreadev/projects/6); o progresso por marco, em [Milestones](https://github.com/renancorreadev/smart-escrow-contracts/milestones).
 
 ## Como se lê
 

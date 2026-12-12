@@ -1,6 +1,6 @@
 name: Bug
 description: Falha na stack do laboratório, nos scripts, na esteira ou na documentação.
-title: "fix(<escopo>): "
+title: "[BUG] - "
 labels: [bug]
 body:
   - type: markdown

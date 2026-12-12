@@ -1,7 +1,7 @@
 ---
 id: contracts/brl-token
 number: 5
-title: "feat(brl): BrlToken"
+title: "BrlToken"
 milestone: M2
 labels: [contrato]
 adrs: ["0009", "0016"]

@@ -1,10 +1,10 @@
 ---
 id: contracts/base
 number: 2
-title: "feat: base compartilhada (tipos, erros, eventos, papéis, interfaces)"
+title: "Base compartilhada (tipos, erros, eventos, papéis, interfaces)"
 milestone: M1
 labels: [contrato]
-adrs: ["0001", "0002", "0007", "0008", "0011", "0022"]
+adrs: ["0022", "0001", "0002", "0007", "0008", "0011"]
 depends_on: []
 status: in-progress
 pr: https://github.com/renancorreadev/smart-escrow-contracts/pull/16

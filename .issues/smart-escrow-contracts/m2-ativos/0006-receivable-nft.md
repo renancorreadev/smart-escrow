@@ -1,7 +1,7 @@
 ---
 id: contracts/receivable-nft
 number: 6
-title: "feat(receivable): ReceivableNFT"
+title: "ReceivableNFT"
 milestone: M2
 labels: [contrato]
 adrs: ["0008", "0009", "0016"]

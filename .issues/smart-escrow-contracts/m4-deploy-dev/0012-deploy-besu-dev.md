@@ -1,7 +1,7 @@
 ---
 id: contracts/deploy-dev
 number: 12
-title: "feat(deploy): bootstrap, script e implantação no Besu dev"
+title: "Deploy no Besu dev (bootstrap e script)"
 milestone: M4
 labels: [deploy]
 adrs: ["0007", "0011", "0019", "0022", "0023"]

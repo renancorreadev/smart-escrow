@@ -2,7 +2,24 @@
 
 O desenvolvimento é rastreado em dois lugares que não divergem: aqui no repositório e nas issues do GitHub. **O arquivo é a fonte da verdade** (D155, D156); o GitHub é sincronizado a partir dele.
 
-O progresso por marco e por ADR está em [INDEX.md](INDEX.md), que é gerado: não edite à mão.
+O progresso por marco e por ADR está em [INDEX.md](INDEX.md), que é gerado: não edite à mão. O quadro com status,
+responsáveis e linha do tempo está no [board do GitHub Projects](https://github.com/users/renancorreadev/projects/6).
+
+## Título das issues (D159)
+
+No GitHub, toda issue começa pela decisão que ela implementa:
+
+| Tipo | Título publicado | Exemplo |
+| --- | --- | --- |
+| entrega | `[ADR-NNNN] - <title>` | `[ADR-0009] - BrlToken` |
+| épico | `[ROADMAP] - <title>` | `[ROADMAP] - Implementação dos contratos` |
+| bug, achado de segurança (abertos no site) | `[BUG] - …`, `[SEC] - …` ou `[ADR-NNNN] - …` | `[SEC] - reentrância no settle` |
+
+O prefixo é **gerado pelo script**, e não escrito no arquivo:
+- o `title` do arquivo fica sem prefixo;
+- o ADR do título é o **primeiro** da lista `adrs` (o ADR principal); os outros continuam como labels `adr:NNNN`.
+
+O título do PR é outro: segue Conventional Commits (`feat(brl): …`), porque é dele que saem a versão e o changelog.
 
 ## Estrutura
 
@@ -24,10 +41,10 @@ O progresso por marco e por ADR está em [INDEX.md](INDEX.md), que é gerado: n�
 ---
 id: contracts/brl-token          # estável; vira o marcador da issue no GitHub
 number: 5                        # null até o sync criar a issue
-title: "feat(brl): BrlToken"     # Conventional Commits, como o PR
+title: "BrlToken"                # sem prefixo; no GitHub vira "[ADR-0009] - BrlToken"
 milestone: M2                    # chave do repo.yml; a pasta precisa ser a do marco
 labels: [contrato]
-adrs: ["0009", "0016"]           # viram labels adr:0009, adr:0016 (texto, com aspas)
+adrs: ["0009", "0016"]           # o primeiro é o principal (vai no título); todos viram labels adr:NNNN
 depends_on: [contracts/base]     # ids de outras issues
 status: todo                     # todo | in-progress | done (o sync atualiza)
 pr: null                         # link do PR; obrigatório com status done

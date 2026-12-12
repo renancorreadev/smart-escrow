@@ -1,10 +1,10 @@
 ---
 id: contracts/escrow-dispute
 number: 9
-title: "feat(escrow): disputa, reversão e reembolso"
+title: "Escrow: disputa, reversão e reembolso"
 milestone: M3
 labels: [contrato]
-adrs: ["0007", "0008", "0016"]
+adrs: ["0008", "0007", "0016"]
 depends_on: [contracts/escrow-value]
 status: todo
 pr: null

@@ -29,6 +29,9 @@ ABI e os endereços por pacote versionado, e não pelo código dos contratos (AD
 - Nenhuma chave, senha, PIN, token ou certificado em arquivo versionado. O material do laboratório é gerado por
   `stack/pki/gen-lab-pki.sh` em `stack/pki/out/` e `stack/secrets/` (ignorados). Chave de assinatura on-chain só no HSM.
 - Tudo que é código fica em inglês (rotas, campos, eventos, enums, funções, tópicos); documentação em português.
+- Comentários de código também em inglês, escritos corretamente: NatSpec, comentários de linha, mensagens de
+  `assert`/`require` e comentários de configuração (`foundry.toml`, workflows, scripts) (D160). Português só em
+  `docs/`, `.issues/`, PRs, issues e templates de issue.
   Use **Negociação** e **Contrapartida**, nunca "perna" ou "obrigação".
 - Imagens com tag fixa; actions do GitHub fixadas por SHA; dependências com versão exata e lockfile.
 - Nada de broadcast fora do ambiente **dev** (Besu do laboratório; Anvil só para teste local). homolog e prod

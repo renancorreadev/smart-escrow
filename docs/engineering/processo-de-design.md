@@ -109,8 +109,17 @@ Três regras valem para todas as etapas:
 ### Etapa 5: convenções de nomes
 
 - **Objetivo:** vocabulário único antes de escrever sequências e código.
-- **Como:** documentação em português; tudo que vira código (rotas, campos, eventos, enums, funções, tópicos) em
-  inglês. Nomes de negócio aprovados pelo usuário, com glossário. Rotas no plural, sub-recurso em vez de verbo.
+- **Como:**
+  - **Idioma:** documentação em português; tudo que vira código (rotas, campos, eventos, enums, funções, tópicos)
+    em inglês.
+  - **Comentários de código também em inglês**, escritos corretamente:
+    - NatSpec, comentários de linha e de bloco;
+    - mensagens de `assert` e `require`;
+    - comentários de configuração (`foundry.toml`, workflows, scripts).
+
+    Português fica só no que é lido fora do código: `docs/`, `.issues/`, PRs, issues e templates de issue.
+  - **Nomes de negócio** aprovados pelo usuário, com glossário.
+  - **Rotas** no plural, com sub-recurso em vez de verbo.
 - **Artefatos:** seção "Convenções de nomes" no README, tabela de rotas e `glossary.md`.
 - **Pronto quando:** nenhum termo tem dois nomes.
 
@@ -306,7 +315,8 @@ Três regras valem para todas as etapas:
      labels, **ADRs**, dependências, status e PR. O `INDEX.md` gerado mostra o progresso por marco e por ADR.
   4. **Sync automático** (`issues-sync`): cria e atualiza issues, marcos e labels `adr:NNNN` e `marco:Mx`; traz o
      status (PR aberto → em andamento, fechada → feita); importa para `inbox/` o que foi aberto pelo site; devolve
-     os arquivos por PR.
+     os arquivos por PR. Cada repositório de serviço tem um `issues-notify.yml` que dispara o sync por
+     `repository_dispatch` quando uma issue ou PR dele muda, para o status chegar em minutos (D161).
   5. **Épico fixado** por repositório, templates de issue (entrega, bug, achado de segurança) e de PR com
      `Closes #n`. Falha explorável em código implantado vai por security advisory privado.
 - **Skills:** `solidity-low-level-design` (matriz de rastreabilidade), `solidity-testing`, `btt`.
@@ -324,7 +334,7 @@ O laço que se repete para cada issue, do primeiro contrato ao último serviço:
    - testes: `solidity-testing`, `foundry` e `btt`.
 3. **Conferir o LLD** da função. Uma divergência vira decisão registrada antes do código, nunca depois.
 4. **Árvore BTT e testes** com os nomes da matriz de rastreabilidade, e fuzz nos parâmetros de valor e de tempo.
-5. **Implementar a menor mudança** que faz os testes passarem, com NatSpec.
+5. **Implementar a menor mudança** que faz os testes passarem, com NatSpec e comentários em inglês correto.
 6. **Gates no sandbox:** fmt, lint, build, test, coverage e Slither.
 7. **Revisão de segurança do diff**, numa etapa separada da implementação:
    - `differential-review` e `solidity-auditor`;
@@ -379,7 +389,7 @@ comando.
    - *Item closed* → Done;
    - *Pull request merged* → Done;
    - *Item reopened* → In progress.
-5. **Settings → Manage access:** a segunda conta com **Write**, e ela precisa aceitar o convite.
+5. **Settings → Manage access:** a segunda conta com **Write**. O acesso vale na hora, sem convite para aceitar.
 6. Visões por Status (board), por Milestone (tabela, com as labels `adr:*`) e Roadmap por Milestone.
 
 Projeto de conta pessoal só aceita automação pela API com token clássico de escopo `project`; o fine-grained e o
@@ -418,7 +428,7 @@ Renomear um job sem atualizar a proteção trava todos os PRs: o check antigo fi
 
 | Segredo | Onde | Para quê | Permissões |
 | --- | --- | --- | --- |
-| `ISSUES_SYNC_TOKEN` | principal | `issues-sync` | fine-grained PAT (ou GitHub App) só nos repositórios do projeto: Issues RW, Pull requests RW, Contents RW, Metadata R |
+| `ISSUES_SYNC_TOKEN` | principal **e** cada repositório de serviço | `issues-sync` no principal; `issues-notify` nos serviços (avisa o principal por `repository_dispatch`, D161) | fine-grained PAT (ou GitHub App) só nos repositórios do projeto: Issues RW, Pull requests RW, Contents RW, Metadata R |
 | `RELEASE_PLEASE_TOKEN` | cada repositório | PR de release que dispara os checks | GitHub App com Contents e Pull requests RW |
 
 O `GITHUB_TOKEN` do Actions não serve para esses dois: não escreve em outro repositório, e um PR aberto com ele
@@ -434,6 +444,7 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 | `.github/workflows/ci.yml` | jobs do que existe no projeto; manter os nomes iguais aos da proteção |
 | `.github/workflows/reusable-*.yml` | nada (são genéricos); os serviços chamam por SHA |
 | `.github/workflows/{release-please,release-bom,issues-sync}.yml` | nada além do nome do repositório nas mensagens |
+| `.github/workflows/issues-notify.yml` (em cada serviço) | o repositório principal que recebe o `repository_dispatch` |
 | `.github/scripts/{ci_summary.py,protect-main.sh}` | repositório padrão no `protect-main.sh` |
 | `.github/{CODEOWNERS,branch-protection.json}` | contas e áreas críticas; lista de checks |
 | `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md` | links do advisory e do índice |
@@ -451,7 +462,8 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 2. Ligá-lo como submódulo no principal (`services/<servico>` ou `blockchain/contracts`).
 3. CI chamando os workflows reutilizáveis do principal por SHA; templates; `CODEOWNERS`; release-please.
 4. Primeiro PR com o CI verde; então aplicar `branch-protection.json` e a configuração de merge.
-5. Ambientes, `RELEASE_PLEASE_TOKEN`, o repositório no `ISSUES_SYNC_TOKEN` e o link com o board do projeto.
+5. Ambientes, `RELEASE_PLEASE_TOKEN`, o repositório no `ISSUES_SYNC_TOKEN` (o mesmo token, guardado também como
+   segredo do serviço), o workflow `issues-notify.yml` e o link com o board do projeto.
 6. `.issues/<projeto>-<servico>/repo.yml` com os marcos, issues como arquivos, `make issues-index` e PR no
    principal.
 
@@ -496,6 +508,10 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 - **Separe o "desenho alvo" do "MVP".** O desenho completo continua sendo o alvo; a implementação entra em fases.
 - **Decida a estrutura de repositórios antes do primeiro código.** Passar de monorepo para meta-repo depois da
   base pronta custou a extração com histórico, o remapeamento do CI e quatro PRs de reorganização.
+- **Defina o idioma dos comentários antes do primeiro código.** No Smart Escrow, a regra dizia "código em inglês",
+  mas não falava dos comentários; o primeiro PR de contrato saiu com NatSpec em português e teve de ser refeito.
+  Regra: comentários, NatSpec, mensagens de `assert` e comentários de configuração em inglês correto; português só
+  em `docs/`, `.issues/`, PRs e issues.
 - **A matriz de rastreabilidade do LLD vira o backlog.** Com os nomes dos testes já definidos, cada issue nasce com
   a definição de pronto escrita.
 
@@ -553,7 +569,7 @@ Design:
 - [ ] C1 e C2 validados no Structurizr
 - [ ] Threat model com riscos residuais com prazo
 - [ ] C3 e C4 Code do componente mais delicado
-- [ ] Convenções de nomes e glossário
+- [ ] Convenções de nomes e glossário, com o idioma do código **e dos comentários** (inglês) definido
 - [ ] Sequências com caminhos de erro
 - [ ] Estados e invariantes com teste previsto
 - [ ] ADRs do que estabilizou

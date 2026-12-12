@@ -59,7 +59,9 @@ pr: null                         # link do PR; obrigatório com status done
 1. **Planejar:** criar o arquivo na pasta do marco, com `number: null`, e rodar `make issues-index`. O PR no `smart-escrow` passa pelo check `entregas (.issues)`.
 2. **Publicar:** no merge, o `issues-sync` cria a issue, as labels e o marco no repositório, e devolve o número por PR (o arquivo é renomeado para `NNNN-slug.md`).
 3. **Implementar:** o PR no repositório do serviço diz `Closes #n`. Com o PR aberto, o sync marca `in-progress`.
-4. **Entregar:** no merge, a issue fecha. O sync marca `done` com o link do PR, atualiza o épico e o `INDEX.md`.
+4. **Entregar:** no merge, a issue fecha, e o board a leva para *Done*. O `issues-notify` do repositório do serviço
+   avisa o `smart-escrow` (D161), e em minutos o sync marca `done` com o link do PR, atualiza o épico e o `INDEX.md`,
+   e abre o PR `chore(issues): …` com os arquivos.
 5. **Fechar o marco:** o release-please gera a versão `vX.Y.Z`, e a BOM do sistema aponta para ela.
 
 Uma issue aberta pelo site (bug, achado de segurança) é importada para `inbox/` no próximo sync. Depois disso ela é editada no arquivo: o que for mudado no site é sobrescrito.

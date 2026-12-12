@@ -1,8 +1,8 @@
 # Banco: simulador de Pix, conciliacao assinada, payout, MED e KYC (D129). Dubles dos sistemas externos do banco
-# (C1); webhooks vao para a escrow-api. Codigo em simulators/bank-sim. Caminhos relativos a stack/bank-sim/.
+# (C1); webhooks vao para a escrow-api. Codigo em stack/simulators/bank-sim. Caminhos relativos a stack/bank-sim/.
 services:
   bank-sim:
-    build: ../../simulators/bank-sim
+    build: ../simulators/bank-sim
     image: smartescrow/bank-sim:0.1.0
     hostname: bank-sim
     environment:

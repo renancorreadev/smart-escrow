@@ -61,4 +61,4 @@ partir do Java. Os controles que precisavam funcionar eram:
 
 ## Links
 
-`../../stack/README.md`, `../../poc/hsm-secp256k1/README.md`, `../../simulators/bank-sim/README.md`, ADR 0017.
+`../../../stack/README.md`, `../../../poc/hsm-secp256k1/README.md`, `../../../stack/simulators/bank-sim/README.md`, ADR 0017.

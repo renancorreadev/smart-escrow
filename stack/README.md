@@ -19,7 +19,7 @@ arquivos e aplica o mesmo filtro de segurança a todos os serviços antes de sub
 | `kafka` | `apache/kafka:4.3.2` | — | `kafka/` | KRaft 1 nó; só listener SSL; principal = CN do certificado; ACL por tópico (D57) |
 | `vault` | `hashicorp/vault:1.21.4` | 8210 | `vault/` | modo dev + listener mTLS; login por certificado; credenciais dinâmicas do MongoDB (D27) |
 | `keycloak` | `quay.io/keycloak/keycloak:26.8.2` | 8443 | `keycloak/` | realms `smartescrow-clientes` e `smartescrow-funcionarios`; só HTTPS; sem papéis (D33) |
-| `bank-sim` | build `simulators/bank-sim` | 8445 | `bank-sim/` | dublê do banco: Pix, prova de conciliação EIP-712, payout, MED, KYC |
+| `bank-sim` | build `stack/simulators/bank-sim` | 8445 | `bank-sim/` | dublê do banco: Pix, prova de conciliação EIP-712, payout, MED, KYC |
 | `hsm-poc` | build `poc/hsm-secp256k1` | — | `hsm-poc/` | SoftHSM2 com uma chave secp256k1 por papel (P29) |
 | `structurizr`, `structurizr-cli` | `structurizr/*:2025.11.x` | 8083 | `docs/` | C4 |
 

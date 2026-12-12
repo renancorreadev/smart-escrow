@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Recria a identidade da rede Besu do laboratorio: chaves novas dos 4 validadores (P30), genesis com os hard forks
-# ate Osaka (D138) e static-nodes com os enodes novos. Roda no sandbox: bash besu/rotate-network.sh
-# Nunca imprime chave privada. Depois: docker compose ... down && up (veja besu/README.md).
+# ate Osaka (D138) e static-nodes com os enodes novos. Roda no sandbox: bash stack/besu/rotate-network.sh
+# Nunca imprime chave privada. Depois: docker compose ... down && up (veja stack/besu/README.md).
 set -euo pipefail
 cd "$(dirname "$0")"
 

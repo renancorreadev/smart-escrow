@@ -11,8 +11,7 @@ OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de pr
 | `docs/architecture/` | README com todas as decisões (D), riscos (R) e pendências (P); C4, sequências, estados, dados, threat model, invariantes, ADRs, LLD dos contratos em `solidity/` |
 | `docs/engineering/processo-de-design.md` | roteiro do processo de design, reutilizável em outros projetos |
 | `blockchain/contracts/` | contratos (Foundry): submódulo `smart-escrow-contracts` (D141). Commits e PRs de contrato são feitos lá; aqui só se move o ponteiro |
-| `blockchain/oracles/` | oráculos (futuro), cada um um submódulo `smart-escrow-<x>` |
-| `services/<x>/` | microserviços (escrow-api, tx-manager, event-indexer, audit-service, signer-service): hoje só um `.gitkeep`; cada um vira o submódulo `smart-escrow-<x>` |
+| `services/<x>/` | microserviços (escrow-api, tx-manager, event-indexer, audit-service, signer-service e, quando houver, `oracle-<x>`): hoje só um `.gitkeep`; cada um vira o submódulo `smart-escrow-<x>`. `blockchain/` guarda só código que roda na chain (D146) |
 | `stack/` | laboratório: uma pasta por serviço com o próprio `compose.yaml`, juntadas por `include` em `stack/compose.yaml`; veja `stack/README.md` |
 | `stack/besu/` | rede Besu QBFT do Andromeda (chaves dos nós fora do Git); o módulo Besu do Andromeda monta esta pasta direto. Não use link para ela |
 | `stack/simulators/bank-sim/` | dublê do banco: Pix, conciliação assinada, payout, MED, KYC |

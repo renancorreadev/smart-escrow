@@ -1,11 +1,11 @@
 .DS_Store
 node_modules/
 
-# Foundry: artefatos de compilacao
+# Foundry: artefatos de compilacao e broadcasts das redes de laboratorio (em qualquer projeto do monorepo)
 out/
 cache/
-broadcast/*/31337/
-broadcast/*/1337/
+**/broadcast/*/31337/
+**/broadcast/*/1337/
 
 # Variaveis de ambiente locais (RPCs, chaves): nunca no Git
 .env
@@ -14,3 +14,6 @@ broadcast/*/1337/
 
 # Python
 __pycache__/
+
+# Area de trabalho do scripts/repos/extract-contracts.sh (repositorio extraido antes do push)
+.extract/

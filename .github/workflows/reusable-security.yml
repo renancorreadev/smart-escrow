@@ -1,0 +1,99 @@
+# Esteira reutilizavel de seguranca (D121, D141): gitleaks no historico inteiro e SAST com semgrep. Todo repositorio
+# do smart-escrow (principal e servicos) chama esta, fixada por SHA:
+#
+#   jobs:
+#     seguranca:
+#       uses: renancorreadev/smart-escrow/.github/workflows/reusable-security.yml@<sha>
+#       with:
+#         ci-ref: <o mesmo sha>
+#
+# Cada repositorio mantem o proprio .gitleaks.toml (regras e excecoes) e .semgrepignore.
+name: reusable-security
+
+on:
+  workflow_call:
+    inputs:
+      gitleaks-config:
+        type: string
+        default: .gitleaks.toml
+      semgrep-configs:
+        description: rulesets do semgrep, separados por espaco
+        type: string
+        default: p/default p/dockerfile p/github-actions p/secrets
+      ci-repository:
+        type: string
+        default: renancorreadev/smart-escrow
+      ci-ref:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SUMMARY: ${{ github.workspace }}/.smart-escrow-ci/.github/scripts/ci_summary.py
+
+jobs:
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # historico inteiro: segredo removido continua no historico
+          persist-credentials: false
+      - name: ci_summary.py (versao fixada)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.ci-repository }}
+          ref: ${{ inputs.ci-ref }}
+          path: .smart-escrow-ci
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: instalar gitleaks 8.30.1 (checksum conferido)
+        run: |
+          curl -sSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c -
+          tar xzf gitleaks_8.30.1_linux_x64.tar.gz -C "$RUNNER_TEMP" gitleaks
+      - name: gitleaks no historico
+        env:
+          GITLEAKS_CONFIG: ${{ inputs.gitleaks-config }}
+        run: |
+          set +e
+          "$RUNNER_TEMP/gitleaks" git --config "$GITLEAKS_CONFIG" --redact --no-banner --exit-code 1 \
+            --report-format json --report-path "$RUNNER_TEMP/gitleaks.json" .
+          code=$?
+          python3 "$SUMMARY" gitleaks "$RUNNER_TEMP/gitleaks.json" --exit-code "$code"
+          exit "$code"
+
+  semgrep:
+    name: semgrep
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ci_summary.py (versao fixada)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.ci-repository }}
+          ref: ${{ inputs.ci-ref }}
+          path: .smart-escrow-ci
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install semgrep==1.189.0
+      - name: semgrep
+        env:
+          SEMGREP_CONFIGS: ${{ inputs.semgrep-configs }}
+        run: |
+          set +e
+          args=()
+          for c in $SEMGREP_CONFIGS; do args+=(--config "$c"); done
+          semgrep scan --error --metrics=off --json --output "$RUNNER_TEMP/semgrep.json" \
+            --exclude .smart-escrow-ci "${args[@]}"
+          code=$?
+          python3 "$SUMMARY" semgrep "$RUNNER_TEMP/semgrep.json" --exit-code "$code"
+          exit "$code"

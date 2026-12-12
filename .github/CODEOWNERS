@@ -14,8 +14,8 @@
 /stack/mongo/                   @renancorreadev @trazorCripto
 /stack/keycloak/                @renancorreadev @trazorCripto
 
-# Contratos e decisoes de arquitetura
-/contracts/                     @renancorreadev @trazorCripto
+# Contratos, oraculos e decisoes de arquitetura
+/blockchain/                    @renancorreadev @trazorCripto
 /docs/architecture/adr/         @renancorreadev @trazorCripto
 /docs/architecture/security/    @renancorreadev @trazorCripto
 

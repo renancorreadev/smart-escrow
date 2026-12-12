@@ -2,13 +2,13 @@
   "required_status_checks": {
     "strict": true,
     "checks": [
-      { "context": "varredura de segredos (gitleaks)" },
-      { "context": "SAST (semgrep)" },
+      { "context": "seguranca / gitleaks" },
+      { "context": "seguranca / semgrep" },
       { "context": "diagramas e documentacao" },
       { "context": "stack do laboratorio (compose e scripts)" },
       { "context": "simulador do banco" },
       { "context": "PoC do HSM (build)" },
-      { "context": "contratos (fmt, lint, build, test, slither)" }
+      { "context": "contratos / foundry (fmt, lint, build, test, coverage, slither)" }
     ]
   },
   "enforce_admins": true,

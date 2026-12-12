@@ -1,5 +1,8 @@
 # Dependencias e derivados gerados
 node_modules/
+blockchain/contracts/lib/
+blockchain/contracts/out/
+blockchain/contracts/cache/
 docs/architecture/generated/
 # Paginas do Preview: o parser HTML do semgrep falha nelas (erro de analise, nao achado). Sem codigo de producao.
 docs/tutoriais/

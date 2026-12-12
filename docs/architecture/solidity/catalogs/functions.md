@@ -113,10 +113,11 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 
 | Assinatura | Vis. | Mut. | Chamador | Pausa | Fluxo | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `initialize(address accessManager, address factory)` | external | nonpayable | deploy | — | `flows/deploy/` | PROPOSED |
-| `setKyc(address account, uint64 validUntil)` | external | nonpayable | `KYC_REGISTRAR` (`restricted`) | B | `flows/identity-registry/identity-registry` | PROPOSED |
-| `revokeKyc(address account)` | external | nonpayable | `KYC_REGISTRAR` | L | `flows/identity-registry/identity-registry` | PROPOSED |
-| `isVerified(address account) returns (bool)` · `validUntil(address account) returns (uint64)` | external | view | qualquer | — | — | PROPOSED |
+| `constructor(address factory)` — `FACTORY` imutável (previsto no deploy) e `_disableInitializers()` (D162) | — | — | deploy da implementação | — | `flows/deploy/` | IMPLEMENTED |
+| `initialize(address accessManager)` (D162) | external | nonpayable | deploy | — | `flows/deploy/` | IMPLEMENTED |
+| `setKyc(address account, uint64 expiry)` | external | nonpayable | `KYC_REGISTRAR` (`restricted`) | B | `flows/identity-registry/identity-registry` | IMPLEMENTED |
+| `revokeKyc(address account)` | external | nonpayable | `KYC_REGISTRAR` | L | `flows/identity-registry/identity-registry` | IMPLEMENTED |
+| `isVerified(address account) returns (bool)` · `validUntil(address account) returns (uint64)` · `FACTORY() returns (address)` | external | view | qualquer | — | — | IMPLEMENTED |
 
 ## AuditAnchor (UUPS, D73)
 

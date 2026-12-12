@@ -86,9 +86,15 @@ Nenhum campo próprio. `FACTORY` imutável na implementação.
 
 ## IdentityRegistry: `smartescrow.storage.IdentityRegistry`
 
+Slot do namespace: `0x5d4d2bf0e685c4c16d0c1594f1baf8b38ff5d1a3914d3d7ba0aa966956c5c100` (fórmula do ERC-7201, conferida
+por `test_Storage_UsesErc7201Namespace`).
+
 | Campo | Tipo | Unidade | Escrito por | Lido por |
 | --- | --- | --- | --- | --- |
 | `validUntil` | `mapping(address => uint64)` | segundos | `setKyc`, `revokeKyc` | `isVerified` (factory, escrow, NFT) |
+
+`FACTORY` imutável na implementação (endereço previsto no deploy, D162), para consultar a pausa global (D68).
+Storage herdado: `AccessManagedUpgradeable` (namespace `openzeppelin.storage.AccessManaged`) e `Initializable`.
 
 ## AuditAnchor: `smartescrow.storage.AuditAnchor`
 

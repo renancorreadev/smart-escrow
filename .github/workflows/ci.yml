@@ -70,7 +70,7 @@ jobs:
       - name: shellcheck
         run: >-
           shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh
-          stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh
+          stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh .github/scripts/*.sh
 
   bank-sim:
     name: simulador do banco
@@ -112,7 +112,8 @@ jobs:
       - run: forge build --sizes --build-info
       - run: forge test -vvv
       - uses: crytic/slither-action@b52cc1cbfee9ca3e8722dd5224299d16c9a6b80f # v0.4.2
+        # Filtro de caminhos em slither.config.json: aspas em slither-args chegam literais ao Slither e anulam o
+        # filtro (achado no primeiro run do CI, 2026-12-12).
         with:
           ignore-compile: true
           fail-on: low
-          slither-args: --filter-paths "lib/|contracts/test/"

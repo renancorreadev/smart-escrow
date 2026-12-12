@@ -47,4 +47,4 @@ dos contratos num registro de pacotes.
 
 ## Links
 
-ADR 0021, `../solidity/flows/deploy/deploy.md`.
+ADR 0021, [`docs/lld/flows/deploy/deploy.md`](https://github.com/renancorreadev/smart-escrow-contracts/blob/main/docs/lld/flows/deploy/deploy.md).

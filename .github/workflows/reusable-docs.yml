@@ -1,0 +1,65 @@
+# Reusable documentation gate (D164, ADR 0021). Validates every diagram under a docs folder of the calling
+# repository (Mermaid .mmd and ```mermaid blocks in .md, DBML, BPMN) with the same local validator the smart-escrow
+# uses, docs/architecture/tooling/validate.mjs. No external rendering service is used. Always pinned by SHA:
+#
+#   jobs:
+#     docs:
+#       uses: renancorreadev/smart-escrow/.github/workflows/reusable-docs.yml@<sha>
+#       with:
+#         docs-dir: docs
+#         ci-ref: <same sha>   # version of the validator and of ci_summary.py; must match the `uses` ref
+name: reusable-docs
+
+on:
+  workflow_call:
+    inputs:
+      docs-dir:
+        description: folder of the calling repository to validate (relative to its root)
+        type: string
+        default: docs
+      ci-repository:
+        description: repository that holds the validator and .github/scripts/ci_summary.py
+        type: string
+        default: renancorreadev/smart-escrow
+      ci-ref:
+        description: SHA of ci-repository (the same as the `uses` ref)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    name: diagramas (mermaid, dbml, bpmn)
+    runs-on: ubuntu-24.04
+    env:
+      CI_DIR: ${{ github.workspace }}/.smart-escrow-ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: validator and ci_summary.py (pinned version)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.ci-repository }}
+          ref: ${{ inputs.ci-ref }}
+          path: .smart-escrow-ci
+          sparse-checkout: |
+            docs/architecture/tooling
+            .github/scripts
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm --prefix "$CI_DIR/docs/architecture/tooling" ci
+      - name: validate diagrams
+        env:
+          DOCS_DIR: ${{ inputs.docs-dir }}
+        run: |
+          set +e
+          node "$CI_DIR/docs/architecture/tooling/validate.mjs" "$GITHUB_WORKSPACE/$DOCS_DIR" > docs.txt 2>&1
+          code=$?
+          python3 "$CI_DIR/.github/scripts/ci_summary.py" text docs.txt --exit-code "$code" \
+            --title "📐 Diagrams ($DOCS_DIR)"
+          exit "$code"

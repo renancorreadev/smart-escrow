@@ -22,7 +22,10 @@ Clonar com os submódulos: `git clone --recurse-submodules` (ou `git submodule u
 make build | test | fmt | fmt-check | lint | coverage | slither | contracts-check   # na raiz do repositório
 ```
 
-Ou, no sandbox: `cd blockchain/contracts && forge test`. Mudança de contrato é um PR no `smart-escrow-contracts`;
-depois, um PR aqui move o ponteiro do submódulo (e a integração roda de novo com a versão nova).
+Ou, no sandbox: `cd blockchain/contracts && forge test`. Mudança de contrato é **um PR no `smart-escrow-contracts`**,
+com código, testes, LLD e revisão de segurança. O ponteiro do submódulo aqui é movido no release do sistema ou
+quando a integração precisa da versão nova (D164).
 
-Versões e motivos em `docs/engineering/setup-report.md`; desenho de cada função em `docs/architecture/solidity/`.
+Toda a documentação dos contratos fica no próprio repositório, em `contracts/docs/`: o LLD (`lld/`), as revisões
+de segurança (`security/reviews/`) e a toolchain (`setup-report.md`). Para validar os diagramas no sandbox:
+`make contracts-docs-check`.

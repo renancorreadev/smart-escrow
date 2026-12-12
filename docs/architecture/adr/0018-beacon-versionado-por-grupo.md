@@ -1,6 +1,6 @@
 # 0018: Beacon versionado por grupo de negociações
 
-- Status: aceito; desenho detalhado no LLD em 2026-12-12 (`solidity/flows/governance/escrow-groups`), com PROP-33,
+- Status: aceito; desenho detalhado no LLD em 2026-12-12 ([`docs/lld/flows/governance/escrow-groups`](https://github.com/renancorreadev/smart-escrow-contracts/tree/main/docs/lld/flows/governance/escrow-groups)), com PROP-33,
   PROP-36 e PROP-37 aguardando aprovação
 - Data: 2026-12-12
 - Decisores: Renan Correa
@@ -43,4 +43,4 @@ Um beacon único (ADR 0002); um beacon por grupo com versão já no MVP; clones 
 
 ## Links
 
-ADR 0002, `../solidity/` (a atualizar pela P28), `../security/threat-model.md` (T52).
+ADR 0002, [`docs/lld/`](https://github.com/renancorreadev/smart-escrow-contracts/tree/main/docs/lld/) (a atualizar pela P28), `../security/threat-model.md` (T52).

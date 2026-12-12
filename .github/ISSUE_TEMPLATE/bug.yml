@@ -1,0 +1,40 @@
+name: Bug
+description: Falha na stack do laboratório, nos scripts, na esteira ou na documentação.
+title: "fix(<escopo>): "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Falha explorável (segredo exposto, bypass de permissão, cadeia de suprimento) não é bug público: use um
+        security advisory privado.
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que acontece
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que deveria acontecer
+      description: Cite a decisão (D…), o ADR ou o documento que define o comportamento.
+    validations:
+      required: true
+  - type: textarea
+    id: reproducao
+    attributes:
+      label: Como reproduzir
+      render: shell
+  - type: input
+    id: commit
+    attributes:
+      label: Commit ou tag
+      placeholder: system-v0.1.0 ou dfdf521
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options: [stack do laboratório, Besu, esteira (CI/CD), documentação e diagramas, scripts, outra]
+    validations:
+      required: true

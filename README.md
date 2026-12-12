@@ -12,9 +12,11 @@ contrato da negociação e, na liquidação (DvP), o BRL é queimado e o banco p
 - Fluxo no Git e ambientes: [`docs/engineering/git-workflow.md`](docs/engineering/git-workflow.md),
   [`docs/engineering/environments.md`](docs/engineering/environments.md)
 - Processo de design reutilizável: [`docs/engineering/processo-de-design.md`](docs/engineering/processo-de-design.md)
+- **Entregas e progresso:** [`.issues/INDEX.md`](.issues/INDEX.md) (fonte das issues do GitHub; como funciona em
+  [`.issues/README.md`](.issues/README.md))
 
-Status: desenho fechado, laboratório de pé e base dos contratos pronta; contratos de produto e serviços ainda não
-implementados.
+Status: desenho fechado, laboratório de pé e base dos contratos pronta; contratos de produto em implementação
+(marcos M1–M5 no `.issues/`), serviços ainda não implementados.
 
 ## Meta-repo
 
@@ -40,6 +42,7 @@ smart-escrow/
 ├── poc/                    provas de conceito (HSM)
 ├── deploy/environments/    dev (ativo), homolog e prod (desenhados), sem segredos
 ├── docs/                   arquitetura, decisões, engenharia e tutoriais
-├── scripts/                repos (extração), release (BOM), deploy (validação), ci (testes da esteira)
-└── .github/                CI, esteiras reutilizáveis e proteção da main
+├── scripts/                repos (extração), release (BOM), deploy (validação), ci (testes), issues (sync)
+├── .issues/                entregas por repositório e marco, ligadas aos ADRs (fonte das issues)
+└── .github/                CI, esteiras reutilizáveis, templates de issue e PR, proteção da main
 ```

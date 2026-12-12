@@ -1,0 +1,71 @@
+# Sincroniza .issues/ com as issues do GitHub (D154-D157). Os arquivos sao a fonte da verdade:
+# - push na main que muda .issues/: cria ou atualiza issues, marcos e labels nos repositorios;
+# - a cada 6 horas e sob demanda: traz do GitHub o status (fechada -> done; PR aberto -> in-progress) e as issues
+#   criadas no site (inbox/), e abre um PR "chore(issues): ..." com os arquivos atualizados.
+#
+# Precisa do segredo ISSUES_SYNC_TOKEN (P36): token com Issues RW nos repositorios de .issues/*/repo.yml e Contents
+# + Pull requests RW no smart-escrow. O GITHUB_TOKEN nao serve: nao escreve em outro repositorio e o PR aberto com
+# ele nao dispara os checks obrigatorios. Sem o segredo, o job e pulado.
+name: issues-sync
+
+on:
+  push:
+    branches: [main]
+    paths: [".issues/**", "scripts/issues/**"]
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: issues-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: issues-sync
+    runs-on: ubuntu-24.04
+    steps:
+      - name: segredo configurado?
+        id: token
+        env:
+          TOKEN: ${{ secrets.ISSUES_SYNC_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "### ⏭️ issues-sync pulado: falta o segredo ISSUES_SYNC_TOKEN (P36)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.ok == 'true'
+        with:
+          token: ${{ secrets.ISSUES_SYNC_TOKEN }}
+      - name: sincroniza
+        if: steps.token.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.ISSUES_SYNC_TOKEN }}
+        run: |
+          pip install --quiet pyyaml==6.0.2
+          python3 scripts/issues/issues.py sync | tee sync.txt
+          { echo "### 🗂️ issues-sync"; echo; echo '```'; cat sync.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: PR com os arquivos atualizados
+        if: steps.token.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.ISSUES_SYNC_TOKEN }}
+        run: |
+          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard .issues)" ]; then
+            echo "arquivos ja iguais ao GitHub"; exit 0
+          fi
+          branch=chore/issues-sync
+          git config user.name "issues-sync[bot]"
+          git config user.email "issues-sync@users.noreply.github.com"
+          git switch -C "$branch"
+          git add .issues
+          git commit -m "chore(issues): sincroniza status e numeros do GitHub"
+          git push --force origin "$branch"
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base main --head "$branch" \
+              --title "chore(issues): sincroniza status e numeros do GitHub" \
+              --body "Gerado pelo workflow issues-sync: status, PRs e issues criadas no site, trazidos para .issues/."
+          fi

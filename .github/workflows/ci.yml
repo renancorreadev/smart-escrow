@@ -81,6 +81,14 @@ jobs:
           code=$?
           python3 "$SUMMARY" text envs.txt --exit-code "$code" --title "🌐 Ambientes (dev, homolog, prod)"
           exit "$code"
+      - name: entregas (.issues)
+        if: ${{ !cancelled() }}
+        run: |
+          set +e
+          python3 scripts/issues/issues.py check > issues.txt 2>&1
+          code=$?
+          python3 "$SUMMARY" text issues.txt --exit-code "$code" --title "🗂️ Entregas (.issues e INDEX.md)"
+          exit "$code"
 
   stack:
     name: stack do laboratorio (compose e scripts)

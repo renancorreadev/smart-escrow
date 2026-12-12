@@ -62,7 +62,7 @@ slither: ## analise estatica, sem dependencias nem testes
 contracts-check: fmt-check lint build test slither ## todos os gates de contratos
 
 # ---------------------------------------------------------------- qualidade (os mesmos gates do CI)
-check: secrets-scan sast shellcheck docs-check contracts-check ## todos os gates locais
+check: secrets-scan sast shellcheck docs-check issues-check contracts-check ## todos os gates locais
 
 secrets-scan: ## gitleaks no historico inteiro
 	$(SANDBOX) 'cd /workspace && gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 .'
@@ -75,3 +75,10 @@ shellcheck: ## scripts da stack e da PoC
 
 docs-check: ## diagramas Mermaid, DBML e BPMN
 	$(SANDBOX) 'cd /workspace && npm --prefix docs/architecture/tooling run check'
+
+# ---------------------------------------------------------------- entregas (.issues, D154-D157)
+issues-index: ## regenera .issues/INDEX.md depois de editar uma issue
+	$(SANDBOX) 'cd /workspace && python3 scripts/issues/issues.py index'
+
+issues-check: ## valida .issues/ (front matter, marcos, ADRs, dependencias, indice)
+	$(SANDBOX) 'cd /workspace && python3 scripts/issues/issues.py check'

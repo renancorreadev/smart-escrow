@@ -27,7 +27,7 @@ paths = [
   '''(^|/)node_modules/''',
   '''(^|/)package-lock\.json$''',
   '''^docs/architecture/generated/''',
-  '''^lib/''',
+  '''^blockchain/contracts/lib/''',
 ]
 # a31728d publicou as chaves dos 4 validadores da rede Besu de laboratorio (P30). Elas foram descartadas e a rede
 # recriada com chaves novas em 2026-12-12 (D138). So este commit e excecao: chave nova commitada continua barrada.

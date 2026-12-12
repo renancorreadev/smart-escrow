@@ -1,7 +1,7 @@
 # CLAUDE.md: regras do projeto Smart Escrow
 
 Escrow tokenizado para banco: Pix → token BRL restrito no escrow → liquidação DvP → Pix ao detentor do recebível.
-Status: desenho fechado (D1–D139, ADRs 0001–0020), laboratório de pé, base Foundry pronta (solc 0.8.39, Osaka,
+Status: desenho fechado (D1–D143, ADRs 0001–0022), laboratório de pé, base Foundry pronta (solc 0.8.39, Osaka,
 OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de produto implementado**.
 
 ## Onde está cada coisa
@@ -10,6 +10,14 @@ OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de pr
 | --- | --- |
 | `docs/architecture/` | README com todas as decisões (D), riscos (R) e pendências (P); C4, sequências, estados, dados, threat model, invariantes, ADRs, LLD dos contratos em `solidity/` |
 | `docs/engineering/processo-de-design.md` | roteiro do processo de design, reutilizável em outros projetos |
+| `blockchain/contracts/` | contratos (Foundry); vira o submódulo `smart-escrow-contracts` (D141) |
+| `blockchain/oracles/` | oráculos (futuro), cada um um submódulo `smart-escrow-<x>` |
+| `services/` | microserviços (futuro: escrow-api, tx-manager, event-indexer, audit-service, signer-service), cada um um submódulo `smart-escrow-<x>` |
+| `.github/workflows/reusable-*.yml` | esteiras reutilizáveis que todos os repositórios chamam fixadas por SHA (ADR 0021) |
+
+**Meta-repo (ADR 0021):** cada serviço é um repositório próprio, com esteira e proteção próprias. Mudança num
+serviço é um PR no repositório dele, mais um PR aqui para mover o ponteiro do submódulo. Os serviços recebem o
+ABI e os endereços por pacote versionado, e não pelo código dos contratos (ADR 0022).
 | `stack/` | laboratório: uma pasta por serviço com o próprio `compose.yaml`, juntadas por `include` em `stack/compose.yaml`; veja `stack/README.md` |
 | `poc/hsm-secp256k1/` | PoC P29 (SunPKCS11 + SoftHSM2 + secp256k1), base do futuro signer-service |
 | `simulators/bank-sim/` | dublê do banco: Pix, conciliação assinada, payout, MED, KYC |
@@ -47,5 +55,5 @@ OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de pr
 
 LLD em `docs/architecture/solidity/` → implementação na ordem do `validation/coverage-report.md` → testes (unitários,
 negativos, fuzz, invariantes) → verificação no sandbox → NatSpec e docs → auditoria independente em etapa separada →
-deploy só simulado ou na rede de laboratório. Contratos em `contracts/src`, testes em `contracts/test`; gates em
-`make contracts-check`. A EVM é Osaka em todo lugar: mudar o `evm_version` exige recriar a rede Besu.
+deploy só simulado ou na rede de laboratório. Projeto Foundry autocontido em `blockchain/contracts` (`src`, `test`,
+`script`, `lib`); gates em `make contracts-check`. A EVM é Osaka em todo lugar: mudar o `evm_version` exige recriar a rede Besu.

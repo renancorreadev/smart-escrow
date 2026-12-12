@@ -4,7 +4,7 @@ SANDBOX  ?= docker exec andromeda-sbx-smartescrow bash -lc
 STACKCTL ?= $(HOME)/Projetos/Andromeda/backend/data/modules/stack/stackctl smartescrow
 
 .PHONY: help lab-pki lab-up lab-setup lab-smoke lab-ps hsm-poc besu-check check secrets-scan sast shellcheck \
-	docs-check build test fmt-check lint coverage slither contracts-check
+	docs-check build test fmt fmt-check lint coverage slither contracts-check
 
 help: ## lista os alvos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -35,24 +35,29 @@ hsm-poc: ## PoC P29: provisiona as chaves por papel no SoftHSM2 e verifica
 besu-check: ## confere PUSH0, MCOPY e o precompile P-256 na rede Besu (D138)
 	$(SANDBOX) 'cd /workspace && bash besu/check-evm.sh http://node-1:8545'
 
-# ---------------------------------------------------------------- contratos (Foundry, no sandbox)
+# ---------------------------------------------------------------- contratos (Foundry em blockchain/contracts)
+CONTRACTS := /workspace/blockchain/contracts
+
 build: ## compila os contratos
-	$(SANDBOX) 'cd /workspace && forge build --sizes'
+	$(SANDBOX) 'cd $(CONTRACTS) && forge build --sizes'
 
 test: ## roda os testes
-	$(SANDBOX) 'cd /workspace && forge test -vvv'
+	$(SANDBOX) 'cd $(CONTRACTS) && forge test -vvv'
+
+fmt: ## formata os contratos
+	$(SANDBOX) 'cd $(CONTRACTS) && forge fmt'
 
 fmt-check: ## confere a formatacao
-	$(SANDBOX) 'cd /workspace && forge fmt --check contracts'
+	$(SANDBOX) 'cd $(CONTRACTS) && forge fmt --check'
 
-lint: ## forge lint
-	$(SANDBOX) 'cd /workspace && forge lint contracts --deny warnings'
+lint: ## forge lint (src, test e script)
+	$(SANDBOX) 'cd $(CONTRACTS) && forge lint --deny warnings'
 
 coverage: ## cobertura (resumo)
-	$(SANDBOX) 'cd /workspace && forge coverage --report summary'
+	$(SANDBOX) 'cd $(CONTRACTS) && forge coverage --report summary'
 
 slither: ## analise estatica, sem dependencias nem testes
-	$(SANDBOX) 'cd /workspace && rm -rf out/build-info && forge build --build-info --force >/dev/null && slither . --ignore-compile --fail-low'
+	$(SANDBOX) 'cd $(CONTRACTS) && rm -rf out/build-info && forge build --build-info --force >/dev/null && slither . --ignore-compile --fail-low'
 
 contracts-check: fmt-check lint build test slither ## todos os gates de contratos
 
@@ -66,7 +71,7 @@ sast: ## semgrep com os mesmos rulesets do CI
 	$(SANDBOX) 'cd /workspace && semgrep scan --error --metrics=off --quiet --config p/default --config p/dockerfile --config p/github-actions --config p/secrets'
 
 shellcheck: ## scripts da stack e da PoC
-	$(SANDBOX) 'cd /workspace && shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh .github/scripts/*.sh'
+	$(SANDBOX) 'cd /workspace && shellcheck -S warning stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh .github/scripts/*.sh scripts/repos/*.sh'
 
 docs-check: ## diagramas Mermaid, DBML e BPMN
 	$(SANDBOX) 'cd /workspace && npm --prefix docs/architecture/tooling run check'

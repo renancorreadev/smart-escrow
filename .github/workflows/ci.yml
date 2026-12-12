@@ -88,7 +88,7 @@ jobs:
         run: |
           set +e
           shellcheck -S warning -f json1 stack/pki/*.sh stack/mongo/*.sh stack/kafka/*.sh stack/vault/*.sh \
-            stack/tests/*.sh poc/hsm-secp256k1/*.sh besu/*.sh .github/scripts/*.sh scripts/repos/*.sh > shellcheck.json
+            stack/tests/*.sh stack/besu/*.sh poc/hsm-secp256k1/*.sh .github/scripts/*.sh scripts/repos/*.sh > shellcheck.json
           code=$?
           python3 "$SUMMARY" shellcheck shellcheck.json --exit-code "$code"
           exit "$code"
@@ -105,9 +105,9 @@ jobs:
         run: |
           set +e
           {
-            npm --prefix simulators/bank-sim ci --no-audit --no-fund && echo "PASS  npm ci (lockfile)"
-            node --check simulators/bank-sim/src/server.mjs && echo "PASS  sintaxe do servidor"
-            docker build -q -t smartescrow/bank-sim:ci simulators/bank-sim > /dev/null && echo "PASS  imagem Docker"
+            npm --prefix stack/simulators/bank-sim ci --no-audit --no-fund && echo "PASS  npm ci (lockfile)"
+            node --check stack/simulators/bank-sim/src/server.mjs && echo "PASS  sintaxe do servidor"
+            docker build -q -t smartescrow/bank-sim:ci stack/simulators/bank-sim > /dev/null && echo "PASS  imagem Docker"
           } > bank-sim.txt 2>&1
           code=$([ "$(grep -c '^PASS' bank-sim.txt)" -eq 3 ] && echo 0 || echo 1)
           python3 "$SUMMARY" text bank-sim.txt --exit-code "$code" --title "🏦 Simulador do banco"

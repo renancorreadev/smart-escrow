@@ -30,7 +30,7 @@ tudo no mesmo workspace, com a arquitetura e o laboratório num lugar só.
 
 ## Decisão
 
-- **Meta-repo:** o `smart-escrow` guarda a arquitetura, o laboratório (`stack/`, `besu/`), simuladores e PoCs, e
+- **Meta-repo:** o `smart-escrow` guarda a arquitetura, o laboratório (`stack/`, com a rede Besu e os simuladores), PoCs, e
   aponta para cada serviço por submódulo em `.gitmodules`.
 - **Um repositório por serviço**, com o nome `smart-escrow-<x>`:
   - `blockchain/contracts` → `smart-escrow-contracts`, extraído com histórico;

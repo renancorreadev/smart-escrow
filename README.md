@@ -6,7 +6,13 @@ contrato da negociação e, na liquidação (DvP), o BRL é queimado e o banco p
 - Arquitetura, decisões e riscos: [`docs/architecture/README.md`](docs/architecture/README.md)
 - Apresentação para o time: [`docs/tutoriais/arquitetura-smart-escrow.html`](docs/tutoriais/arquitetura-smart-escrow.html)
 - Contratos e oráculos: [`blockchain/README.md`](blockchain/README.md)
+- Microserviços: [`services/README.md`](services/README.md)
 - Laboratório: [`stack/README.md`](stack/README.md) (`make help`)
+- Regras de engenharia: [`CLAUDE.md`](CLAUDE.md)
+- Processo de design reutilizável: [`docs/engineering/processo-de-design.md`](docs/engineering/processo-de-design.md)
+
+Status: desenho fechado, laboratório de pé e base dos contratos pronta; contratos de produto e serviços ainda não
+implementados.
 
 ## Meta-repo
 
@@ -14,17 +20,23 @@ Este repositório junta a arquitetura, o laboratório e a integração. Cada ser
 `smart-escrow-<x>`, ligado aqui por submódulo e com a própria esteira (ADR 0021). Para trazer tudo:
 `git clone --recurse-submodules`.
 
-| Pasta | O que é |
-| --- | --- |
-| `blockchain/contracts` | contratos Solidity (Foundry), submódulo `smart-escrow-contracts` |
-| `blockchain/oracles` | oráculos (futuro), um submódulo por oráculo |
-| `services/` | microserviços do backend (futuro), um submódulo por serviço |
-| `simulators/` | dublês de sistemas externos (banco) |
-| `poc/` | provas de conceito (HSM) |
-| `stack/` | infraestrutura do laboratório |
-| `besu/` | rede Besu do laboratório |
-| `docs/` | arquitetura, decisões, engenharia e tutoriais |
-- Regras de engenharia: [`CLAUDE.md`](CLAUDE.md)
-- Processo de design reutilizável: [`docs/engineering/processo-de-design.md`](docs/engineering/processo-de-design.md)
-
-Status: desenho fechado e laboratório de pé; contratos e serviços ainda não implementados.
+```
+smart-escrow/
+├── blockchain/
+│   ├── contracts/          submódulo smart-escrow-contracts (Foundry)
+│   └── oracles/            oráculos (futuro), um submódulo por oráculo
+├── services/               microserviços (futuro), um submódulo por serviço
+│   ├── escrow-api/
+│   ├── tx-manager/
+│   ├── event-indexer/
+│   ├── audit-service/
+│   └── signer-service/
+├── stack/                  laboratório: um compose por serviço
+│   ├── besu/               rede Besu QBFT (o `besu` da raiz é um link para cá)
+│   ├── simulators/         dublês de sistemas externos (bank-sim)
+│   └── mongo/ kafka/ vault/ keycloak/ bank-sim/ hsm-poc/ docs/ pki/ tests/
+├── poc/                    provas de conceito (HSM)
+├── docs/                   arquitetura, decisões, engenharia e tutoriais
+├── scripts/repos/          extração de repositórios para submódulos
+└── .github/                CI, esteiras reutilizáveis e proteção da main
+```

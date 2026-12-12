@@ -12,16 +12,16 @@ OpenZeppelin 5.7.0; `docs/engineering/setup-report.md`), **nenhum contrato de pr
 | `docs/engineering/processo-de-design.md` | roteiro do processo de design, reutilizável em outros projetos |
 | `blockchain/contracts/` | contratos (Foundry): submódulo `smart-escrow-contracts` (D141). Commits e PRs de contrato são feitos lá; aqui só se move o ponteiro |
 | `blockchain/oracles/` | oráculos (futuro), cada um um submódulo `smart-escrow-<x>` |
-| `services/` | microserviços (futuro: escrow-api, tx-manager, event-indexer, audit-service, signer-service), cada um um submódulo `smart-escrow-<x>` |
+| `services/<x>/` | microserviços (escrow-api, tx-manager, event-indexer, audit-service, signer-service): hoje só um `.gitkeep`; cada um vira o submódulo `smart-escrow-<x>` |
+| `stack/` | laboratório: uma pasta por serviço com o próprio `compose.yaml`, juntadas por `include` em `stack/compose.yaml`; veja `stack/README.md` |
+| `stack/besu/` | rede Besu QBFT do Andromeda (chaves dos nós fora do Git); `besu` na raiz é um link para cá (compatibilidade com o Andromeda) |
+| `stack/simulators/bank-sim/` | dublê do banco: Pix, conciliação assinada, payout, MED, KYC |
+| `poc/hsm-secp256k1/` | PoC P29 (SunPKCS11 + SoftHSM2 + secp256k1), base do futuro signer-service |
 | `.github/workflows/reusable-*.yml` | esteiras reutilizáveis que todos os repositórios chamam fixadas por SHA (ADR 0021) |
 
 **Meta-repo (ADR 0021):** cada serviço é um repositório próprio, com esteira e proteção próprias. Mudança num
 serviço é um PR no repositório dele, mais um PR aqui para mover o ponteiro do submódulo. Os serviços recebem o
 ABI e os endereços por pacote versionado, e não pelo código dos contratos (ADR 0022).
-| `stack/` | laboratório: uma pasta por serviço com o próprio `compose.yaml`, juntadas por `include` em `stack/compose.yaml`; veja `stack/README.md` |
-| `poc/hsm-secp256k1/` | PoC P29 (SunPKCS11 + SoftHSM2 + secp256k1), base do futuro signer-service |
-| `simulators/bank-sim/` | dublê do banco: Pix, conciliação assinada, payout, MED, KYC |
-| `besu/` | rede Besu QBFT do Andromeda (chaves dos nós fora do Git) |
 
 ## Regras que não se negociam
 

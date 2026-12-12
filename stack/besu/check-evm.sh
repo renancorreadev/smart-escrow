@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Confere que a rede executa a EVM esperada pelos contratos (D138): PUSH0 (Shanghai), MCOPY (Cancun) e o
 # precompile P-256 em 0x100 (Osaka, EIP-7951), com uma assinatura valida e uma adulterada.
-# Uso no sandbox: bash besu/check-evm.sh http://node-1:8545 [http://anvil:8545 ...]
+# Uso no sandbox: bash stack/besu/check-evm.sh http://node-1:8545 [http://anvil:8545 ...]
 set -uo pipefail
 fail=0
 pass() { echo "PASS  $1"; }

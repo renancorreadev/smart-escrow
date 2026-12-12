@@ -8,7 +8,7 @@ Data: 2026-12-12. Decisões D138 e D139. Tudo foi rodado no sandbox `andromeda-s
 | --- | --- | --- | --- |
 | Foundry (forge, cast, anvil) | **1.10.1** | a do sandbox; o CI usa a mesma | `forge --version` |
 | solc | **0.8.39** | última da série 0.8; corrige os bugs médios recentes | `docs/bugs.json` do Solidity |
-| `evm_version` | **osaka** | precompile P-256 para passkeys (OPEN-21); a rede de laboratório foi recriada em Osaka | `besu/check-evm.sh`, `Toolchain.t.sol` |
+| `evm_version` | **osaka** | precompile P-256 para passkeys (OPEN-21); a rede de laboratório foi recriada em Osaka | `stack/besu/check-evm.sh`, `Toolchain.t.sol` |
 | Pipeline | legado, otimizador ligado (200 runs), **via-IR desligado** | menos exposição ao bug do otimizador Yul | — |
 | Otimizador Yul | **desligado** (`optimizer_details.yul = false`) | `UnusedStoreEliminatorStaleOverlap` (baixa), corrigido só no solc 0.9.1 | `docs/bugs.json` |
 | forge-std | **v1.17.0** (`f3dae6e6…`) | tag estável | `git -C lib/forge-std describe` |
@@ -70,7 +70,7 @@ Ajustes feitos ao montar o summary, todos conferidos no sandbox:
 
 ## Rede Besu do laboratório (D138)
 
-Recriada em 2026-12-12 com `besu/rotate-network.sh`:
+Recriada em 2026-12-12 com `stack/besu/rotate-network.sh`:
 - chaves novas dos 4 validadores (P30);
 - genesis com hard forks até Osaka;
 - `static-nodes.json` com os enodes novos;

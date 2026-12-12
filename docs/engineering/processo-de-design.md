@@ -109,8 +109,17 @@ Três regras valem para todas as etapas:
 ### Etapa 5: convenções de nomes
 
 - **Objetivo:** vocabulário único antes de escrever sequências e código.
-- **Como:** documentação em português; tudo que vira código (rotas, campos, eventos, enums, funções, tópicos) em
-  inglês. Nomes de negócio aprovados pelo usuário, com glossário. Rotas no plural, sub-recurso em vez de verbo.
+- **Como:**
+  - **Idioma:** documentação em português; tudo que vira código (rotas, campos, eventos, enums, funções, tópicos)
+    em inglês.
+  - **Comentários de código também em inglês**, escritos corretamente:
+    - NatSpec, comentários de linha e de bloco;
+    - mensagens de `assert` e `require`;
+    - comentários de configuração (`foundry.toml`, workflows, scripts).
+
+    Português fica só no que é lido fora do código: `docs/`, `.issues/`, PRs, issues e templates de issue.
+  - **Nomes de negócio** aprovados pelo usuário, com glossário.
+  - **Rotas** no plural, com sub-recurso em vez de verbo.
 - **Artefatos:** seção "Convenções de nomes" no README, tabela de rotas e `glossary.md`.
 - **Pronto quando:** nenhum termo tem dois nomes.
 
@@ -324,7 +333,7 @@ O laço que se repete para cada issue, do primeiro contrato ao último serviço:
    - testes: `solidity-testing`, `foundry` e `btt`.
 3. **Conferir o LLD** da função. Uma divergência vira decisão registrada antes do código, nunca depois.
 4. **Árvore BTT e testes** com os nomes da matriz de rastreabilidade, e fuzz nos parâmetros de valor e de tempo.
-5. **Implementar a menor mudança** que faz os testes passarem, com NatSpec.
+5. **Implementar a menor mudança** que faz os testes passarem, com NatSpec e comentários em inglês correto.
 6. **Gates no sandbox:** fmt, lint, build, test, coverage e Slither.
 7. **Revisão de segurança do diff**, numa etapa separada da implementação:
    - `differential-review` e `solidity-auditor`;
@@ -379,7 +388,7 @@ comando.
    - *Item closed* → Done;
    - *Pull request merged* → Done;
    - *Item reopened* → In progress.
-5. **Settings → Manage access:** a segunda conta com **Write**, e ela precisa aceitar o convite.
+5. **Settings → Manage access:** a segunda conta com **Write**. O acesso vale na hora, sem convite para aceitar.
 6. Visões por Status (board), por Milestone (tabela, com as labels `adr:*`) e Roadmap por Milestone.
 
 Projeto de conta pessoal só aceita automação pela API com token clássico de escopo `project`; o fine-grained e o
@@ -496,6 +505,10 @@ não existe, em vez de falhar. O token nunca é colado no chat nem num arquivo.
 - **Separe o "desenho alvo" do "MVP".** O desenho completo continua sendo o alvo; a implementação entra em fases.
 - **Decida a estrutura de repositórios antes do primeiro código.** Passar de monorepo para meta-repo depois da
   base pronta custou a extração com histórico, o remapeamento do CI e quatro PRs de reorganização.
+- **Defina o idioma dos comentários antes do primeiro código.** No Smart Escrow, a regra dizia "código em inglês",
+  mas não falava dos comentários; o primeiro PR de contrato saiu com NatSpec em português e teve de ser refeito.
+  Regra: comentários, NatSpec, mensagens de `assert` e comentários de configuração em inglês correto; português só
+  em `docs/`, `.issues/`, PRs e issues.
 - **A matriz de rastreabilidade do LLD vira o backlog.** Com os nomes dos testes já definidos, cada issue nasce com
   a definição de pronto escrita.
 
@@ -553,7 +566,7 @@ Design:
 - [ ] C1 e C2 validados no Structurizr
 - [ ] Threat model com riscos residuais com prazo
 - [ ] C3 e C4 Code do componente mais delicado
-- [ ] Convenções de nomes e glossário
+- [ ] Convenções de nomes e glossário, com o idioma do código **e dos comentários** (inglês) definido
 - [ ] Sequências com caminhos de erro
 - [ ] Estados e invariantes com teste previsto
 - [ ] ADRs do que estabilizou

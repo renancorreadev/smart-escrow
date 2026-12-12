@@ -40,6 +40,14 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 
 - **Documentação em português; tudo que vira código em inglês:** rotas, campos de payload, identificadores, enums de
   estado, eventos de contrato, funções Solidity e tópicos Kafka.
+- **Comentários de código também em inglês, escritos corretamente (D160):**
+  - NatSpec (`@title`, `@notice`, `@dev`, `@param`, `@return`, `@custom:security`);
+  - comentários de linha e de bloco;
+  - mensagens de `assert` e de `require`, e strings de teste;
+  - comentários de configuração (`foundry.toml`, workflows, scripts).
+
+  Os IDs de decisão (D…, PROP-…, I-C…) continuam como referência. O que é para pessoas lerem fora do código fica em
+  português: `docs/`, `.issues/`, corpo de PR e de issue, e textos dos templates de issue.
 - **Negociação** é o nome do escrow na linguagem de negócio e na interface ("abrir negociação", "negociação #123").
   No código, o nome continua `Escrow`.
 - **Contrapartida** (`counterpart`) é cada lado da negociação: a contrapartida de pagamento (comprador) e a
@@ -224,6 +232,7 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D157 | (Entregas) Templates de issue (contrato, bug, achado de segurança) e de PR com `Closes #n` nos repositórios; falha explorável em código implantado vai por security advisory privado, nunca por issue pública. Épico fixado por repositório; board do GitHub Projects quando o escopo `project` for liberado (P37) | toda issue e todo PR nascem no mesmo formato, ligados à entrega |
 | D158 | (ABI, issue #2) Refinamentos da ABI na base compartilhada, sem mudar regra: views `groupCount`, `deliveryAssets` e `totalPausedDuration` na factory (do catálogo de storage); `FACTORY`, `termsCommitment`, `dispute`, `arbitrationEndsAt` e `deliveryReturnPending` no `Escrow`; `VERSION` como `view`; `ReceivableNFT.mint` devolve o `tokenId`; parâmetro de `setKyc` chamado `expiry`. A ABI só congela na versão que fecha o M3 (`docs/security/reviews/2026-12-12-contracts-base-compartilhada.md`) | leituras que o backend, o indexer e o app precisam, previstas no storage; nenhuma muda permissão nem fluxo de valor |
 | D159 | (Entregas) Título das issues no GitHub como **`[ADR-NNNN] - <título>`**, com o ADR principal (o primeiro da lista `adrs`), gerado pelo `issues.py`; épico `[ROADMAP] - …`; bug e achado aberto no site `[BUG] - …` ou `[SEC] - …`. O título do PR continua em Conventional Commits. Board do GitHub Projects ligado aos repositórios, com as automações nativas (auto-add, fechada → Done, PR merged → Done) e a segunda conta com Write | o board e as listas de issues mostram de cara qual decisão cada entrega implementa; o prefixo gerado não diverge do arquivo |
+| D160 | (Convenção) **Comentários de código em inglês correto:** NatSpec, comentários de linha, mensagens de `assert`/`require`, strings de teste e comentários de configuração. Português fica em `docs/`, `.issues/`, PRs, issues e templates. Aplicado ao `smart-escrow-contracts` no PR da issue #2; os scripts e workflows existentes são convertidos na P38 | o código é lido por auditores, por ferramentas e pelo time técnico do banco; um idioma só no código evita NatSpec misturado no ABI e na documentação gerada |
 | D146 | (Meta-repo) `blockchain/` guarda **só código que roda na chain** (hoje, os contratos). Oráculos são processos off-chain com chave e assinatura e ficam em `services/oracle-<x>`, ao lado do tx-manager e do event-indexer. Ajusta a D140 e a D141 (que previam `blockchain/oracles`) | o critério de pasta é onde o código executa e como ele muda (C2-OnChain × C2-OffChain), e não "fala com a blockchain" |
 | D145 | (Infra) O módulo Besu do Andromeda monta `stack/besu/` direto. A rede foi recriada a partir dela, com os mesmos validadores e recomeçando do bloco 0, e o link `besu` da raiz foi removido. Substitui a parte do link da D144 | sem link no projeto: a rede é recriada a partir da pasta real, e um link para fora do projeto seria montado nos nós |
 | D144 | (Meta-repo) Tudo o que é laboratório fica em `stack/`: a rede Besu em `stack/besu` e os dublês em `stack/simulators`. O `besu` da raiz vira link para `stack/besu`, porque o compose da rede é do Andromeda e lê o caminho antigo. `services/` ganha uma pasta por microserviço do C2, com `.gitkeep`, até cada um virar submódulo. **Parte do link substituída pela D145** | a raiz mostra só o que é produto (`blockchain/`, `services/`) e o que apoia (`stack/`, `docs/`, `poc/`) |
@@ -268,8 +277,10 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
   com Issues, Pull requests e Contents RW só nos repositórios do projeto; o primeiro sync manual respondeu "nada a
   sincronizar". Renovar antes de expirar (90 dias).
 - ~~**P37** Board do GitHub Projects~~ → **fechada em 2026-12-12**: [projeto 6](https://github.com/users/renancorreadev/projects/6)
-  criado pelo site, com as automações nativas (D159). Conferir que o trazorCripto foi convidado com Write
-  (**Settings → Manage access**) e aceitou. O status "Em andamento" no board é
+  criado pelo site, com as automações nativas e o trazorCripto com Write em **Settings → Manage access** (D159). O
+  acesso ao projeto vale na hora, sem convite para aceitar.
+- **P38** Converter para inglês (D160) os comentários dos scripts e workflows que já existem: `.github/` (workflows e
+  `ci_summary.py`), `scripts/`, `stack/`, `poc/` e os workflows do `smart-escrow-contracts`. O status "Em andamento" no board é
   manual: automatizar exigiria token clássico com escopo `project`, que dá acesso amplo à conta inteira.
 - **P34** Simulador e signer para a reversão: o `bank-sim` ainda não emite a `PaymentReversalOrder` EIP-712, e a
   política do signer para `PAYMENT_REVERSER` (D135, PROP-35) entra junto com o signer-service.

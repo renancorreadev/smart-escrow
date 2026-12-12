@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Testa o regex de titulo de PR do .github/workflows/reusable-pr-title.yml (D148). Rode: bash scripts/ci/test-pr-title.sh
+# Tests the pull request title regex of .github/workflows/reusable-pr-title.yml (D148). Run: bash scripts/ci/test-pr-title.sh
 set -uo pipefail
 types='feat|fix|perf|refactor|docs|test|build|ci|chore|revert'
 re="^($types)(\\([a-z0-9._/-]+\\))?!?: [^[:space:]].{2,}\$"

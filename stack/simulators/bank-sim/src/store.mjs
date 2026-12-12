@@ -1,14 +1,14 @@
-// Estado do simulador num arquivo JSON do volume (o banco real e externo; aqui basta sobreviver a restart).
+// Simulator state in a JSON file on the volume (the real bank is external; here surviving a restart is enough).
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 
 const EMPTY = {
   charges: {}, // chargeId -> cobranca Pix
-  receipts: {}, // e2eId -> Pix recebido na conta bolsao
-  conciliations: {}, // e2eId -> escrow que ele financiou (um Pix financia uma negociacao)
-  payouts: {}, // payoutId (eventId do desfecho) -> Pix de saida
-  webhooks: [], // outbox de webhooks para a escrow-api
+  receipts: {}, // e2eId -> Pix received in the pooled account
+  conciliations: {}, // e2eId -> escrow it funded (one Pix funds one deal)
+  payouts: {}, // payoutId (outcome eventId) -> outgoing Pix
+  webhooks: [], // webhook outbox for the escrow-api
   idempotency: {}, // Idempotency-Key -> { bodyHash, response }
-  failures: { payout: 0 }, // falhas injetadas pelo /sim/failures
+  failures: { payout: 0 }, // failures injected by /sim/failures
 };
 
 export class Store {

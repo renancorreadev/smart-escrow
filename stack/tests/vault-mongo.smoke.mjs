@@ -1,5 +1,5 @@
-// Teste de fumaca: Vault (login por certificado + credencial dinamica) -> MongoDB (mTLS + privilegio minimo).
-// Roda no sandbox: npm --prefix stack/tests ci && npm --prefix stack/tests run smoke:vault-mongo
+// Smoke test: Vault (certificate login + dynamic credential) -> MongoDB (mTLS + least privilege).
+// Runs in the sandbox: npm --prefix stack/tests ci && npm --prefix stack/tests run smoke:vault-mongo
 import { readFileSync } from "node:fs";
 import https from "node:https";
 import { MongoClient } from "mongodb";
@@ -44,7 +44,7 @@ async function login(identity, role = identity) {
   return r.status === 200 ? r.body.auth.client_token : null;
 }
 
-// O Vault cria o usuario dinamico no banco do proprio servico (creation_statements), que e o authSource.
+// Vault creates the dynamic user in the service's own database (creation_statements), which is the authSource.
 async function mongoAs(identity, creds, authSource) {
   const client = new MongoClient(
     `mongodb://${encodeURIComponent(creds.username)}:${encodeURIComponent(creds.password)}@mongo:27017/?authSource=${authSource}&replicaSet=rs0&tls=true`,
@@ -76,7 +76,7 @@ result(other.status === 403, "tx-manager NAO le a credencial da escrow-api");
 const txCreds = await vault("tx-manager", "GET", "database/creds/tx-manager", null, txToken);
 result(txCreds.status === 200 && txCreds.body.lease_duration > 0, "credencial dinamica do tx-manager com TTL");
 
-// ---------------------------------------------------------------- MongoDB com a credencial dinamica
+// ---------------------------------------------------------------- MongoDB with the dynamic credential
 const tx = await mongoAs("tx-manager", txCreds.body.data, "tx_manager");
 await tx.db("tx_manager").collection("smoke").insertOne({ at: new Date() });
 result(true, "tx-manager grava no banco tx_manager");
@@ -87,7 +87,7 @@ result(
 await tx.db("tx_manager").collection("smoke").drop();
 await tx.close();
 
-// ---------------------------------------------------------------- auditoria so-append
+// ---------------------------------------------------------------- append-only audit
 const auditToken = await login("audit-service");
 const auditCreds = await vault("audit-service", "GET", "database/creds/audit-service", null, auditToken);
 const audit = await mongoAs("audit-service", auditCreds.body.data, "audit");
@@ -99,7 +99,7 @@ result(await denied(() => events.updateOne({ _id: id }, { $set: { action: "ADULT
 result(await denied(() => events.deleteOne({ _id: id })), "audit-service NAO apaga evento");
 await audit.close();
 
-// Limpeza com o root do laboratorio: o evento de teste nao pode ficar na cadeia de auditoria.
+// Cleanup with the laboratory root: the test event must not stay in the audit chain.
 const labEnv = Object.fromEntries(
   readFileSync(new URL("../secrets/lab.env", import.meta.url), "utf8")
     .split("\n")

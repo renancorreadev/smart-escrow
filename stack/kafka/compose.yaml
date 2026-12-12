@@ -1,6 +1,6 @@
-# Mensageria: Kafka KRaft de 1 no (D123), so listener SSL; principal = CN do certificado; ACL por topico (D57).
-# Configuracao em server.properties (o configurador por variaveis da imagem nao aceita PEM); topicos e ACLs em
-# setup.sh. Caminhos relativos a stack/kafka/.
+# Messaging: single-node Kafka KRaft (D123), SSL listener only; principal = certificate CN; ACL per topic (D57).
+# Configuration in server.properties (the image's environment-variable configurator does not accept PEM); topics
+# and ACLs in setup.sh. Paths relative to stack/kafka/.
 services:
   kafka:
     image: apache/kafka:4.3.2

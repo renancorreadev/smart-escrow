@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Extrai os contratos do smart-escrow para o repositorio proprio smart-escrow-contracts, COM historico (D141).
+# Extracts the contracts from smart-escrow into their own repository, smart-escrow-contracts, WITH history (D141).
 #
-# Pre-requisitos: o PR com os workflows reutilizaveis ja esta na main do smart-escrow; `git filter-repo` instalado
-# (brew install git-filter-repo); repositorio vazio criado no GitHub.
+# Prerequisites: the pull request with the reusable workflows is already on smart-escrow main; `git filter-repo`
+# installed (brew install git-filter-repo); an empty repository created on GitHub.
 #
-#   bash scripts/repos/extract-contracts.sh prepare <sha-da-main-do-smart-escrow>
-#     -> .extract/smart-escrow-contracts (fora do Git), para conferir: build, testes, historico
+#   bash scripts/repos/extract-contracts.sh prepare <smart-escrow-main-sha>
+#     -> .extract/smart-escrow-contracts (outside Git), to check: build, tests, history
 #   bash scripts/repos/extract-contracts.sh push
-#     -> envia para github.com/renancorreadev/smart-escrow-contracts (main)
+#     -> pushes to github.com/renancorreadev/smart-escrow-contracts (main)
 #
-# O historico dos contratos esta em dois layouts: o antigo, na raiz (contracts/, foundry.toml, lib/), e o atual, em
-# blockchain/contracts/. O filter-repo mantem so esses caminhos e leva os dois para a raiz do repositorio novo.
+# The contracts history spans two layouts: the old one, at the root (contracts/, foundry.toml, lib/), and the current
+# one, in blockchain/contracts/. filter-repo keeps only those paths and moves both to the root of the new repository.
 set -euo pipefail
 
 PARENT="$(git rev-parse --show-toplevel)"
@@ -34,9 +34,9 @@ prepare() {
     --path-rename blockchain/contracts/: \
     --path-rename contracts/:
 
-  # .gitmodules veio do smart-escrow com os caminhos do layout antigo do monorepo
+  # .gitmodules came from smart-escrow with the paths of the old monorepo layout
   sed -i.bak 's#blockchain/contracts/lib/#lib/#g' .gitmodules && rm -f .gitmodules.bak
-  # a esteira fica fixada no SHA do smart-escrow que tem os workflows reutilizaveis
+  # the pipeline is pinned to the smart-escrow SHA that has the reusable workflows
   sed -i.bak "s#__SMART_ESCROW_SHA__#$ci_sha#g" .github/workflows/ci.yml && rm -f .github/workflows/ci.yml.bak
   grep -q "__SMART_ESCROW_SHA__" .github/workflows/ci.yml && { echo "marcador do SHA nao substituido"; exit 1; }
 

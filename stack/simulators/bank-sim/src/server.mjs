@@ -1,11 +1,11 @@
-// Simulador do banco para o laboratorio do Smart Escrow. NAO e codigo de producao.
+// Bank simulator for the Smart Escrow laboratory. NOT production code.
 //
-// Faz o papel de tres sistemas externos do banco (C1): conta bolsao e Pix, sistema de conciliacao (prova assinada,
-// D86/D114) e sistema de KYC. Tudo por HTTPS com certificado de cliente obrigatorio (mTLS).
+// Plays three external bank systems (C1): pooled account and Pix, reconciliation system (signed proof, D86/D114)
+// and KYC system. Everything over HTTPS with a mandatory client certificate (mTLS).
 //
-//   API do banco (CN=escrow-api):  POST /pix/charges, POST /conciliations, GET /conciliations/signer,
+//   Bank API (CN=escrow-api):      POST /pix/charges, POST /conciliations, GET /conciliations/signer,
 //                                  POST /pix/payouts, GET /pix/payouts/:id, GET /omnibus/balance
-//   Controle do teste (CN=lab-driver): POST /sim/pix/charges/:id/pay, POST /sim/pix/receipts/:e2eId/med,
+//   Test control (CN=lab-driver):  POST /sim/pix/charges/:id/pay, POST /sim/pix/receipts/:e2eId/med,
 //                                  POST /sim/kyc/:customerId, POST /sim/failures, GET /sim/webhooks
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -23,8 +23,8 @@ const MAX_WEBHOOK_ATTEMPTS = 10;
 
 const store = new Store(`${DATA}/state.json`);
 
-// Chave do sistema de conciliacao do banco: gerada na primeira subida e guardada no volume do simulador.
-// E o "banco" quem a detem; ela nunca passa pelo HSM do Smart Escrow (o signer so conhece o endereco).
+// Key of the bank reconciliation system: generated on the first start and kept in the simulator volume.
+// The "bank" holds it; it never goes through the Smart Escrow HSM (the signer only knows the address).
 const keyFile = `${DATA}/conciliation.key`;
 if (!existsSync(keyFile)) writeFileSync(keyFile, generatePrivateKey(), { mode: 0o600 });
 const conciliationAccount = privateKeyToAccount(readFileSync(keyFile, "utf8").trim());
@@ -108,7 +108,7 @@ function enqueueWebhook(path, type, payload) {
   });
 }
 
-// ---------------------------------------------------------------- regras do banco
+// ---------------------------------------------------------------- bank rules
 
 function createCharge(body) {
   const escrowRef = String(body.escrowRef ?? "");
@@ -154,7 +154,7 @@ function conciliate(body) {
   const chainId = positiveInt(body.chainId, "chainId");
   const brlToken = address(body.brlToken, "brlToken");
 
-  // Um Pix financia uma unica negociacao (pix_receipts._id, D78). Reemitir para o mesmo escrow e permitido.
+  // One Pix funds a single deal (pix_receipts._id, D78). Reissuing for the same escrow is allowed.
   const bound = store.state.conciliations[e2eId];
   if (bound && bound !== escrow) throw new HttpError(409, "Pix ja conciliado para outra negociacao");
   store.state.conciliations[e2eId] = escrow;
@@ -167,7 +167,7 @@ function createPayout(body) {
   const payoutId = String(body.payoutId ?? "");
   if (!payoutId) throw new HttpError(400, "Campo invalido", "payoutId (eventId do desfecho) obrigatorio");
   const existing = store.state.payouts[payoutId];
-  if (existing) return { ...existing, replayed: true }; // um desfecho gera no maximo um Pix (I-O14)
+  if (existing) return { ...existing, replayed: true }; // one outcome produces at most one Pix (I-O14)
   const payout = {
     payoutId,
     kind: String(body.kind ?? "SETTLEMENT"),
@@ -267,7 +267,7 @@ async function handle(req, res) {
       const body = method === "POST" ? await readJson(req) : {};
       let result = handler(req, body, params(match));
       if (result && result.domain && result.message) {
-        // Prova de conciliacao: assinatura EIP-712 com a chave do sistema de conciliacao do banco.
+        // Reconciliation proof: EIP-712 signature with the key of the bank reconciliation system.
         const signature = await conciliationAccount.signTypedData({
           domain: result.domain,
           types: proofTypes,
@@ -287,7 +287,7 @@ async function handle(req, res) {
   }
 }
 
-// ---------------------------------------------------------------- entrega dos webhooks (outbox com retry)
+// ---------------------------------------------------------------- webhook delivery (outbox with retry)
 
 function deliver(webhook) {
   return new Promise((resolve) => {
@@ -325,7 +325,7 @@ async function webhookWorker() {
     if (await deliver(w)) {
       w.status = "DELIVERED";
     } else if (w.attempts >= MAX_WEBHOOK_ATTEMPTS) {
-      w.status = "DEAD"; // fica visivel em /sim/webhooks; nunca descartado em silencio
+      w.status = "DEAD"; // stays visible in /sim/webhooks; never silently dropped
     } else {
       w.nextAttemptAt = Date.now() + Math.min(60_000, 1000 * 2 ** w.attempts);
     }

@@ -1,6 +1,6 @@
-# Vault do laboratorio (ADR 0014): modo dev, estado em memoria, recriado por stack/vault/setup.sh.
-# O listener http do modo dev fica so em 127.0.0.1 do container, para o script de setup.
-# Os servicos usam este listener: TLS com certificado de cliente obrigatorio (mTLS).
+# Laboratory Vault (ADR 0014): dev mode, in-memory state, recreated by stack/vault/setup.sh.
+# The dev-mode http listener stays on the container's 127.0.0.1 only, for the setup script.
+# Services use this listener: TLS with a mandatory client certificate (mTLS).
 listener "tcp" {
   address                            = "0.0.0.0:8210"
   tls_cert_file                      = "/pki/vault.crt"
@@ -10,5 +10,5 @@ listener "tcp" {
   tls_min_version                    = "tls12"
 }
 
-# O Andromeda nao concede IPC_LOCK; em producao o mlock fica ligado (R4 e a decisao de unseal tratam disso).
+# Andromeda does not grant IPC_LOCK; in production mlock stays on (R4 and the unseal decision cover it).
 disable_mlock = true

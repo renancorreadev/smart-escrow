@@ -1,9 +1,9 @@
-# Versao (semver) e changelog automaticos a partir dos titulos de PR em Conventional Commits (D148, ADR 0023).
-# O release-please mantem um PR de release aberto; o merge dele cria a tag e o release do repositorio.
+# Automatic version (semver) and changelog from pull request titles in Conventional Commits (D148, ADR 0023).
+# release-please keeps a release pull request open; merging it creates the tag and the repository release.
 #
-# Precisa do segredo RELEASE_PLEASE_TOKEN (token de um GitHub App com contents e pull-requests: write). Com o token
-# padrao do Actions, o PR de release nao dispara os checks obrigatorios e fica travado na protecao da main (P35).
-# Sem o segredo, o job e pulado.
+# Requires the RELEASE_PLEASE_TOKEN secret (a GitHub App token with contents and pull-requests: write). With the
+# default Actions token, the release pull request does not trigger the required checks and stays blocked by the main
+# branch protection (P35). Without the secret, the job is skipped.
 name: release-please
 
 on:
@@ -18,7 +18,7 @@ jobs:
     name: release-please
     runs-on: ubuntu-24.04
     steps:
-      - name: segredo do GitHub App configurado?
+      - name: GitHub App secret configured?
         id: token
         env:
           TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Resumos do CI em Markdown (GitHub Step Summary) e anotacoes inline no pull request.
+"""CI summaries in Markdown (GitHub Step Summary) and inline pull request annotations.
 
-Uso: ci_summary.py <secao> <arquivo> [--exit-code N]
+Usage: ci_summary.py <section> <file> [--exit-code N]
 
-O Markdown vai para $GITHUB_STEP_SUMMARY (ou stdout, fora do CI). As anotacoes (::error / ::warning) vao para
-stdout, onde o runner do GitHub as transforma em comentarios no diff. So biblioteca padrao: nada novo para instalar.
-Nunca escreve segredo: do gitleaks so saem regra, arquivo, linha e commit.
+The Markdown goes to $GITHUB_STEP_SUMMARY (or stdout outside CI). Annotations (::error / ::warning) go to stdout,
+where the GitHub runner turns them into comments on the diff. Standard library only: nothing new to install.
+Never writes a secret: from gitleaks only the rule, file, line and commit are printed.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ EIP170_RUNTIME_LIMIT = 24_576
 EIP3860_INIT_LIMIT = 49_152
 
 
-# ---------------------------------------------------------------- saida
+# ---------------------------------------------------------------- output
 
 
 def summary(markdown: str) -> None:
@@ -33,8 +33,8 @@ def summary(markdown: str) -> None:
 
 
 def repo_path(file: str | None) -> str | None:
-    """Caminho a partir da raiz do repositorio. Num projeto do monorepo (ex.: blockchain/contracts), as ferramentas
-    reportam caminhos relativos ao projeto; PROJECT_DIR diz onde ele fica, para a anotacao cair no arquivo certo."""
+    """Path from the repository root. In a monorepo project (e.g. blockchain/contracts) tools report paths relative
+    to the project; PROJECT_DIR says where it lives, so the annotation lands on the right file."""
     prefix = os.environ.get("PROJECT_DIR", "").strip("/")
     if not file or not prefix or file.startswith("/") or file.startswith(prefix + "/"):
         return file
@@ -42,7 +42,7 @@ def repo_path(file: str | None) -> str | None:
 
 
 def annotate(level: str, file: str | None, line: int | None, title: str, message: str) -> None:
-    """Anotacao do GitHub Actions. Quebras de linha e % precisam de escape."""
+    """GitHub Actions annotation. Line breaks and % must be escaped."""
     file = repo_path(file)
     message = message.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
     title = title.replace(",", ";").replace("::", ":")
@@ -76,7 +76,7 @@ def read_text(path: str) -> str:
 
 
 def load_json(path: str) -> tuple[object | None, str | None]:
-    """Le o relatorio da ferramenta. Ausente ou invalido e erro explicito: nunca vira 'zero achados'."""
+    """Reads the tool report. A missing or invalid report is an explicit error: it never becomes 'zero findings'."""
     p = Path(path)
     if not p.exists():
         return None, f"relatório `{path}` não foi gerado: a ferramenta falhou antes de terminar (veja o log do passo)"
@@ -190,7 +190,7 @@ def coverage(path: str, code: int) -> None:
             key, _, value = line.partition(":")
             if key in files[current]:
                 files[current][key] = int(value or 0)
-    # lcov do forge: caminhos relativos ao projeto; contrato de produto = src/ (testes e scripts ficam de fora)
+    # forge lcov: paths relative to the project; product contracts = src/ (tests and scripts are left out)
     product = {repo_path(f): v for f, v in files.items() if f.startswith("src/")}
     md = [f"### 📊 Cobertura (forge coverage) {status_badge(code)}", ""]
     if not product:
@@ -332,7 +332,7 @@ def gitleaks(path: str, code: int) -> None:
         md.append("Nenhum segredo encontrado no histórico.")
     else:
         rows = []
-        for leak in leaks:  # nunca Secret nem Match: so onde esta
+        for leak in leaks:  # never Secret nor Match: only where it is
             commit = (leak.get("Commit") or "")[:7] or "árvore"
             rows.append([f"`{leak.get('RuleID')}`", f"`{leak.get('File')}:{leak.get('StartLine')}`", commit])
             annotate("error", leak.get("File"), leak.get("StartLine"), f"gitleaks: {leak.get('RuleID')}",
@@ -361,7 +361,7 @@ def shellcheck(path: str, code: int) -> None:
 
 
 def text(path: str, code: int, title: str) -> None:
-    """Secao generica: titulo, status e a saida da ferramenta em bloco recolhivel."""
+    """Generic section: title, status and the tool output in a collapsible block."""
     out = read_text(path).strip()
     md = [f"### {title} {status_badge(code)}", ""]
     passes = re.findall(r"^PASS\s+(.*)$", out, re.M)
@@ -385,7 +385,7 @@ RESULT_ICON = {"success": "✅", "failure": "❌", "cancelled": "⚪", "skipped"
 
 
 def overview() -> int:
-    """Tabela consolidada do job final. Le o `needs` do GitHub (env NEEDS, JSON) e a URL da execucao (RUN_URL)."""
+    """Consolidated table of the final job. Reads GitHub's `needs` (env NEEDS, JSON) and the run URL (RUN_URL)."""
     needs = json.loads(os.environ.get("NEEDS", "{}"))
     ok = bool(needs) and all(v.get("result") == "success" for v in needs.values())
     rows = [[RESULT_ICON.get(needs.get(job, {}).get("result"), "❔"), label, needs.get(job, {}).get("result", "?")]

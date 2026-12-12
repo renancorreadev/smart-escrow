@@ -1,5 +1,5 @@
-# Atalhos do laboratorio do Smart Escrow. Rodam no Mac: os comandos vao para o sandbox (SANDBOX) ou para a
-# stack do Andromeda (STACKCTL). Veja stack/README.md.
+# Smart Escrow laboratory shortcuts. They run on the Mac: commands go to the sandbox (SANDBOX) or to the Andromeda
+# stack (STACKCTL). See stack/README.md. The `## ...` texts are the help shown by `make help`.
 SANDBOX  ?= docker exec andromeda-sbx-smartescrow bash -lc
 STACKCTL ?= $(HOME)/Projetos/Andromeda/backend/data/modules/stack/stackctl smartescrow
 
@@ -9,7 +9,7 @@ STACKCTL ?= $(HOME)/Projetos/Andromeda/backend/data/modules/stack/stackctl smart
 help: ## lista os alvos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
-# ---------------------------------------------------------------- laboratorio
+# ---------------------------------------------------------------- laboratory
 lab-pki: ## gera CA, certificados mTLS e senhas de laboratorio (idempotente)
 	$(SANDBOX) 'cd /workspace && stack/pki/gen-lab-pki.sh'
 
@@ -35,7 +35,7 @@ hsm-poc: ## PoC P29: provisiona as chaves por papel no SoftHSM2 e verifica
 besu-check: ## confere PUSH0, MCOPY e o precompile P-256 na rede Besu (D138)
 	$(SANDBOX) 'cd /workspace && bash stack/besu/check-evm.sh http://node-1:8545'
 
-# ---------------------------------------------------------------- contratos (Foundry em blockchain/contracts)
+# ---------------------------------------------------------------- contracts (Foundry in blockchain/contracts)
 CONTRACTS := /workspace/blockchain/contracts
 
 build: ## compila os contratos
@@ -61,7 +61,7 @@ slither: ## analise estatica, sem dependencias nem testes
 
 contracts-check: fmt-check lint build test slither ## todos os gates de contratos
 
-# ---------------------------------------------------------------- qualidade (os mesmos gates do CI)
+# ---------------------------------------------------------------- quality (the same gates as the CI)
 check: secrets-scan sast shellcheck docs-check contracts-check ## todos os gates locais
 
 secrets-scan: ## gitleaks no historico inteiro
@@ -79,6 +79,6 @@ docs-check: ## diagramas Mermaid, DBML e BPMN
 contracts-docs-check: ## diagramas da documentacao dos contratos (blockchain/contracts/docs, D164)
 	$(SANDBOX) 'cd /workspace/docs/architecture/tooling && node validate.mjs /workspace/blockchain/contracts/docs'
 
-# ---------------------------------------------------------------- entregas (D163)
+# ---------------------------------------------------------------- deliveries (D163)
 issues-pull: ## retrato local das issues do GitHub em .issues/ (nao versionado; a fonte e o GitHub)
 	$(SANDBOX) 'cd /workspace && python3 scripts/issues/issues.py pull'

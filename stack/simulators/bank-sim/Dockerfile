@@ -1,4 +1,4 @@
-# Simulador do banco (laboratorio). Nao e imagem de producao.
+# Bank simulator (laboratory). Not a production image.
 FROM node:24.24.0-trixie-slim
 WORKDIR /app
 COPY package.json package-lock.json ./

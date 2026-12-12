@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Recria a identidade da rede Besu do laboratorio: chaves novas dos 4 validadores (P30), genesis com os hard forks
-# ate Osaka (D138) e static-nodes com os enodes novos. Roda no sandbox: bash stack/besu/rotate-network.sh
-# Nunca imprime chave privada. Depois: docker compose ... down && up (veja stack/besu/README.md).
+# Recreates the identity of the laboratory Besu network: new keys for the 4 validators (P30), genesis with the hard
+# forks up to Osaka (D138) and static-nodes with the new enodes. Runs in the sandbox: bash stack/besu/rotate-network.sh
+# Never prints a private key. Then: docker compose ... down && up (see stack/besu/README.md).
 set -euo pipefail
 cd "$(dirname "$0")"
 
 NODES=4
 IP_BASE=172.20.0.1  # node-N -> 172.20.0.1N
-DATA_PATH="/opt/besu/data/osaka-1"  # cadeia nova; a antiga (London) fica intocada no caminho anterior
+DATA_PATH="/opt/besu/data/osaka-1"  # new chain; the old one (London) stays untouched at the previous path
 
 addresses=()
 enodes=()
@@ -25,9 +25,9 @@ for n in $(seq 1 "$NODES"); do
   enodes+=("enode://${pub#0x}@${IP_BASE}${n}:30303")
   echo "node-$n  validador $addr"
 done
-chmod 644 node-*/key node-*/key.pub  # o container do Besu le com outro usuario; a pasta inteira e so laboratorio
+chmod 644 node-*/key node-*/key.pub  # the Besu container reads as another user; the whole folder is laboratory only
 
-# extraData do QBFT: RLP([vanity 32 bytes, [validadores], [] votos, round 0, [] selos]), validadores em ordem crescente
+# QBFT extraData: RLP([32-byte vanity, [validators], [] votes, round 0, [] seals]), validators in ascending order
 sorted=$(printf '%s\n' "${addresses[@]}" | sort)
 list=$(printf '"%s",' $sorted)
 vanity=0x$(printf '0%.0s' $(seq 1 64))
@@ -58,7 +58,7 @@ for n in $(seq 1 "$NODES"); do
   for m in $(seq 1 "$NODES"); do [ "$m" != "$n" ] && others+=("\"${enodes[$((m - 1))]}\""); done
   joined=$(printf '%s,' "${others[@]}")
   printf '[%s]\n' "${joined%,}" > "$dir/static-nodes.json"
-  # data-path novo e static-nodes (o bootnode do compose ainda aponta para o enode antigo do node-1)
+  # new data-path and static-nodes (the compose bootnode still points to the old node-1 enode)
   sed -i -e "s#^data-path=.*#data-path=\"$DATA_PATH\"#" "$dir/config.toml"
   grep -q '^static-nodes-file=' "$dir/config.toml" \
     || sed -i '/^data-path=/a static-nodes-file="/config/node/static-nodes.json"' "$dir/config.toml"

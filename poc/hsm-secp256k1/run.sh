@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Roda a PoC dentro do container:
+# Runs the PoC inside the container:
 #   stackctl smartescrow exec hsm-poc bash /poc/run.sh [all|reset|provision|verify|sign PAPEL MENSAGEM_SEM_ESPACOS]
-# (o stackctl junta os argumentos: mensagem com espacos chega cortada)
+# (stackctl joins the arguments: a message with spaces arrives truncated)
 set -euo pipefail
 mode="${1:-all}"
 if [[ "$mode" == "reset" ]]; then

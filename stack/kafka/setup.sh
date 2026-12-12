@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Topicos e ACLs do Kafka, conforme docs/architecture/data/kafka-topics.md (D42, D57). Idempotente.
-# Roda dentro do container: stackctl smartescrow exec kafka bash /setup/setup.sh
+# Kafka topics and ACLs, as in docs/architecture/data/kafka-topics.md (D42, D57). Idempotent.
+# Runs inside the container: stackctl smartescrow exec kafka bash /setup/setup.sh
 set -euo pipefail
 
 BIN=/opt/kafka/bin
@@ -15,8 +15,8 @@ topic() { # nome particoes retencao_ms
   echo "topico  $1 ($2 particoes)"
 }
 
-# No Kafka 4.x, adicionar uma ACL que ja existe sai com erro: esse e o unico caso tolerado (idempotencia).
-add_acl() { # argumentos do recurso
+# In Kafka 4.x, adding an ACL that already exists exits with an error: that is the only tolerated case (idempotency).
+add_acl() { # resource arguments
   local out
   if ! out=$("$BIN/kafka-acls.sh" --bootstrap-server "$BOOT" --command-config "$CFG" --add --force "$@" 2>&1); then
     if ! grep -q "already exists" <<<"$out"; then
@@ -46,8 +46,8 @@ for t in escrow.tx.requested audit.anchor.requested escrow.tx.result escrow.chai
   topic "$t.dlq" 1 $((30 * DAY))
 done
 
-# ---------------------------------------------------------------- ACLs (principal = CN do certificado mTLS)
-# Dois topicos de pedido de tx: so a escrow-api pede em escrow.tx.requested e so o audit-service pede ancoragem.
+# ---------------------------------------------------------------- ACLs (principal = mTLS certificate CN)
+# Two tx request topics: only the escrow-api requests on escrow.tx.requested and only the audit-service requests anchoring.
 acl escrow-api Write escrow.tx.requested
 acl escrow-api Write audit.events
 acl escrow-api Read escrow.tx.result

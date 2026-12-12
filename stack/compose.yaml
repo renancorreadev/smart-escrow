@@ -1,13 +1,13 @@
-# Stack de laboratorio do Smart Escrow: so junta as partes. Cada servico tem o proprio compose.yaml na sua pasta,
-# ao lado da configuracao, dos scripts e dos testes dele; caminhos relativos a pasta de cada arquivo (D132).
+# Smart Escrow laboratory stack: it only joins the parts. Every service has its own compose.yaml in its folder,
+# next to its configuration, scripts and tests; paths are relative to each file's folder (D132).
 #
-# Antes do primeiro `up`: stack/pki/gen-lab-pki.sh (CA, certificados mTLS e senhas de laboratorio em
-# stack/pki/out e stack/secrets, fora do Git). Nada daqui vale fora do laboratorio. Veja stack/README.md.
+# Before the first `up`: stack/pki/gen-lab-pki.sh (CA, mTLS certificates and laboratory passwords in
+# stack/pki/out and stack/secrets, outside Git). Nothing here is valid outside the laboratory. See stack/README.md.
 include:
   - docs/compose.yaml       # Structurizr (C4)
-  - mongo/compose.yaml      # dados
-  - kafka/compose.yaml      # mensageria
-  - vault/compose.yaml      # segredos
-  - keycloak/compose.yaml   # identidade
-  - bank-sim/compose.yaml   # simulador do banco
+  - mongo/compose.yaml      # data
+  - kafka/compose.yaml      # messaging
+  - vault/compose.yaml      # secrets
+  - keycloak/compose.yaml   # identity
+  - bank-sim/compose.yaml   # bank simulator
   - hsm-poc/compose.yaml    # HSM (PoC P29)

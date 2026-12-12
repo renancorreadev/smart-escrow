@@ -1,4 +1,4 @@
-// Teste de fumaca do simulador do banco. Roda no sandbox: npm --prefix stack/tests run smoke:bank-sim
+// Smoke test of the bank simulator. Runs in the sandbox: npm --prefix stack/tests run smoke:bank-sim
 import { readFileSync } from "node:fs";
 import https from "node:https";
 import { recoverTypedDataAddress } from "viem";
@@ -57,7 +57,7 @@ result(forbidden.status === 403, "tx-manager NAO cria cobranca (403)");
 const notDriver = await call(API, "POST", `/sim/pix/charges/${charge.body.chargeId}/pay`, {});
 result(notDriver.status === 403, "escrow-api NAO controla a simulacao (403)");
 
-// ---------------------------------------------------------------- Pix recebido e prova de conciliacao (D114)
+// ---------------------------------------------------------------- received Pix and reconciliation proof (D114)
 const paid = await call(DRIVER, "POST", `/sim/pix/charges/${charge.body.chargeId}/pay`, {});
 const e2eId = paid.body.e2eId;
 result(paid.status === 201 && paid.body.status === "CONFIRMED", "Pix pago e confirmado na conta bolsao");

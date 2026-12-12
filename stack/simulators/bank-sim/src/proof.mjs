@@ -1,6 +1,6 @@
-// Prova de conciliacao tipada (D114): mensagem EIP-712 assinada pelo "sistema de conciliacao do banco".
-// O signer-service confere dominio, finalidade, escrow, valor, id do Pix (uso unico) e validade antes de assinar
-// como BRL_MINTER.
+// Typed reconciliation proof (D114): EIP-712 message signed by the "bank reconciliation system".
+// The signer-service checks domain, purpose, escrow, amount, Pix id (single use) and validity before signing
+// as BRL_MINTER.
 import { keccak256, toBytes } from "viem";
 
 export const PURPOSE_FUND_PAYMENT = keccak256(toBytes("FUND_PAYMENT"));

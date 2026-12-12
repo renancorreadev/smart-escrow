@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Valida deploy/environments/<ambiente>/environment.yaml (D152).
+"""Validates deploy/environments/<environment>/environment.yaml (D152).
 
-Confere a estrutura, as regras de promocao e aprovacao do ADR 0023 e que nenhum valor tenha cara de segredo.
-Uso: python3 scripts/deploy/validate_environments.py [pasta]   (padrao: deploy/environments)
+Checks the structure, the promotion and approval rules of ADR 0023, and that no value looks like a secret.
+Usage: python3 scripts/deploy/validate_environments.py [folder]   (default: deploy/environments)
 """
 
 from __future__ import annotations
@@ -29,11 +29,11 @@ REQUIRED = {
 }
 REQUIRED_WHEN_ACTIVE = ["blockchain.chain_id", "blockchain.rpc_url", "blockchain.deployments_manifest"]
 SECRET_PATTERNS = [
-    re.compile(r"^(0x)?[0-9a-fA-F]{64}$"),                   # chave privada secp256k1
+    re.compile(r"^(0x)?[0-9a-fA-F]{64}$"),                   # secp256k1 private key
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
     re.compile(r"(?i)\b(password|passwd|secret|token|api[_-]?key)\s*[:=]"),
-    re.compile(r"^hvs\.[A-Za-z0-9_-]{20,}$"),                  # token do Vault
-    re.compile(r"^(ghp|gho|github_pat)_[A-Za-z0-9_]{20,}$"),   # token do GitHub
+    re.compile(r"^hvs\.[A-Za-z0-9_-]{20,}$"),                  # Vault token
+    re.compile(r"^(ghp|gho|github_pat)_[A-Za-z0-9_]{20,}$"),   # GitHub token
 ]
 SECRET_KEYS = re.compile(r"(?i)(password|secret|token|private|mnemonic|pin|(^|_)key)$")
 
@@ -81,12 +81,12 @@ def validate(env_dir: Path) -> list[str]:
         for dotted, value in walk("", doc):
             if SECRET_KEYS.search(dotted.split(".")[-1]) and value not in (None, ""):
                 errors.append(f"{name}: `{dotted}` parece guardar segredo; segredos ficam no Vault")
-            # o YAML le 0x... como numero: a checagem vale para qualquer valor, como texto e como hex
+            # YAML reads 0x... as a number: the check applies to any value, as text and as hex
             texts = [str(value)] + ([f"0x{value:064x}"] if isinstance(value, int) and value > 2**200 else [])
             if value is not None and any(p.search(t) for p in SECRET_PATTERNS for t in texts):
                 errors.append(f"{name}: valor de `{dotted}` tem cara de segredo")
 
-    # regras do ADR 0023
+    # ADR 0023 rules
     dev, homolog, prod = (docs.get(n, {}) for n in ORDER)
     if get(dev, "approval.required_reviewers") != 0:
         errors.append("dev: deploy automatico (required_reviewers = 0)")

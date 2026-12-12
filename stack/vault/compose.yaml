@@ -1,6 +1,6 @@
-# Segredos: Vault em modo dev com listener mTLS (D125). Login dos servicos pelo certificado (auth cert) e
-# credenciais dinamicas do MongoDB por servico (D27). Estado em memoria: depois de cada restart, rode setup.sh.
-# Caminhos relativos a stack/vault/.
+# Secrets: Vault in dev mode with an mTLS listener (D125). Services log in with their certificate (auth cert) and
+# get dynamic MongoDB credentials per service (D27). In-memory state: after every restart, run setup.sh.
+# Paths relative to stack/vault/.
 services:
   vault:
     image: hashicorp/vault:1.21.4

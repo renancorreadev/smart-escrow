@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Teste de fumaca das ACLs do Kafka (D57): o que deve passar passa, o que deve ser negado e negado.
+# Smoke test of the Kafka ACLs (D57): what must pass passes, what must be denied is denied.
 # Rode em segundo plano: stackctl smartescrow exec kafka bash /setup/setup-detached.sh smoke.sh
 set -uo pipefail
 BIN=/opt/kafka/bin
 BOOT=kafka:9093
 fail=0
 
-props() { # identidade -> arquivo de configuracao do cliente com o certificado dela
+props() { # identity -> client configuration file with its certificate
   local f="/tmp/client-$1.properties"
   cat > "$f" <<EOF
 security.protocol=SSL
@@ -18,7 +18,7 @@ EOF
   echo "$f"
 }
 
-produce() { # identidade topico -> saida do produtor
+produce() { # identity topic -> producer output
   echo "{\"eventId\":\"smoke-$(date +%s%N)\",\"type\":\"Smoke\"}" | timeout 25 "$BIN/kafka-console-producer.sh" \
     --bootstrap-server "$BOOT" --producer.config "$(props "$1")" --topic "$2" \
     --producer-property max.block.ms=10000 --producer-property delivery.timeout.ms=15000 \

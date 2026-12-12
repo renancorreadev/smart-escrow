@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Dispara um script do Kafka em segundo plano e devolve na hora. Cada ferramenta do Kafka abre uma JVM nova e o
-# `stackctl exec` corta comandos com mais de 30 s. Acompanhe com: stackctl smartescrow exec kafka cat /tmp/<nome>.log
+# Starts a Kafka script in the background and returns at once. Every Kafka tool starts a new JVM and
+# `stackctl exec` cuts commands longer than 30 s. Follow with: stackctl smartescrow exec kafka cat /tmp/<name>.log
 # Uso: bash /setup/setup-detached.sh [script] (padrao: setup.sh)
 set -euo pipefail
 script="${1:-setup.sh}"

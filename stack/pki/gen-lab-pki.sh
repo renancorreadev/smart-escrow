@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Gera a CA de laboratorio, os certificados mTLS de cada servico e os segredos de desenvolvimento.
-# Idempotente: o que ja existe e mantido. Use --force para recriar tudo.
-# Saida em stack/pki/out/ e stack/secrets/ (ambos fora do Git). Nada daqui vale fora do laboratorio (R1).
+# Generates the laboratory CA, the mTLS certificates of every service and the development secrets.
+# Idempotent: whatever exists is kept. Use --force to recreate everything.
+# Output in stack/pki/out/ and stack/secrets/ (both outside Git). Nothing here is valid outside the laboratory (R1).
 set -euo pipefail
 
 STACK_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,7 +16,7 @@ fi
 mkdir -p "$OUT" "$SECRETS"
 umask 077
 
-# ---------------------------------------------------------------- segredos de desenvolvimento
+# ---------------------------------------------------------------- development secrets
 rand() { openssl rand -hex 24; }
 if [[ ! -f "$SECRETS/lab.env" ]]; then
   cat > "$SECRETS/lab.env" <<EOF
@@ -53,22 +53,22 @@ if [[ ! -f "$OUT/ca.crt" ]]; then
 fi
 
 # ---------------------------------------------------------------- folhas
-# nome:uso  (server = serverAuth, client = clientAuth, both = os dois)
+# name:usage  (server = serverAuth, client = clientAuth, both = both)
 IDENTITIES=(
-  mongo:both          # servidor e membro do replica set
-  kafka:both          # broker (tambem cliente de si mesmo)
+  mongo:both          # server and replica set member
+  kafka:both          # broker (also a client of itself)
   vault:server
   keycloak:server
   bank-sim:both       # recebe chamadas e envia webhooks
   signer-service:server
-  escrow-api:both     # recebe webhooks do banco e chama signer, banco, Kafka, Mongo
+  escrow-api:both     # receives bank webhooks and calls the signer, the bank, Kafka and Mongo
   tx-manager:client
   event-indexer:client
   audit-service:client
-  kafka-admin:client  # scripts de topicos e ACLs
-  mongo-admin:client  # scripts do mongosh
-  vault-admin:client  # Vault -> MongoDB (plugin de banco)
-  lab-driver:client   # testes: endpoints /sim do simulador do banco (pagar Pix, MED, KYC)
+  kafka-admin:client  # topic and ACL scripts
+  mongo-admin:client  # mongosh scripts
+  vault-admin:client  # Vault -> MongoDB (database plugin)
+  lab-driver:client   # tests: /sim endpoints of the bank simulator (pay Pix, MED, KYC)
 )
 
 leaf() {
@@ -89,7 +89,7 @@ subjectAltName=DNS:$name,DNS:localhost,IP:127.0.0.1
 EOF
   openssl x509 -req -in "$OUT/$name.csr" -CA "$OUT/ca.crt" -CAkey "$OUT/ca.key" -CAcreateserial \
     -days "$DAYS_LEAF" -sha256 -extfile "$OUT/$name.ext" -out "$OUT/$name.crt" 2>/dev/null
-  # PKCS#8 sem senha (Kafka PEM, Keycloak), PEM unico chave+certificado (MongoDB) e PKCS#12 (Java)
+  # PKCS#8 without password (Kafka PEM, Keycloak), single PEM key+certificate (MongoDB) and PKCS#12 (Java)
   openssl pkcs8 -topk8 -nocrypt -in "$OUT/$name.key" -out "$OUT/$name.pk8"
   cat "$OUT/$name.crt" "$OUT/$name.pk8" > "$OUT/$name.pem"
   openssl pkcs12 -export -name "$name" -inkey "$OUT/$name.key" -in "$OUT/$name.crt" -certfile "$OUT/ca.crt" \
@@ -102,8 +102,8 @@ for entry in "${IDENTITIES[@]}"; do
   leaf "${entry%%:*}" "${entry##*:}"
 done
 
-# Os containers rodam com usuarios proprios (mongodb, appuser, keycloak...): leitura para todos dentro do
-# laboratorio. Em homologacao isso e substituido pelo Vault PKI (D121).
+# Containers run as their own users (mongodb, appuser, keycloak...): world-readable inside the laboratory.
+# In homolog this is replaced by Vault PKI (D121).
 chmod 755 "$OUT" "$SECRETS"
 chmod 644 "$OUT"/* "$SECRETS"/*
 echo "PKI de laboratorio pronta em stack/pki/out"

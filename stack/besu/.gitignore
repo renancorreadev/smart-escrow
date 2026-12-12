@@ -1,3 +1,3 @@
 networkFiles/
-# chaves privadas dos validadores do laboratorio: nunca no Git
+# private keys of the laboratory validators: never in Git
 node-*/key

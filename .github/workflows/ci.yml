@@ -1,13 +1,13 @@
-# CI do smart-escrow, o repositorio principal do meta-repo (D121, D141, ADR 0017, ADR 0021). Actions fixadas por
-# SHA; permissoes minimas; sem deploy nem segredos.
+# CI of smart-escrow, the main repository of the meta-repo (D121, D141, ADR 0017, ADR 0021). Actions pinned by SHA;
+# minimal permissions; no deployment and no secrets.
 #
-# Seguranca e contratos usam os workflows reutilizaveis deste repositorio (reusable-security.yml,
-# reusable-foundry.yml), os mesmos que os repositorios dos servicos chamam fixados por SHA. Aqui a chamada e local
-# (./.github/...) e o ci_summary.py vem do proprio commit.
+# Security and contracts use the reusable workflows of this repository (reusable-security.yml, reusable-foundry.yml),
+# the same ones the service repositories call pinned by SHA. Here the call is local (./.github/...) and
+# ci_summary.py comes from the commit itself.
 #
-# Cada job publica uma secao no summary e os achados viram anotacoes no pull request. O job "resumo do CI"
-# consolida tudo. Os nomes dos checks sao obrigatorios na protecao da main (.github/branch-protection.json): nao
-# renomeie jobs sem atualizar a protecao.
+# Every job publishes a section in the summary, and findings become pull request annotations. The "resumo do CI" job
+# consolidates them. Job names are part of the required check names of the main branch protection
+# (.github/branch-protection.json): do not rename a job without updating the protection.
 name: ci
 
 on:
@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # caminho absoluto: jobs de projetos do monorepo rodam dentro da pasta do projeto (working-directory)
+  # absolute path: jobs of monorepo projects run inside the project folder (working-directory)
   SUMMARY: ${{ github.workspace }}/.github/scripts/ci_summary.py
 
 jobs:
@@ -72,7 +72,7 @@ jobs:
           code=$?
           python3 "$SUMMARY" text c4.txt --exit-code "$code" --title "🏛️ C4 (Structurizr DSL)"
           exit "$code"
-      - name: ambientes (deploy/environments)
+      - name: environments (deploy/environments)
         if: ${{ !cancelled() }}
         run: |
           pip install --quiet pyyaml==6.0.2
@@ -87,7 +87,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: PKI descartavel so para validar o compose
+      - name: throwaway PKI, only to validate the compose files
         run: bash stack/pki/gen-lab-pki.sh
       - name: compose
         run: |
@@ -106,7 +106,7 @@ jobs:
           code=$?
           python3 "$SUMMARY" shellcheck shellcheck.json --exit-code "$code"
           exit "$code"
-      - name: regex do titulo de PR
+      - name: pull request title regex
         if: ${{ !cancelled() }}
         run: |
           set +e
@@ -123,7 +123,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-      - name: dependencias, sintaxe e imagem
+      - name: dependencies, syntax and image
         run: |
           set +e
           {
@@ -151,7 +151,7 @@ jobs:
           push: false
           cache-from: type=gha,scope=hsm-poc
           cache-to: type=gha,scope=hsm-poc,mode=max
-      - name: provisiona e verifica num token descartavel
+      - name: provision and verify on a throwaway token
         run: |
           set +e
           docker run --rm -e HSM_SO_PIN=ci-so-pin-0000 -e HSM_USER_PIN=ci-user-pin-0000 \
@@ -160,7 +160,7 @@ jobs:
           python3 "$SUMMARY" text hsm.txt --exit-code "$code" --title "🔐 PoC do HSM (SoftHSM2 + secp256k1)"
           exit "$code"
 
-  # Integracao (D142): valida o submodulo smart-escrow-contracts no commit em que ele esta fixado aqui.
+  # Integration (D142): validates the smart-escrow-contracts submodule at the commit it is pinned to here.
   contracts:
     name: contratos
     uses: ./.github/workflows/reusable-foundry.yml
@@ -178,7 +178,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/scripts
-      - name: tabela consolidada
+      - name: consolidated table
         env:
           NEEDS: ${{ toJSON(needs) }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

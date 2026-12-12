@@ -1,11 +1,11 @@
-# Dados: MongoDB, replica set de 1 no (D123), TLS obrigatorio com certificado de cliente (D124).
-# Usuarios e papeis por banco: setup.js (idempotente). Caminhos relativos a stack/mongo/.
+# Data: MongoDB, single-node replica set (D123), mandatory TLS with client certificate (D124).
+# Users and roles per database: setup.js (idempotent). Paths relative to stack/mongo/.
 services:
   mongo:
     image: mongo:8.0.40
     hostname: mongo
     env_file: ../secrets/lab.env
-    # O keyfile precisa ser 400 e do usuario mongodb: copiado na subida, porque o bind mount nao preserva dono.
+    # The keyfile must be 400 and owned by the mongodb user: copied on start, because the bind mount does not keep the owner.
     command:
       - bash
       - -c

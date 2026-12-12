@@ -284,8 +284,11 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
   criado pelo site, com as automações nativas e o trazorCripto com Write em **Settings → Manage access** (D159). O
   acesso ao projeto vale na hora, sem convite para aceitar. O status "Em andamento" no board é manual: automatizar
   exigiria token clássico com escopo `project`, que dá acesso amplo à conta inteira.
-- **P38** Converter para inglês (D160) os comentários dos scripts e workflows que já existem: `.github/` (workflows e
-  `ci_summary.py`), `scripts/`, `stack/`, `poc/` e os workflows do `smart-escrow-contracts`.
+- ~~**P38** Converter para inglês (D160) os comentários dos scripts e workflows que já existem~~ → **fechada em
+  2026-12-12**: comentários, docstrings, nomes de passos e descrições de inputs em `.github/`, `scripts/`, `stack/`,
+  `poc/`, `.gitleaks.toml`, `.semgrepignore`, `Makefile` e no `smart-escrow-contracts`. Ficam como estão os **nomes dos
+  jobs** (são os checks obrigatórios da proteção da `main`), as mensagens impressas pelos scripts, os textos do
+  `make help`, os templates de issue e PR e o cabeçalho dos `stack/besu/node-*/config.toml`, que o Andromeda gera.
 - **P39** Revogar o fine-grained PAT `smart-escrow-issues-sync` e apagar o segredo `ISSUES_SYNC_TOKEN` dos dois
   repositórios (D163): credencial com escrita que não é mais usada.
 - **P34** Simulador e signer para a reversão: o `bank-sim` ainda não emite a `PaymentReversalOrder` EIP-712, e a

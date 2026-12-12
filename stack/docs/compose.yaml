@@ -1,4 +1,4 @@
-# Documentacao: validacao e visualizacao do C4 (Structurizr). Caminhos relativos a stack/docs/.
+# Documentation: validation and visualization of the C4 model (Structurizr). Paths relative to stack/docs/.
 services:
   structurizr-cli:
     image: structurizr/cli:2025.11.09

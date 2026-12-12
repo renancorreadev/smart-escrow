@@ -1,7 +1,7 @@
-# Identidade: Keycloak com 2 realms, so HTTPS (D127). O IdP so autentica (D32, D33): sem papeis nos realms.
-# Laboratorio: banco embutido (dev-file) num volume nomeado, para usuarios, OTP e passkeys sobreviverem a down/up
-# (D134). Os realms sao reimportados de realms/ a cada subida; realm que ja existe e mantido (IGNORE_EXISTING).
-# Caminhos relativos a stack/keycloak/.
+# Identity: Keycloak with 2 realms, HTTPS only (D127). The IdP only authenticates (D32, D33): no roles in the realms.
+# Laboratory: embedded database (dev-file) in a named volume, so users, OTP and passkeys survive down/up (D134).
+# Realms are re-imported from realms/ on every start; an existing realm is kept (IGNORE_EXISTING).
+# Paths relative to stack/keycloak/.
 services:
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
@@ -15,15 +15,15 @@ services:
       KC_HOSTNAME_STRICT: "false"
       KC_HEALTH_ENABLED: "true"
       KC_METRICS_ENABLED: "true"
-    # Modo de producao (start): o start-dev do 26.x mantem o HTTP ligado mesmo com --http-enabled=false
-    # (verificado no teste de fumaca). O banco continua o embutido do laboratorio (dev-file).
+    # Production mode (start): start-dev in 26.x keeps HTTP on even with --http-enabled=false (checked by the
+    # smoke test). The database is still the laboratory embedded one (dev-file).
     command: ["start", "--import-realm", "--db=dev-file", "--http-enabled=false"]
     ports:
       - "127.0.0.1:8443:8443"
     volumes:
-      # Montado em /opt/keycloak/data (existe na imagem, dono = usuario keycloak): o Docker copia dono e conteudo
-      # para o volume novo. Montar direto em data/h2, que nao existe na imagem, cria a pasta como root e o
-      # Keycloak nao consegue gravar (achado de 2026-12-12).
+      # Mounted at /opt/keycloak/data (exists in the image, owned by the keycloak user): Docker copies owner and
+      # content into the new volume. Mounting data/h2 directly, which does not exist in the image, creates the folder
+      # as root and Keycloak cannot write to it (finding of 2026-12-12).
       - keycloak-db:/opt/keycloak/data
       - ../pki/out:/pki:ro
       - ./realms:/opt/keycloak/data/import:ro

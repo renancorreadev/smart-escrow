@@ -1,21 +1,21 @@
-# Esteira reutilizavel de contratos Foundry (D141, ADR 0021). Usada pelo smart-escrow-contracts e pela integracao do
-# smart-escrow. Chamada assim, sempre fixada por SHA:
+# Reusable pipeline for Foundry contracts (D141, ADR 0021). Used by smart-escrow-contracts and by the smart-escrow
+# integration job. Called like this, always pinned by SHA:
 #
 #   jobs:
 #     contratos:
 #       uses: renancorreadev/smart-escrow/.github/workflows/reusable-foundry.yml@<sha>
 #       with:
-#         ci-ref: <o mesmo sha>   # versao do ci_summary.py; tem de ser a mesma do `uses`
+#         ci-ref: <same sha>   # version of ci_summary.py; must match the `uses` ref
 #
-# Gates: forge fmt, forge lint (--deny warnings), build com tamanhos, testes, cobertura e Slither. Cada passo publica
-# uma secao no summary e os achados viram anotacoes no pull request.
+# Gates: forge fmt, forge lint (--deny warnings), build with sizes, tests, coverage and Slither. Every step publishes
+# a section in the summary, and findings become pull request annotations.
 name: reusable-foundry
 
 on:
   workflow_call:
     inputs:
       working-directory:
-        description: pasta do projeto Foundry dentro do repositorio que chama
+        description: folder of the Foundry project inside the calling repository
         type: string
         default: "."
       foundry-version:
@@ -25,11 +25,11 @@ on:
         type: string
         default: "0.11.6"
       ci-repository:
-        description: repositorio que guarda .github/scripts/ci_summary.py
+        description: repository that holds .github/scripts/ci_summary.py
         type: string
         default: renancorreadev/smart-escrow
       ci-ref:
-        description: SHA do ci-repository (o mesmo do `uses`)
+        description: SHA of ci-repository (the same as the `uses` ref)
         type: string
         required: true
 
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       FOUNDRY_PROFILE: ci
-      # anotacoes e tabelas com caminho a partir da raiz do repositorio que chama
+      # annotations and tables use paths from the root of the calling repository
       PROJECT_DIR: ${{ inputs.working-directory != '.' && inputs.working-directory || '' }}
       SUMMARY: ${{ github.workspace }}/.smart-escrow-ci/.github/scripts/ci_summary.py
     defaults:
@@ -53,7 +53,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - name: ci_summary.py (versao fixada)
+      - name: ci_summary.py (pinned version)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ inputs.ci-repository }}
@@ -75,13 +75,13 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           set +e
-          # sem --deny warnings o forge lint sai com 0 mesmo com avisos
+          # without --deny warnings, forge lint exits with 0 even when it reports warnings
           forge lint --deny warnings --json > lint.json 2> lint.err
           code=$?
           [ "$code" -ne 0 ] && cat lint.err
           python3 "$SUMMARY" lint lint.json --exit-code "$code"
           exit "$code"
-      - name: forge build (tamanhos)
+      - name: forge build (sizes)
         id: build
         if: ${{ !cancelled() }}
         run: |
@@ -109,7 +109,8 @@ jobs:
           [ "$code" -ne 0 ] && cat coverage.txt
           python3 "$SUMMARY" coverage lcov.info --exit-code "$code"
           exit "$code"
-      # Slither no runner (a slither-action roda num container sem `forge`). Filtro em slither.config.json do projeto.
+      # Slither on the runner (slither-action runs in a container without `forge`). Filters live in the project's
+      # slither.config.json.
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         with:
@@ -121,7 +122,7 @@ jobs:
         run: |
           pip install --quiet "slither-analyzer==$SLITHER_VERSION"
           set +e
-          # build-info limpo e recente: build-info velho (arquivo apagado) derruba o Slither
+          # clean, fresh build-info: stale build-info (from a deleted file) breaks Slither
           rm -rf out/build-info && forge build --build-info --force > /dev/null
           slither . --ignore-compile --fail-low --json slither.json
           code=$?

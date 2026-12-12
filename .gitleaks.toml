@@ -1,34 +1,35 @@
-# Configuracao do Gitleaks (D121). Usa as regras padrao e acrescenta as do projeto.
+# Gitleaks configuration (D121). Uses the default rules and adds the project ones.
 title = "smart-escrow"
 
 [extend]
 useDefault = true
 
-# Chave privada de no Besu/Ethereum em arquivo "key": hex puro de 32 bytes, sem cabecalho PEM.
-# As regras padrao nao pegam esse formato (achado de 2026-12-12: besu/node-N/key versionadas).
+# Besu/Ethereum node private key in a "key" file: plain 32-byte hex, no PEM header.
+# The default rules miss this format (finding of 2026-12-12: besu/node-N/key were committed).
 [[rules]]
 id = "besu-node-private-key"
-description = "Chave privada secp256k1 de no Besu (arquivo key)"
+description = "Besu node secp256k1 private key (key file)"
 path = '''(^|/)key$'''
 regex = '''(?m)^(0x)?[0-9a-fA-F]{64}\s*$'''
 tags = ["key", "besu", "secp256k1"]
 
-# Keyfile do replica set do MongoDB.
+# Keyfile of the MongoDB replica set.
 [[rules]]
 id = "mongodb-keyfile"
-description = "Keyfile de autenticacao interna do MongoDB"
+description = "MongoDB internal authentication keyfile"
 path = '''(^|/)mongo-keyfile$'''
 regex = '''[A-Za-z0-9+/=]{100,}'''
 tags = ["key", "mongodb"]
 
 [allowlist]
-description = "Dependencias, derivados gerados e o commit com as chaves Besu ja rotacionadas"
+description = "Dependencies, generated files and the commit with the already rotated Besu keys"
 paths = [
   '''(^|/)node_modules/''',
   '''(^|/)package-lock\.json$''',
   '''^docs/architecture/generated/''',
   '''^blockchain/contracts/lib/''',
 ]
-# a31728d publicou as chaves dos 4 validadores da rede Besu de laboratorio (P30). Elas foram descartadas e a rede
-# recriada com chaves novas em 2026-12-12 (D138). So este commit e excecao: chave nova commitada continua barrada.
+# a31728d published the keys of the 4 validators of the laboratory Besu network (P30). They were discarded and the
+# network was recreated with new keys on 2026-12-12 (D138). Only this commit is allowed: a new committed key is still
+# blocked.
 commits = ["a31728dc55c5f23fc02581dd783c865e7b559a63"]

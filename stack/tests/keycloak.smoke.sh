@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Teste de fumaca do Keycloak, rodado no sandbox: bash stack/tests/keycloak.smoke.sh
+# Keycloak smoke test, run in the sandbox: bash stack/tests/keycloak.smoke.sh
 set -uo pipefail
 CA="$(dirname "$0")/../pki/out/ca.crt"
 fail=0
@@ -15,7 +15,7 @@ done
 curl -s -m 5 -o /dev/null http://keycloak:8080/ && nok "HTTP 8080 responde" || pass "HTTP 8080 fechado"
 curl -s -m 5 -o /dev/null https://keycloak:8443/ && nok "aceito sem a CA do laboratorio" || pass "certificado so confiavel com a CA do laboratorio"
 
-# Password grant desligado: ninguem troca usuario e senha direto por token.
+# Password grant disabled: nobody exchanges a username and password directly for a token.
 code=$(curl -s --cacert "$CA" -o /dev/null -w "%{http_code}" \
   -d grant_type=password -d client_id=escrow-bff -d username=x -d password=x \
   "https://keycloak:8443/realms/smartescrow-clientes/protocol/openid-connect/token")

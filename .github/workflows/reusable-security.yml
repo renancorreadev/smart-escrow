@@ -1,13 +1,13 @@
-# Esteira reutilizavel de seguranca (D121, D141): gitleaks no historico inteiro e SAST com semgrep. Todo repositorio
-# do smart-escrow (principal e servicos) chama esta, fixada por SHA:
+# Reusable security pipeline (D121, D141): gitleaks over the whole history and SAST with semgrep. Every smart-escrow
+# repository (main and services) calls it, pinned by SHA:
 #
 #   jobs:
 #     seguranca:
 #       uses: renancorreadev/smart-escrow/.github/workflows/reusable-security.yml@<sha>
 #       with:
-#         ci-ref: <o mesmo sha>
+#         ci-ref: <same sha>
 #
-# Cada repositorio mantem o proprio .gitleaks.toml (regras e excecoes) e .semgrepignore.
+# Each repository keeps its own .gitleaks.toml (rules and allowlist) and .semgrepignore.
 name: reusable-security
 
 on:
@@ -17,7 +17,7 @@ on:
         type: string
         default: .gitleaks.toml
       semgrep-configs:
-        description: rulesets do semgrep, separados por espaco
+        description: semgrep rulesets, separated by spaces
         type: string
         default: p/default p/dockerfile p/github-actions p/secrets
       ci-repository:
@@ -40,9 +40,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # historico inteiro: segredo removido continua no historico
+          fetch-depth: 0 # whole history: a removed secret is still in the history
           persist-credentials: false
-      - name: ci_summary.py (versao fixada)
+      - name: ci_summary.py (pinned version)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ inputs.ci-repository }}
@@ -50,12 +50,12 @@ jobs:
           path: .smart-escrow-ci
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - name: instalar gitleaks 8.30.1 (checksum conferido)
+      - name: install gitleaks 8.30.1 (checksum verified)
         run: |
           curl -sSLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c -
           tar xzf gitleaks_8.30.1_linux_x64.tar.gz -C "$RUNNER_TEMP" gitleaks
-      - name: gitleaks no historico
+      - name: gitleaks over the history
         env:
           GITLEAKS_CONFIG: ${{ inputs.gitleaks-config }}
         run: |
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: ci_summary.py (versao fixada)
+      - name: ci_summary.py (pinned version)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ inputs.ci-repository }}

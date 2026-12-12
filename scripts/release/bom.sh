@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Lista de materiais (BOM) de uma versao do sistema (D149, ADR 0023): o commit e a versao de cada submodulo
-# fixados num commit do smart-escrow. Usado pelo workflow de release na tag system-vX.Y.Z.
-#   bash scripts/release/bom.sh [tag]     -> Markdown no stdout
+# Bill of materials (BOM) of a system version (D149, ADR 0023): the commit and version of every submodule pinned in a
+# smart-escrow commit. Used by the release workflow on a system-vX.Y.Z tag.
+#   bash scripts/release/bom.sh [tag]     -> Markdown on stdout
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 tag="${1:-$(git describe --tags --exact-match 2>/dev/null || echo "sem tag")}"

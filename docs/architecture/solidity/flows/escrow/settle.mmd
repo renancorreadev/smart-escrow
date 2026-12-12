@@ -10,7 +10,10 @@ flowchart TD
     subgraph Checks
         C00 -->|Sim| C01{"state == Ready?"}
         C01 -->|Nao| R01["REVERT: InvalidState(state)"]
-        C01 -->|Sim| I01[/"EXTERNAL view: holder = RECEIVABLE_NFT.ownerOf(uint256(escrowId))"/]
+        C01 -->|Sim| S00["CALC: releaseAt = paymentFundedAt + settlementHold (D133)"]
+        S00 --> C07{"block.timestamp >= releaseAt?"}
+        C07 -->|Nao| R05["REVERT: SettlementHoldActive(releaseAt)"]
+        C07 -->|Sim| I01[/"EXTERNAL view: holder = RECEIVABLE_NFT.ownerOf(uint256(escrowId))"/]
         I01 --> C02{"msg.sender == buyer ou seller ou holder?"}
         C02 -->|Sim| S01
         C02 -->|Nao| I02[/"EXTERNAL view: ACCESS_MANAGER.hasRole(SETTLER, msg.sender)"/]
@@ -55,6 +58,7 @@ flowchart TD
     R02 --> F
     R03 --> F
     R04 --> F
+    R05 --> F
 
     classDef check fill:#fef3c7,stroke:#b45309,color:#111827
     classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
@@ -63,10 +67,10 @@ flowchart TD
     classDef event fill:#dcfce7,stroke:#15803d,color:#111827
     classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
     classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
-    class C00,C01,C02,C03,C04,C05,C06 check
-    class S01,S02,S03 read
+    class C00,C01,C02,C03,C04,C05,C06,C07 check
+    class S00,S01,S02,S03 read
     class E01,E02 effect
     class I00,I01,I02,I03,I04,I05,I06,I07,I08 ext
     class V01,V02,Z1,Z2 event
-    class R00,R01,R02,R03,R04,F fail
+    class R00,R01,R02,R03,R04,R05,F fail
     class M01 mod

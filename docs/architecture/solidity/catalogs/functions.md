@@ -14,6 +14,7 @@ enum State { Active, Ready, Disputed, PaymentHeld, Settled, Refunded }
 enum CounterpartKind { OnChain, OffChain }
 enum AssetStandard { None, ERC20, ERC721 }
 enum Outcome { DeliveryFulfilled, Refund }
+enum RefundReason { DeadlinePassed, ArbiterDecision, ArbitrationExpired, PaymentReversed } // PaymentReversed: D135
 
 struct Counterpart {            // PROP-02: dois campos fixos no Escrow (payment, delivery)
     CounterpartKind kind;
@@ -37,6 +38,7 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
     uint256 deliveryAmountOrId;
     uint64 deadline;            // prazo para cumprir (D51)
     uint64 voucherDeadline;     // validade do voucher (D61)
+    uint32 groupId;             // grupo de implementação; precisa ser o ativo (D122, PROP-33)
 }
 // Aceite do vendedor (D74): EIP-712 SellerAcceptance { bytes32 escrowId; bytes32 termsCommitment; }
 ```
@@ -45,15 +47,19 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 
 | Assinatura | Vis. | Mut. | Chamador | Pausa | Fluxo | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `initialize(address accessManager, address beacon, address receivableNft, address identityRegistry, address brlToken, uint16 feeBps)` | external | nonpayable | deploy (uma vez) | — | `flows/deploy/` | PROPOSED |
+| `initialize(address accessManager, address escrowImplementation, uint16 feeBps, uint32 settlementHold)` — cria o grupo 1 e nasce pausada (D118, D122) | external | nonpayable | deploy (uma vez) | — | `flows/deploy/` | PROPOSED |
 | `createEscrow(Voucher calldata v, bytes calldata approverSig, bytes calldata sellerSig) returns (address escrow)` | external | nonpayable | comprador (`msg.sender == v.buyer`) | B | `flows/escrow-factory/create-escrow` | PROPOSED |
 | `revokeVoucher(bytes32 escrowId)` | external | nonpayable | `TERMS_APPROVER` (D66) | L | `flows/escrow-factory/revoke-voucher` | PROPOSED |
 | `pause()` | external | nonpayable | `PAUSER` = Safe, sem atraso (D41, D68) | — | `flows/governance/pause` | PROPOSED |
 | `unpause()` | external | nonpayable | Timelock, com atraso (D41) | — | `flows/governance/unpause` | PROPOSED |
 | `setFeeBps(uint16 newFeeBps)` | external | nonpayable | Timelock; `newFeeBps <= MAX_FEE_BPS` (D69) | L | `flows/governance/set-fee` | PROPOSED |
 | `setDeliveryAssetAllowed(address asset, AssetStandard standard, bool allowed)` | external | nonpayable | Timelock (D47) | L | `flows/governance/set-asset` | PROPOSED |
-| `predictEscrowAddress(bytes32 escrowId) returns (address)` | external | view | qualquer | — | — | PROPOSED |
-| `isEscrow(address account) returns (bool)` | external | view | qualquer (NFT, BRL, indexer) | — | — | PROPOSED |
+| `createGroup(address implementation) returns (uint32 groupId)` | external | nonpayable | Timelock (D122) | L | `flows/governance/escrow-groups` | PROPOSED |
+| `setActiveGroup(uint32 groupId)` | external | nonpayable | Timelock (D122) | L | `flows/governance/escrow-groups` | PROPOSED |
+| `setSettlementHold(uint32 newHold)` | external | nonpayable | Timelock (D133) | L | `flows/governance/set-settlement-hold` | PROPOSED |
+| `predictEscrowAddress(bytes32 escrowId, uint32 groupId) returns (address)` | external | view | qualquer | — | — | PROPOSED |
+| `isEscrow(address account) returns (bool)` — `groupOf[account] != 0` | external | view | qualquer (NFT, BRL, indexer) | — | — | PROPOSED |
+| `groupOf(address)` · `beaconOf(uint32)` · `activeGroupId()` · `settlementHold()` | external | view | qualquer (indexer: CREATE2 por grupo) | — | — | PROPOSED |
 | `voucherStatus(bytes32 escrowId) returns (uint8)` | external | view | qualquer | — | — | PROPOSED |
 | `hashVoucher(Voucher calldata v) returns (bytes32)` | external | view | backend (o mesmo digest do signer) | — | — | PROPOSED |
 | `paused() returns (bool)` · `feeBps() returns (uint16)` · `MAX_FEE_BPS() returns (uint16)` | external | view | qualquer | — | — | PROPOSED |
@@ -65,11 +71,12 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 | Assinatura | Vis. | Mut. | Chamador | Estados | Pausa | Fluxo | Status |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `constructor(address factory)` — `_disableInitializers()`; `factory` imutável | — | — | deploy da implementação | — | — | `flows/deploy/` | PROPOSED |
-| `initialize(Voucher calldata v, uint16 feeBpsSnapshot)` | external | nonpayable | só a factory, na tx do CREATE2 | — → `Active` | — | `flows/escrow/initialize` | PROPOSED |
+| `initialize(Voucher calldata v, uint16 feeBpsSnapshot, uint32 settlementHoldSnapshot)` | external | nonpayable | só a factory, na tx do CREATE2 | — → `Active` | — | `flows/escrow/initialize` | PROPOSED |
 | `fundPayment(bytes32 pixRefCommitment)` | external | nonpayable | `BRL_MINTER` via `hasRole`, atraso zero (D62, D81) | `Active` | B | `flows/escrow/fund-payment` | PROPOSED |
 | `depositDelivery()` | external | nonpayable | vendedor; entrega on-chain (PROP-16, PROP-20) | `Active` | B | `flows/escrow/deposit-delivery` | PROPOSED |
 | `attest(bytes32 evidenceCommitment, uint256 declaredAmount)` | external | nonpayable | `ATTESTOR` (D40, D50); entrega off-chain | `Active` | B | `flows/escrow/attest` | PROPOSED |
-| `settle()` | external | nonpayable | `SETTLER`, comprador, vendedor ou detentor do NFT (D53) | `Ready` → `Settled` ou `PaymentHeld` | B | `flows/escrow/settle` | PROPOSED |
+| `settle()` — só depois da carência (D133) | external | nonpayable | `SETTLER`, comprador, vendedor ou detentor do NFT (D53) | `Ready` → `Settled` ou `PaymentHeld` | B | `flows/escrow/settle` | PROPOSED |
+| `reversePayment(bytes32 reversalCommitment)` — MED (D135) | external | nonpayable | `PAYMENT_REVERSER` via `hasRole`, atraso zero | `Active`, `Ready`, `Disputed` com pagamento → `Refunded` | B (PROP-34) | `flows/escrow/reverse-payment` | PROPOSED |
 | `releaseHeldPayment()` | external | nonpayable | qualquer (D73) | `PaymentHeld` → `Settled` | B | `flows/escrow/release-held-payment` | PROPOSED |
 | `openDispute(bytes32 reasonCommitment)` | external | nonpayable | comprador ou vendedor | `Active`, `Ready` → `Disputed` | B | `flows/escrow/open-dispute` | PROPOSED |
 | `resolveDispute(Outcome outcome)` | external | nonpayable | árbitro da negociação com `ARBITER` (D67) | `Disputed` | B | `flows/escrow/resolve-dispute` | PROPOSED |
@@ -77,7 +84,9 @@ struct Voucher {                // EIP-712, assinado por TERMS_APPROVER (D24, D4
 | `refund()` | external | nonpayable | qualquer | `Active` após deadline; `Disputed` após 24 dias (D51, D54) | **L** (D55) | `flows/escrow/refund` | PROPOSED |
 | `withdrawReturnedDelivery()` — destino sempre o vendedor (D105) | external | nonpayable | vendedor (D99) | `Refunded`, com devolução pendente | **L** (D99) | `flows/escrow/withdraw-returned-delivery` | PROPOSED |
 | `state()` · `escrowId()` · `parties()` · `payment()` · `delivery()` · `deadline()` · `feeBps()` · `dispute()` | external | view | qualquer | — | — | — | PROPOSED |
-| `isReceivableTransferLocked() returns (bool)` | external | view | `ReceivableNFT` (D60) | — | — | — | PROPOSED |
+| `settlementHold()` · `paymentFundedAt()` · `settlementReleaseAt()` (0 se o BRL não foi emitido) | external | view | qualquer (app: "pagamento liberado em…") | — | — | — | PROPOSED |
+| `VERSION() returns (uint16)` — constante da implementação (PROP-37) | external | pure | qualquer (indexer, SOC) | — | — | — | PROPOSED |
+| `isReceivableTransferLocked() returns (bool)` — `Disputed`, janela de 3 dias (D60) ou carência em curso (PROP-38) | external | view | `ReceivableNFT` (D60) | — | — | — | PROPOSED |
 
 ## BrlToken (ERC-20 restrito, UUPS, D76, PROP-15)
 
@@ -138,4 +147,4 @@ fixar na configuração.
 | `Escrow` (implementação) | `initialize` chamado direto na implementação | takeover da implementação | `_disableInitializers()` no constructor |
 | `BrlToken` | `transfer`, `transferFrom`, `approve`, `permit` (se existir) | circulação do BRL | sobrescritas para reverter; não herdar `ERC20Permit` |
 | `ReceivableNFT` | `safeTransferFrom` com callback no destino | reentrância pelo `onERC721Received` | restrições no `_update` antes do callback; destino com KYC |
-| `UpgradeableBeacon` | `upgradeTo`, `transferOwnership` | trocar o código de todas as negociações | dono = Timelock (D20) |
+| `UpgradeableBeacon` (um por grupo) | `upgradeTo`, `transferOwnership` | trocar o código das negociações do grupo | criado pela factory com dono = Timelock (D20, D122, PROP-36) |

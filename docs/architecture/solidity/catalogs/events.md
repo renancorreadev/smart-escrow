@@ -8,7 +8,10 @@
 
 | Assinatura | Emissor | `indexed` | Quando | Consumidor off-chain |
 | --- | --- | --- | --- | --- |
-| `EscrowCreated(bytes32 indexed escrowId, address indexed escrow, address indexed buyer, address seller, address arbiter, bytes32 termsCommitment, uint16 feeBps, uint64 deadline)` | proxy da factory | escrowId, escrow, buyer | fim de `createEscrow` | indexer: `known_escrows`; API: `CREATED` |
+| `EscrowCreated(bytes32 indexed escrowId, address indexed escrow, address indexed buyer, address seller, address arbiter, bytes32 termsCommitment, uint16 feeBps, uint64 deadline, uint32 groupId, uint32 settlementHold)` | proxy da factory | escrowId, escrow, buyer | fim de `createEscrow` | indexer: `known_escrows` (CREATE2 com o beacon do `groupId`); API: `CREATED` |
+| `GroupCreated(uint32 indexed groupId, address beacon, address implementation)` | proxy da factory | groupId | `initialize` (grupo 1), `createGroup` | indexer: beacons conhecidos; SOC |
+| `ActiveGroupChanged(uint32 oldGroupId, uint32 newGroupId)` | proxy da factory | — | `setActiveGroup` | API: `groupId` dos próximos vouchers; SOC |
+| `SettlementHoldUpdated(uint32 oldHold, uint32 newHold)` | proxy da factory | — | `setSettlementHold` | API: carência das próximas negociações |
 | `VoucherRevoked(bytes32 indexed escrowId)` | proxy da factory | escrowId | `revokeVoucher` | API: confirma o cancelamento (D66) |
 | `FeeUpdated(uint16 oldFeeBps, uint16 newFeeBps)` | proxy da factory | — | `setFeeBps` | API: taxa das próximas negociações |
 | `DeliveryAssetUpdated(address indexed asset, AssetStandard standard, bool allowed)` | proxy da factory | asset | `setDeliveryAssetAllowed` | API: ativos aceitos |
@@ -31,8 +34,11 @@
 | `ArbiterReassigned(bytes32 indexed escrowId, address oldArbiter, address newArbiter)` | escrowId | `reassignArbiter` | API e SOC |
 | `Refunded(bytes32 indexed escrowId, address indexed buyer, uint256 paymentAmount, RefundReason reason)` | escrowId, buyer | `refund` ou `resolveDispute(Refund)` | **payout:** Pix de volta ao comprador; aviso ao vendedor de devolução pendente (D99) |
 | `DeliveryReturnWithdrawn(bytes32 indexed escrowId, address indexed seller, address asset, uint256 amountOrId)` | escrowId, seller | `withdrawReturnedDelivery` | API: devolução concluída |
+| `PaymentReversed(bytes32 indexed escrowId, bytes32 reversalCommitment)` | escrowId | `reversePayment`, antes do `Refunded` | **SOC: alerta em todo evento** (T53); auditoria; o banco conclui a devolução pelo MED |
+| `Upgraded(address indexed implementation)` (herdado, emitido pelo `UpgradeableBeacon` de cada grupo) | implementation | upgrade de um grupo | SOC: alerta; indexer: `VERSION()` da nova implementação |
 
-`RefundReason` (proposta): `DeadlinePassed`, `ArbiterDecision`, `ArbitrationExpired`.
+`RefundReason`: `DeadlinePassed`, `ArbiterDecision`, `ArbitrationExpired` e `PaymentReversed` (D135). Em todos, o
+Pix de volta vai à conta de origem do Pix de entrada.
 
 ## BrlToken, ReceivableNFT, IdentityRegistry, AuditAnchor
 

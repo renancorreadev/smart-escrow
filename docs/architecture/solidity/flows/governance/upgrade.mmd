@@ -1,4 +1,4 @@
-%% PROPOSED - Upgrade de contratos: Beacon (todas as negociacoes) e UUPS (factory, NFT, BRL, registry, anchor).
+%% PROPOSED - Upgrade de contratos: Beacon de um grupo (as negociacoes daquele grupo, D122) e UUPS (factory, NFT, BRL, registry, anchor).
 %% Processo: Safe 2 de 3 agenda no Timelock, 48 h publicas, Safe executa (D8, D41, D97). Sem upgrade rapido: em incidente, pausa.
 flowchart TD
     A(["Upgrade de contrato"])
@@ -32,7 +32,7 @@ flowchart TD
         C07 -->|Nao| R05["REVERT: OwnableUnauthorizedAccount(msg.sender)"]
         C07 -->|Sim| C08{"novaImpl.code.length > 0?"}
         C08 -->|Nao| R06["REVERT: BeaconInvalidImplementation(novaImpl)"]
-        C08 -->|Sim| E01["WRITE: beacon.implementation → novaImpl - vale para TODAS as negociacoes, abertas inclusive"]
+        C08 -->|Sim| E01["WRITE: beaconOf(groupId).implementation → novaImpl - vale para as negociacoes DO GRUPO, abertas inclusive (D122)"]
         E01 --> V02["EMIT: Upgraded(novaImpl)"]
     end
 

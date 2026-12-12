@@ -12,7 +12,7 @@ desenho estabilizar.
 | C3 Componentes (hexagonal) | `c4/workspace.dsl` (views `C3-EscrowApi`, `C3-EscrowApi-Seguranca`, `C3-TxManager`, `C3-EventIndexer`, `C3-AuditService`, `C3-Signer`) | em revisão; validado |
 | C4 Code do tx-manager | `uml/class/tx-manager-code.mmd` + regras em `uml/class/tx-manager-code.md` | em revisão; validado |
 | Estados | `uml/state/negociacao-on-chain.mmd`, `negociacao-off-chain.mmd`, `atestacao.mmd`, `transacao.mmd` | rascunho; validado |
-| Invariantes | `security/invariants.md` (16 on-chain, 18 off-chain, cada uma com o teste) | rascunho |
+| Invariantes | `security/invariants.md` (19 on-chain, 19 off-chain, cada uma com o teste) | rascunho |
 | Revisão geral | `review/2026-12-11-revisao-geral.md` | 10 achados: 7 corrigidos, 3 decididos (D59–D61) |
 | ADRs | `adr/0001` a `adr/0020` (índice em `adr/README.md`) | aceitos; 0016–0019 da revisão externa e 0020 do laboratório, em 2026-12-12 |
 | Revisão externa | decisões D113–D122, riscos R1–R5, pendências P27–P29 | registrada em 2026-12-12 |
@@ -20,7 +20,7 @@ desenho estabilizar.
 | Laboratório | `../../stack/README.md`, ADR 0020 (D123–D131) | de pé em 2026-12-12; testes de fumaça PASS |
 | Sequências | `uml/sequence/01` criação (smart account, bundler, paymaster), `02` atestação, `03` reconciliação de nonce, `04` Pix, emissão do BRL, entrega, liquidação e payout, `05` disputa, reembolso e devolução *pull* | sincronizado com o LLD em 2026-12-12; validado |
 | Modelo de dados | `data/model.dbml` (29 coleções em 5 bancos, com `pix_receipts`, `payouts` e o estado do signer da D131), `data/kafka-topics.md`, `data/README.md` (classificação e DFD de informação) | sincronizado; validado |
-| Threat model (STRIDE) | `security/threat-model.md` (DFD + 52 ameaças, 13 ativos) | sincronizado com o LLD e a revisão externa em 2026-12-12; DFD validado |
+| Threat model (STRIDE) | `security/threat-model.md` (DFD + 53 ameaças, 13 ativos) | sincronizado com o LLD e a revisão externa em 2026-12-12; DFD validado |
 
 ## Princípio do produto
 
@@ -201,6 +201,11 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 | D129 | (Infra) **Simulador do banco** em Node + viem, fora de produção: Pix, prova de conciliação EIP-712 (D114), payout idempotente, MED e KYC com webhooks | permite testar o fluxo financeiro de ponta a ponta sem o banco |
 | D130 | (Infra) CI no GitHub Actions com actions fixadas por SHA: gitleaks com regras do projeto (chave de nó Besu, keyfile), semgrep, shellcheck, validação dos diagramas e do compose, build e PoC do HSM; o job de contratos liga quando houver `foundry.toml` | os gates da D121 rodam desde o primeiro commit |
 | D131 | (Infra) A base do signer ganha `used_conciliation_proofs` (id do Pix usado uma vez, D114) e `lease_epochs` (maior época por endereço, D116), com papel de banco só-acréscimo | as invariantes I-O16 e I-O17 precisam de estado durável no signer |
+| D133 | (P27) **Carência on-chain no `settle`:** a negociação só liquida `settlementHold` segundos depois da emissão do BRL (`paymentFundedAt`); o valor é **fotografado na criação**, como a taxa, e governável pelo Timelock para as próximas negociações. **5 dias** no laboratório; compliance confirma antes de produção. Detalha a D113 | contrato e banco nunca divergem: se o contrato diz `Settled`, a carência já passou |
+| D134 | (Infra) Keycloak do laboratório com o banco embutido num **volume nomeado** | usuários, OTP e passkeys sobrevivem a `down` + `up`; Postgres fica para o hardening |
+| D135 | (P27) **MED durante a negociação:** `Escrow.reversePayment` desfaz **só uma negociação ainda não liquidada** (`Active`, `Ready` ou `Disputed`, com BRL emitido), pelo papel novo `PAYMENT_REVERSER` no HSM. O signer exige ordem de reversão assinada pelo banco e **maker-checker**. O BRL é queimado e o Pix volta **à conta de origem** do Pix de entrada, nunca a uma conta informada pelo comprador. Reabre, de forma restrita, o papel de reversão recusado na revisão externa | devolve à vítima dentro do prazo do MED sem dar à plataforma poder sobre negociação liquidada |
+| D136 | (LLD) Aprovadas PROP-31 a PROP-38: carência também na decisão do árbitro pela entrega; carência em tempo real, sem descontar pausa, com limites de 1 a 30 dias; `groupId` assinado no voucher e igual ao grupo ativo; `reversePayment` bloqueada na pausa; ordem do banco amarrada ao Pix que financiou a negociação; beacons criados só pela factory, com dono Timelock e `VERSION()` na implementação; NFT do recebível travado durante a carência | detalhes que o LLD precisou fixar para a D122, a D133 e a D135 |
+| D137 | (P33) O app **orienta o vendedor a enviar o bem só depois da carência** (mostra `settlementReleaseAt`), e o aceite dos termos deixa explícito que quem envia antes assume o risco de reversão por MED | protege o vendedor sem custo de seguro nem perda direta para a plataforma |
 | D132 | (Infra) Um `compose.yaml` por pasta de serviço (`stack/<servico>/`), juntados por `include` em `stack/compose.yaml`; caminhos relativos à pasta de cada arquivo. Substitui a parte de organização da D126 | o Andromeda passou a aceitar `include` e âncoras, filtrando todos os serviços juntos; cada serviço fica com compose, configuração, scripts e testes no mesmo lugar |
 
 ## Riscos residuais aceitos no MVP (revisar antes de produção)
@@ -228,12 +233,14 @@ Pix de R$ 4.950 ao vendedor (taxa de 1%).
 - **P25** Decisões em aberto do LLD dos contratos: `solidity/decisions-open.md`.
 - ~~**P26** Artefatos defasados em relação ao token BRL e às smart accounts~~ → **fechada em 2026-12-12**: sequências
   01, 04 e 05 reescritas; coleções `pix_receipts` e `payouts` no modelo de dados; C4 e threat model sincronizados.
-- **P27** Carência da D113 (negócio e compliance): valor de N; onde ela vive (no `settle` on-chain, com valor fixado
-  na criação como a taxa, ou só no payout off-chain); e o que acontece quando um MED ou bloqueio cautelar chega
-  **durante** a carência. Hoje nenhum caminho do contrato devolve o BRL nesse caso: só o reembolso depois do prazo ou
-  a decisão do árbitro, e a plataforma não abre disputa.
-- **P28** Voltar ao LLD para a D122: registro de grupos na factory, endereço CREATE2 que depende do beacon do grupo
-  (D25), validação do emissor no indexer, storage ERC-7201 da factory e a carência da P27, se ela for on-chain.
+- ~~**P27** Carência e MED~~ → **fechada em 2026-12-12** (D133, D134, D135). O bloqueio cautelar não precisa de
+  caminho on-chain: ele acontece no recebimento, antes da conciliação, e o BRL nunca é emitido.
+- ~~**P28** Beacon por grupo no LLD~~ → **fechada em 2026-12-12**: `solidity/flows/governance/escrow-groups`,
+  `create-escrow`, `deploy` e catálogos; detalhes aprovados na D136.
+- ~~**P33** Vendedor que já despachou o bem quando chega o MED~~ → **fechada em 2026-12-12** (D137). O texto do
+  aceite dos termos precisa de revisão jurídica antes de produção.
+- **P34** Simulador e signer para a reversão: o `bank-sim` ainda não emite a `PaymentReversalOrder` EIP-712, e a
+  política do signer para `PAYMENT_REVERSER` (D135, PROP-35) entra junto com o signer-service.
 - ~~**P29** PoC de assinatura secp256k1 pelo SoftHSM2 via PKCS#11~~ → **fechada em 2026-12-12** (D128):
   `poc/hsm-secp256k1/README.md`.
 - **P30** As chaves privadas dos 4 validadores do Besu de laboratório (`besu/node-N/key`) entraram no commit `a31728d`

@@ -20,6 +20,7 @@
 | C03 | árbitro ainda com `ARBITER`, atraso zero | `ArbiterRevoked` |
 | C04 | `block.timestamp < arbitrationEndsAt()` | `ArbitrationPeriodOver` |
 | C06 | decisão pela entrega exige o BRL emitido | `PaymentNotFunded()` (D92) |
+| C09 | decisão pela entrega só depois da carência, como no `settle` | `SettlementHoldActive(releaseAt)` (D133, PROP-31) |
 | C08 | decisão pela entrega com entrega on-chain exige o ativo depositado | `DeliveryNotDeposited()` |
 
 ## Os dois desfechos
@@ -42,6 +43,8 @@ o subfluxo reverter, nenhum dos eventos persiste.
 | Decisão pela entrega on-chain sem o ativo depositado | `DeliveryNotDeposited`: o árbitro só pode decidir `Refund` |
 | Decisão depois do prazo | `ArbitrationPeriodOver`; vale o `refund` por qualquer conta |
 | Árbitro decide durante a pausa | `EnforcedPause`; o prazo fica congelado (D94) |
+| Disputa aberta para liquidar antes do fim da carência | `SettlementHoldActive`; o árbitro espera a carência acabar ou decide `Refund` (PROP-31) |
+| MED chega com a disputa aberta | `reversePayment` encerra a negociação (`Refunded`); o árbitro não decide mais (D135) |
 
 ## Testes
 
@@ -55,5 +58,6 @@ Cada desfecho com entrega on-chain e off-chain; com e sem KYC do detentor; cada 
 | C02, C03 | árbitro da negociação, com o papel | D56, D67 | APPROVED |
 | C04 | prazo de 24 dias descontando a pausa | D54, D94 | APPROVED |
 | C06 | pagamento cumprido | D92 (PROP-23) | APPROVED |
+| C09 | carência também na decisão pela entrega | D136 (PROP-31) | APPROVED |
 | C08 | entrega on-chain depositada para decidir pela entrega | D100 | APPROVED |
 | E01 | decisão do árbitro cumpre a entrega off-chain | D100 | APPROVED |

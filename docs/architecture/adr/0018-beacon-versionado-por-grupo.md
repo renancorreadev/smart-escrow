@@ -1,6 +1,7 @@
 # 0018: Beacon versionado por grupo de negociações
 
-- Status: aceito (desenho detalhado pendente no LLD, P28)
+- Status: aceito; desenho detalhado no LLD em 2026-12-12 (`solidity/flows/governance/escrow-groups`), com PROP-33,
+  PROP-36 e PROP-37 aguardando aprovação
 - Data: 2026-12-12
 - Decisores: Renan Correa
 - Requisitos/drivers: D122; ameaça T52

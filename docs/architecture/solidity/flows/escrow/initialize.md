@@ -6,7 +6,8 @@
 - Diagrama: `initialize.mmd`
 - Responsabilidade: gravar a negociação no proxy recém-criado e emitir o recebível ao vendedor, na mesma tx do
   CREATE2 (sem janela para outra conta inicializar).
-- Assinatura: `function initialize(Voucher calldata v, uint16 feeBpsSnapshot) external initializer`
+- Assinatura: `function initialize(Voucher calldata v, uint16 feeBpsSnapshot, uint32 settlementHoldSnapshot)
+  external initializer`
 - Chamador autorizado: só a factory (`FACTORY`, imutável na implementação, D92).
 - Estados: nenhum → `Active`. Pausa: não se aplica (a pausa já foi conferida no `createEscrow`).
 
@@ -22,7 +23,7 @@
 
 | Nó | Ação |
 | --- | --- |
-| E01–E05 | grava os dados do voucher, a taxa fotografada, as duas contrapartidas (pagamento sempre em BRL, D82) e o estado `Active` |
+| E01–E05 | grava os dados do voucher, a taxa e a carência fotografadas (D64, D133), as duas contrapartidas (pagamento sempre em BRL, D82) e o estado `Active` |
 | I01–I03 | `ReceivableNFT.mint(seller)`: o NFT confere `factory.isEscrow(msg.sender)`, lê o `escrowId()` do escrow chamador e emite `tokenId = uint256(escrowId)` para o vendedor |
 
 O mint do NFT é a única chamada externa. Ele acontece depois de todo o estado gravado (CEI), e o NFT só lê o
@@ -56,6 +57,7 @@ O mint do NFT é a única chamada externa. Ele acontece depois de todo o estado 
 | C00 | `_disableInitializers` e inicialização única | ADR 0002 | APPROVED |
 | C01 | só a factory, endereço imutável | D92 (PROP-22) | APPROVED |
 | E02 | taxa fotografada | D64 | APPROVED |
+| E02 | carência fotografada | D133 | APPROVED |
 | E03 | pagamento sempre em BRL | D82 (PROP-16) | APPROVED |
 | I01 | NFT do recebível ao vendedor na criação | D7 | APPROVED |
 | I03 | `tokenId = uint256(escrowId)` | D72 (PROP-07) | APPROVED |

@@ -23,6 +23,9 @@
 | I-C14 | **BRL não circula:** todo BRL existente está no saldo de um escrow registrado; `transfer`, `transferFrom` e `approve` sempre revertem (D76) | T39 | invariante: soma dos saldos dos escrows = `totalSupply`; tentativa de transferência reverte |
 | I-C15 | **Emissão exata e única:** cada escrow recebe BRL no máximo uma vez, só em `Active`, com a contrapartida de pagamento pendente e no valor exato dela (D78) | T39 | segunda emissão, valor divergente e estado errado revertem |
 | I-C16 | **Desfecho queima tudo:** em `Settled` ou `Refunded`, o saldo de BRL do escrow é zero | T39 | invariante sobre o saldo após o desfecho |
+| I-C17 | **Nada liquida antes da carência:** `Settled` ou `PaymentHeld` só acontece com `block.timestamp >= paymentFundedAt + settlementHold` (D133), por `settle` ou por decisão do árbitro | T50 | handler com carência curta e longa; `test_RevertWhen_SettleDuringHold` |
+| I-C18 | **Reversão nunca desfaz liquidação:** `reversePayment` só sai de `Active`, `Ready` ou `Disputed` com pagamento emitido; `Settled` e `PaymentHeld` nunca viram `Refunded` (D135) | T50, T53 | handler que mistura `settle`, `refund` e `reversePayment` |
+| I-C19 | **Negociação presa ao grupo:** a implementação de um escrow só muda por upgrade do beacon do **seu** grupo; criar grupo, trocar o ativo ou fazer upgrade de outro grupo não a altera (D122) | T52 | `test_UpgradeGroup_DoesNotAffectOtherGroups`; handler de grupos |
 | I-C13 | **Saída sempre disponível:** com o sistema pausado, `refund` continua funcionando quando suas guardas valem (D55) | T16 | pausar e reembolsar no mesmo teste, em `Active` após o deadline e em `Disputed` após 24 dias |
 
 ## Off-chain (backend)
@@ -46,6 +49,7 @@
 | I-O15 | **Lastro global conferido todo dia:** `totalSupply` do BRL no bloco de referência + payouts não confirmados = saldo congelado na conta bolsão; divergência suspende o `BRL_MINTER` (D115) | T39, T40, T43 | divergência simulada gera alerta e o signer recusa a próxima emissão |
 | I-O16 | **Época do lease manda:** nenhuma gravação nem assinatura acontece com época menor que a maior já vista para o endereço (D116) | T17, T51 | tx-manager pausado perde o lease, volta e tem a gravação e a assinatura recusadas |
 | I-O17 | **Prova de conciliação usada uma vez, no domínio certo:** o signer só assina `fundPayment` com prova válida, do domínio da rede atual, finalidade `FUND_PAYMENT` e id de Pix nunca usado (D114) | T39, T43 | prova vencida, de outro `chainId`, de outro escrow e repetida são recusadas |
+| I-O19 | **Reversão só com ordem do banco e duas pessoas:** o signer só assina como `PAYMENT_REVERSER` com ordem EIP-712 do banco (finalidade `REVERSE_PAYMENT`, válida, sobre o mesmo `pixId` que financiou o escrow) e asserções WebAuthn de maker e checker diferentes; o Pix de volta vai à conta de origem (D135, PROP-35) | T53 | ordem de outro Pix, vencida, sem checker e com maker = checker são recusadas |
 | I-O18 | **Conta em recuperação não opera patrocinada:** com recuperação pendente, o signer não assina patrocínio nem voucher para a conta (D120) | T42 | pedido de patrocínio durante a recuperação é recusado |
 
 ## Fora do escopo das invariantes

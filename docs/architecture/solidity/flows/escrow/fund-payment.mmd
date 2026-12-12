@@ -24,7 +24,7 @@ flowchart TD
     end
 
     subgraph Effects
-        C06 -->|Sim| E01["WRITE: payment.fulfilled false → true"]
+        C06 -->|Sim| E01["WRITE: payment.fulfilled false → true; paymentFundedAt 0 → block.timestamp - inicio da carencia (D133)"]
         E01 --> S01["READ: amount = payment.amountOrId - valor exato da contrapartida (D78)"]
         S01 --> S02["READ: balanceBefore = BRL_TOKEN.balanceOf(address(this))"]
     end

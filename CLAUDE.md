@@ -1,7 +1,7 @@
 # CLAUDE.md: regras do projeto Smart Escrow
 
 Escrow tokenizado para banco: Pix → token BRL restrito no escrow → liquidação DvP → Pix ao detentor do recebível.
-Status: desenho fechado (D1–D132, ADRs 0001–0020), laboratório de pé, **nenhum contrato nem serviço implementado**.
+Status: desenho fechado (D1–D137, ADRs 0001–0020), laboratório de pé, **nenhum contrato nem serviço implementado**.
 
 ## Onde está cada coisa
 
@@ -46,5 +46,5 @@ Status: desenho fechado (D1–D132, ADRs 0001–0020), laboratório de pé, **ne
 
 LLD em `docs/architecture/solidity/` → implementação na ordem do `validation/coverage-report.md` → testes (unitários,
 negativos, fuzz, invariantes) → verificação no sandbox → NatSpec e docs → auditoria independente em etapa separada →
-deploy só simulado ou na rede de laboratório. Pendências que mudam o contrato antes de codar: **P27** (carência e
-MED) e **P28** (beacon por grupo no LLD).
+deploy só simulado ou na rede de laboratório. Não há decisão de contrato pendente: a próxima etapa é a base Foundry
+(versões fixadas do solc, OpenZeppelin e EntryPoint; OPEN-01, OPEN-21 e o `minSetback` da D118).

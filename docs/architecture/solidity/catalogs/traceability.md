@@ -23,6 +23,9 @@
 | D95 | `createEscrow` | E02 antes de I06 | mint do NFT aceito | `test_CreateEscrow_MintsReceivableToSeller` | I-C7 |
 | ADR 0002 | `initialize` | C00 | `InvalidInitialization` | `test_RevertWhen_InitializeOnImplementation`, `test_RevertWhen_InitializeTwice` | T25 |
 | D92 | `initialize` | C01 = Não | `NotFactory` | `test_RevertWhen_InitializeNotFromFactory` | T25 |
+| D122, PROP-33 | `createEscrow` | C16 = Não | `GroupNotActive` | `test_RevertWhen_VoucherForInactiveGroup` | T52 |
+| D122 | `createEscrow` | I05, C15 | endereço = `predictEscrowAddress(escrowId, groupId)` | `testFuzz_CreateEscrow_AddressMatchesPredictionPerGroup` | I-C9, I-C19 |
+| D133 | `createEscrow` | S05 | carência fotografada | `test_SettlementHoldChange_DoesNotAffectOpenEscrow` | — |
 
 ## Fluxos de valor
 
@@ -41,6 +44,7 @@
 | D64, D69, D90 | `settle` | S02, S03 | `net + fee == amount`; `fee` múltiplo de `CENT` | `testFuzz_Settle_FeeConservation` | I-C2, I-C3 |
 | D44, D98 | `settle` | C04 = Não | `PaymentHeld`; entrega vai ao comprador | `test_Settle_HoldsPaymentWhenHolderLacksKyc` | T29 |
 | D77 | `settle` | I06 | saldo de BRL = 0 em `Settled` | `invariant_BrlBurnedOnOutcome` | I-C16 |
+| D133 | `settle` | C07 = Não | `SettlementHoldActive` | `test_RevertWhen_SettleDuringHold`; `test_Settle_AtHoldEnd`; `test_Settle_HoldNotExtendedByPause` | I-C17, T50 |
 | D73 | `releaseHeldPayment` | qualquer chamador | `Settled`; `HeldPaymentReleased` | `test_ReleaseHeldPayment_ByAnyone` | I-O14 |
 | D44 | `releaseHeldPayment` | C02 = Não | `HolderNotVerified` | `test_RevertWhen_ReleaseWithoutKyc` | — |
 
@@ -55,6 +59,13 @@
 | D54, D94 | `resolveDispute` | C04 = Não | `ArbitrationPeriodOver` | `test_RevertWhen_ResolveAfterArbitrationPeriod`; `test_ArbitrationDeadline_ExtendedByPause` | — |
 | D92 | `resolveDispute` | C06 = Não | `PaymentNotFunded` | `test_RevertWhen_DeliveryDecisionWithoutPayment` | — |
 | D100 | `resolveDispute` | C08 = Não | `DeliveryNotDeposited` | `test_RevertWhen_DeliveryDecisionWithoutOnChainAsset` | — |
+| PROP-31 | `resolveDispute` | C09 = Não | `SettlementHoldActive` | `test_RevertWhen_DeliveryDecisionDuringHold` | I-C17, T50 |
+| D135 | `reversePayment` | C03 = Não | `InvalidState` | `test_RevertWhen_ReversePaymentSettled`, `test_RevertWhen_ReversePaymentHeld` | I-C18, T53 |
+| D135 | `reversePayment` | C04 = Não | `PaymentNotFunded` | `test_RevertWhen_ReversePaymentNotFunded` | — |
+| D135 | `reversePayment` | C01, C02 = Não | `Unauthorized`, `RoleHasExecutionDelay` | `test_RevertWhen_ReversePaymentByStranger`, `test_RevertWhen_ReversePaymentWithDelayedRole` | T53 |
+| PROP-34 | `reversePayment` | C00 = Não | `EnforcedPause` | `test_RevertWhen_ReversePaymentPaused` | T53 |
+| D135 | `reversePayment` | sucesso em `Active`, `Ready`, `Disputed` | `PaymentReversed`; `Refunded(PaymentReversed)`; BRL zero | `test_ReversePayment_FromEachOpenState` | I-C16, T50 |
+| PROP-38 | `ReceivableNFT` | carência em curso | `ReceivableLocked` | `test_Receivable_LockedDuringHold` | T50 |
 | D71 | `reassignArbiter` | E01 | prazo não reinicia | `test_ReassignArbiter_DoesNotResetDeadline` | — |
 | D51 | `refund` | C02 = Não | `DeadlineNotReached` | `test_RevertWhen_RefundBeforeDeadline` (1 s antes) | T28 |
 | D51 | `refund` | estado `Ready` | `InvalidState` | `test_RevertWhen_RefundInReady` | I-C6 |
@@ -82,6 +93,11 @@
 | D102 | `setDeliveryAssetAllowed` | C02 = Não | `InvalidAsset` | `test_RevertWhen_AllowBrlAsDelivery` | — |
 | D101 | `AccessManager` | `grantDelay` | papel concedido só vale depois de 48 h | `test_GrantedRole_InactiveUntilDelay`; `test_RevokeRole_Immediate` | T16 |
 | D20, D97 | `upgrade` (Beacon) | C07 = Não | `OwnableUnauthorizedAccount` | `test_RevertWhen_BeaconUpgradeNotTimelock` | T30 |
+| D122 | `upgrade` (Beacon de um grupo) | E01 | outros grupos mantêm a implementação | `test_UpgradeGroup_DoesNotAffectOtherGroups` | I-C19, T52 |
+| D122, PROP-36 | `createGroup` | I02 | beacon com dono Timelock; implementação desta factory | `test_CreateGroup_DeploysBeaconOwnedByTimelock`, `test_RevertWhen_CreateGroupWithForeignImplementation` | T30 |
+| D122 | `setActiveGroup` | C03, C04 = Não | `UnknownGroup`, `GroupAlreadyActive` | `test_RevertWhen_SetActiveGroupUnknown` | — |
+| PROP-32 | `setSettlementHold` | C01 = Não | `InvalidSettlementHold` | `test_RevertWhen_SettlementHoldOutOfBounds` | — |
+| D118 | `deploy` | C06 | factory pausada até a verificação | `test_Deploy_FactoryStartsPaused` | T49 |
 | D102 | `upgrade` (UUPS) | I08 falha | upgrade inteiro reverte | `test_Upgrade_RevertsWhenReinitializerFails` | — |
 | D72 | upgrade | storage layout | layout compatível | checagem de layout no CI | — |
 | D93, D96 | `deploy` | C02, C03 | endereços previstos; ninguém com admin | `test_Deploy_AddressesMatchPrediction`, `test_Deploy_BootstrapRenounced` | T25 |
@@ -90,6 +106,8 @@
 
 | Invariante | Handler (ações aleatórias) |
 | --- | --- |
-| I-C1, I-C2, I-C5, I-C16 | criar, emitir BRL, depositar, atestar, liquidar, disputar, decidir, reembolsar, retirar, avançar o tempo, pausar e despausar |
+| I-C1, I-C2, I-C5, I-C16 | criar, emitir BRL, depositar, atestar, liquidar, disputar, decidir, reembolsar, **reverter**, retirar, avançar o tempo, pausar e despausar |
+| I-C17, I-C18 | as anteriores com carência curta e longa e `reversePayment` em qualquer momento |
+| I-C19 | criar grupos, trocar o ativo, criar negociações em grupos diferentes e fazer upgrade de um grupo |
 | I-C7, I-C8 | as anteriores mais cessões do NFT entre contas com e sem KYC |
 | I-C14, I-C15 | as anteriores mais tentativas de transferência de BRL |

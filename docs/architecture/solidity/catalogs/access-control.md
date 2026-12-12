@@ -13,7 +13,8 @@
 | `Escrow.fundPayment` | `BRL_MINTER` | `Active` | bloqueada | — | D78, D81 |
 | `Escrow.depositDelivery` | `seller` | `Active` | bloqueada | — | PROP-16 |
 | `Escrow.attest` | `ATTESTOR` | `Active` | bloqueada | — | D40, D50 |
-| `Escrow.settle` | `SETTLER`, `buyer`, `seller` ou detentor do NFT | `Ready` | bloqueada | — | D53 |
+| `Escrow.settle` | `SETTLER`, `buyer`, `seller` ou detentor do NFT | `Ready`, após a carência | bloqueada | — | D53, D133 |
+| `Escrow.reversePayment` | `PAYMENT_REVERSER` (signer exige ordem do banco + maker-checker) | `Active`, `Ready`, `Disputed`, com pagamento | bloqueada | — | D135 |
 | `Escrow.releaseHeldPayment` | qualquer conta | `PaymentHeld` | bloqueada | — | D73 |
 | `Escrow.openDispute` | `buyer` ou `seller` | `Active`, `Ready` | bloqueada | — | D14 |
 | `Escrow.resolveDispute` | `arbiter` da negociação, com `ARBITER` | `Disputed`, antes de 24 dias | bloqueada | — | D54, D67 |
@@ -34,17 +35,21 @@
 | `EscrowFactory.unpause` | Timelock | — | 48 h | D41 |
 | `EscrowFactory.setFeeBps` (≤ 100 bps) | Timelock | liberada | 48 h | D17, D69 |
 | `EscrowFactory.setDeliveryAssetAllowed` | Timelock | liberada | 48 h | D47 |
+| `EscrowFactory.createGroup`, `setActiveGroup` | Timelock | liberada | 48 h | D122 |
+| `EscrowFactory.setSettlementHold` (1 a 30 dias) | Timelock | liberada | 48 h | D133 |
 | `Escrow.reassignArbiter` | Timelock | liberada | 48 h | D71 |
 | `AccessManager.grantRole` (papéis operacionais) | Safe (`ROLE_ADMIN_SAFE`) | — | 48 h de `grantDelay`: o papel só vale depois | D41, D101 |
 | `AccessManager.grantRole` (`ADMIN_ROLE`, `PAUSER`, `GUARDIAN`, `ROLE_ADMIN_SAFE`) | Timelock (admin) | — | 48 h do timelock | D41 |
 | `AccessManager.revokeRole` (papéis operacionais) | Safe (`ROLE_ADMIN_SAFE`) | — | **zero** | D41, D101 |
 | `AccessManager.cancel` (operação agendada) | `GUARDIAN` (Safe) | — | zero | D41 |
-| `UpgradeableBeacon.upgradeTo` | Timelock (dono) | — | 48 h | D20 |
+| `UpgradeableBeacon.upgradeTo` (um beacon por grupo) | Timelock (dono) | — | 48 h | D20, D122 |
 | `upgradeToAndCall` (UUPS: factory, NFT, BRL, registry, anchor) | Timelock via `_authorizeUpgrade` | — | 48 h | D21, D73, D82 |
 
 ## Regras transversais
 
 - O papel de emergência (`PAUSER`, revogação pelo Safe) **nunca** move fundos nem muda regras: só para e revoga.
+- O `PAYMENT_REVERSER` é o único papel da plataforma que encerra uma negociação contra a vontade das partes. Por isso
+  ele não age na pausa, não toca negociação liquidada e só devolve à conta de origem do Pix (D135).
 - Nenhuma rota herdada contorna o timelock: `transferOwnership` do Beacon, `upgradeToAndCall` e a administração do
   `AccessManager` pertencem ao Timelock.
 - Funções com papel no `Escrow` revertem se `hasRole` devolver atraso de execução diferente de zero

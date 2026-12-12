@@ -15,10 +15,13 @@
 
 | Campo | Tipo | Unidade | Inicial | Escrito por | Lido por | Sensibilidade |
 | --- | --- | --- | --- | --- | --- | --- |
-| `beacon` | `address` | — | `initialize` | `initialize` | `createEscrow`, `predictEscrowAddress` | público |
+| `beaconOf` | `mapping(uint32 => address)` | — | grupo 1 no `initialize` | `initialize`, `createGroup` | `createEscrow`, `predictEscrowAddress`, `setActiveGroup` | público |
+| `groupCount` | `uint32` | — | 1 | `initialize`, `createGroup` | `createGroup` | público |
+| `activeGroupId` | `uint32` | — | 1 | `initialize`, `setActiveGroup` | `createEscrow` (D122) | público |
 | `feeBps` | `uint16` | bps | 100 (D65) | `initialize`, `setFeeBps` | `createEscrow` (snapshot, D64) | público |
+| `settlementHold` | `uint32` | segundos | 5 dias (D133) | `initialize`, `setSettlementHold` | `createEscrow` (snapshot) | público |
 | `deliveryAssets` | `mapping(address => AssetStandard)` | — | vazio | `setDeliveryAssetAllowed` | `createEscrow` | público |
-| `isEscrow` | `mapping(address => bool)` | — | vazio | `createEscrow` | `isEscrow` (NFT, BRL, indexer) | público |
+| `groupOf` | `mapping(address => uint32)` | — | vazio (0 = não é escrow) | `createEscrow` | `isEscrow` (NFT, BRL, indexer), `groupOf` | público |
 | `voucherStatus` | `mapping(bytes32 => VoucherStatus)` (`Unused`, `Used`, `Revoked`) | — | `Unused` | `createEscrow`, `revokeVoucher` | `createEscrow`, `voucherStatus` | público |
 | `paused` (via `PausableUpgradeable`) | `bool` | — | `false` | `pause`, `unpause` | todos os contratos (D68) | público |
 | `pausedAt` | `uint64` | segundos | 0 | `pause` | `totalPausedDuration()` | público |
@@ -26,8 +29,13 @@
 
 `totalPausedDuration()` (view, proposta) = `accumulatedPause` + (`paused ? now - pausedAt : 0`).
 
-Endereços fixos (`receivableNft`, `identityRegistry`, `brlToken`) são **imutáveis na implementação** da factory
-(PROP-22): leitura sem SLOAD, e trocá-los só é possível por upgrade com timelock.
+Endereços fixos (`receivableNft`, `identityRegistry`, `brlToken`, `timelock`) são **imutáveis na implementação** da
+factory (PROP-22): leitura sem SLOAD, e trocá-los só é possível por upgrade com timelock. O `timelock` imutável é o
+dono de todo beacon criado pela factory (PROP-36).
+
+Nada foi implantado ainda, então `beacon` e `isEscrow` (da versão anterior do LLD) são substituídos por `beaconOf`,
+`groupCount`, `activeGroupId` e `groupOf` **sem migração**. Depois do primeiro deploy, valem as regras de upgrade
+acima.
 
 ## Escrow: `smartescrow.storage.Escrow` (uma instância por negociação)
 
@@ -41,6 +49,8 @@ Endereços fixos (`receivableNft`, `identityRegistry`, `brlToken`) são **imutá
 | `delivery` | `Counterpart` | token ou tokenId | voucher | `initialize`, `depositDelivery`, `attest` | `settle`, `refund` | público |
 | `deadline` | `uint64` | segundos (timestamp) | voucher | `initialize` | guardas de tempo (PROP-06) | público |
 | `feeBps` | `uint16` | bps | factory (snapshot, D64) | `initialize` | `settle` | público |
+| `settlementHold` | `uint32` | segundos | factory (snapshot, D133) | `initialize` | `settle`, `resolveDispute`, `isReceivableTransferLocked` | público |
+| `paymentFundedAt` | `uint64` | segundos (timestamp) | 0 | `fundPayment` | `settle`, `resolveDispute`, `settlementReleaseAt()` | público |
 | `state` | `State` | — | `Active` | todas as transições | todas as guardas | público |
 | `heldNetAmount` | `uint256` | BRL, 6 casas | 0 | `settle` (retenção) | `releaseHeldPayment` | público |
 | `disputeOpenedAt` | `uint64` | segundos | 0 | `openDispute` | `resolveDispute`, `refund` | público |
@@ -51,6 +61,12 @@ Endereços fixos (`receivableNft`, `identityRegistry`, `brlToken`) são **imutá
 
 `arbitrationEndsAt()` (view, proposta) = `disputeOpenedAt + ARBITRATION_PERIOD + (factory.totalPausedDuration() -
 pauseAtDisputeOpen)`: o prazo de 24 dias anda só enquanto o sistema não está pausado.
+
+`settlementReleaseAt()` (view, proposta) = `paymentFundedAt == 0 ? 0 : paymentFundedAt + settlementHold`. Ao
+contrário da arbitragem, a carência **não** desconta a pausa (PROP-32).
+
+`reversalCommitment` não é gravado: vai só no evento `PaymentReversed` (a trilha fica no log, como os outros
+compromissos de motivo).
 
 Endereços fixos imutáveis na implementação do `Escrow` (PROP-22): `FACTORY`, `ACCESS_MANAGER`, `BRL_TOKEN`,
 `RECEIVABLE_NFT`, `IDENTITY_REGISTRY`, `TIMELOCK`. Como ficam no bytecode da implementação, valem para todos os

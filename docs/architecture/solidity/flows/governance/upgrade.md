@@ -10,7 +10,7 @@
 
 | Alvo | Mecanismo | Quem autoriza on-chain | Alcance |
 | --- | --- | --- | --- |
-| `Escrow` (implementação do Beacon) | `UpgradeableBeacon.upgradeTo(novaImpl)` | `owner` do Beacon = Timelock (D20) | **todas** as negociações, abertas inclusive |
+| `Escrow` (implementação do Beacon de um grupo) | `beaconOf(groupId).upgradeTo(novaImpl)` | `owner` de cada Beacon = Timelock (D20, PROP-36) | as negociações **daquele grupo**, abertas inclusive; os outros grupos não mudam (D122) |
 | `EscrowFactory`, `ReceivableNFT`, `BrlToken`, `IdentityRegistry`, `AuditAnchor` | `upgradeToAndCall(novaImpl, dados)` no próprio proxy (UUPS) | `_authorizeUpgrade` com `restricted`: Timelock com `ADMIN_ROLE` | só o contrato atualizado |
 
 Nos dois casos a chamada parte do Timelock, numa operação que o Safe (2 de 3) agendou, que ficou pública por 48 h e
@@ -42,7 +42,7 @@ continuam funcionando.
 | Risco | Controle |
 | --- | --- |
 | Dois de três signatários comprometidos agendam um upgrade malicioso (T30) | 48 h públicas; alerta no SOC; o terceiro signatário e as partes têm tempo de reagir (reembolso de negociações com prazo vencido) |
-| Upgrade do Beacon com bug afeta todas as negociações abertas | testes e invariantes na versão nova; checagem de layout; possibilidade de reverter com outro upgrade (também 48 h) |
+| Upgrade do Beacon com bug afeta as negociações abertas do grupo | testes e invariantes na versão nova; checagem de layout; o defeito fica restrito ao grupo (D122); reverter com outro upgrade (também 48 h). Alternativa sem tocar nas abertas: criar um grupo novo e torná-lo ativo (`governance/escrow-groups`) |
 | Implementação nova inicializável por terceiros | `_disableInitializers()` no constructor; teste obrigatório |
 | Dependência maliciosa na versão nova (T34) | SBOM e SCA (D30) na build que gera a implementação |
 

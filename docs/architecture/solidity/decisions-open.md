@@ -112,6 +112,23 @@ Resolvidos em 2026-12-12: OPEN-30 (**D101**); PROP-26, PROP-28 e PROP-29 (**D102
 | OPEN-25 | OPEN | Ordem de deploy: a implementação do `Escrow` precisa do endereço da factory, a factory precisa do Beacon e o Beacon precisa da implementação | resolver no fluxo de deploy: endereço previsto da factory, ou Beacon configurado uma única vez depois |
 | OPEN-26 | OPEN | Pausa × prazo de arbitragem: durante a pausa, o árbitro não decide, mas os 24 dias continuam correndo | uma pausa longa leva disputas ao reembolso por prazo vencido; alternativa: descontar o tempo pausado do prazo |
 
+## PROPOSED: detalhamento da P27 (carência e MED) e da P28 (beacon por grupo), em 2026-12-12
+
+Decididos pelo usuário: carência on-chain fotografada na criação, 5 dias no laboratório (**D133**); reversão restrita
+de negociação não liquidada, com maker-checker e Pix de volta à conta de origem (**D135**); beacon por grupo já no
+MVP (**D122**). O detalhe abaixo foi **aprovado em 2026-12-12 (D136)**; a P33 foi resolvida pela **D137**.
+
+| ID | Regra proposta | Motivo |
+| --- | --- | --- |
+| PROP-31 | A carência também vale no `resolveDispute(DeliveryFulfilled)` (`SettlementHoldActive`) | a decisão pela entrega liquida pelo mesmo caminho do `settle`; sem a checagem, abrir uma disputa seria um atalho para liquidar antes do fim da carência |
+| PROP-32 | Carência em tempo real, **sem** descontar pausa; limites de 1 a 30 dias no `setSettlementHold` | o MED corre no relógio do mundo, não no do contrato; o mínimo impede zerar a proteção e o máximo impede travar o vendedor indefinidamente |
+| PROP-33 | O `groupId` vai **assinado no voucher** e precisa ser o grupo ativo na criação | o endereço CREATE2 depende do beacon do grupo, e a API calcula o endereço antes da criação (D25); trocar o grupo ativo invalida os vouchers antigos, que são reemitidos (D61) |
+| PROP-34 | `reversePayment` **bloqueada** durante a pausa | a pausa é o modo de incidente: nenhum papel privilegiado move negociação enquanto a causa não é conhecida. O MED tem prazo de dias, e a pausa é de horas |
+| PROP-35 | O signer só assina a reversão se o `pixId` da ordem do banco for o **mesmo** da prova de conciliação que financiou aquele escrow (`used_conciliation_proofs`, D131) | uma ordem real sobre outro Pix não serve para cancelar uma negociação qualquer |
+| PROP-36 | Os beacons dos grupos são criados **pela própria factory**, com dono = `TIMELOCK` imutável; o `createGroup` exige que a implementação declare `FACTORY() == address(this)` | nenhum beacon com dono errado e nenhuma implementação de outra factory entra num grupo; não existe função para registrar um beacon de fora |
+| PROP-37 | A implementação do `Escrow` expõe `VERSION()` (constante); upgrade de um grupo segue o fluxo `governance/upgrade`, por grupo | versão rastreável on-chain sem estado extra na factory |
+| PROP-38 | O NFT do recebível fica **travado durante a carência**, além de em `Disputed` e na janela de 3 dias (D60) | quem compra o recebível nesse período compra o risco de reversão por MED; travar evita vender um recebível que ainda pode desaparecer |
+
 | ID | Regra proposta | Motivo |
 | --- | --- | --- |
 | PROP-19 | **Sem endereço de tesouraria on-chain.** Com o pagamento sempre em BRL (D85), a taxa é queimada junto e lançada pelo banco fora da chain (D77); nenhum token sai do escrow para a tesouraria | menos um parâmetro de governança e menos uma transferência; a D17 passa a valer fora da chain |

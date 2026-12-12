@@ -24,7 +24,9 @@ flowchart TD
     subgraph Decisao_pela_entrega
         C05 -->|Sim| C06{"payment.fulfilled?"}
         C06 -->|Nao| R05["REVERT: PaymentNotFunded() (D92)"]
-        C06 -->|Sim| C07{"delivery.kind == OnChain?"}
+        C06 -->|Sim| C09{"block.timestamp >= paymentFundedAt + settlementHold?"}
+        C09 -->|Nao| R07["REVERT: SettlementHoldActive(releaseAt) - a disputa nao encurta a carencia"]
+        C09 -->|Sim| C07{"delivery.kind == OnChain?"}
         C07 -->|Sim| C08{"delivery.fulfilled?"}
         C08 -->|Nao| R06["REVERT: DeliveryNotDeposited() - nao ha ativo para entregar"]
         C08 -->|Sim| V01
@@ -47,6 +49,7 @@ flowchart TD
     R04 --> F
     R05 --> F
     R06 --> F
+    R07 --> F
 
     classDef check fill:#fef3c7,stroke:#b45309,color:#111827
     classDef effect fill:#ede9fe,stroke:#7c3aed,color:#111827
@@ -54,9 +57,9 @@ flowchart TD
     classDef event fill:#dcfce7,stroke:#15803d,color:#111827
     classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
     classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
-    class C00,C01,C02,C03,C04,C05,C06,C07,C08 check
+    class C00,C01,C02,C03,C04,C05,C06,C07,C08,C09 check
     class E01,I03,I04 effect
     class I00,I01,I02 ext
     class V01,V02,Z1,Z2 event
-    class R00,R01,R02,R03,R04,R05,R06,F fail
+    class R00,R01,R02,R03,R04,R05,R06,R07,F fail
     class M01 mod

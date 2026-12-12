@@ -1,6 +1,7 @@
 # 0016: Integridade financeira do BRL: carência contra MED, prova de conciliação com domínio, lastro diário e fencing
 
-- Status: aceito (P27 em aberto)
+- Status: aceito; P27 fechada em 2026-12-12: carência on-chain de 5 dias fotografada na criação (D133) e reversão
+  restrita de negociação não liquidada pelo MED (D135)
 - Data: 2026-12-12
 - Decisores: Renan Correa
 - Requisitos/drivers: D113–D117; revisão externa de 2026-12-12; ameaças T39, T40, T43, T50, T51; invariantes I-O13,

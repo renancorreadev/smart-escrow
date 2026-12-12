@@ -24,7 +24,9 @@ flowchart TD
         C05 -->|Nao| R06["REVERT: InvalidAmount(v.paymentAmount)"]
         C05 -->|Sim| C06{"v.deadline > v.voucherDeadline?"}
         C06 -->|Nao| R07["REVERT: InvalidDeadline(v.deadline)"]
-        C06 -->|Sim| C07{"v.deliveryKind == OnChain?"}
+        C06 -->|Sim| C16{"v.groupId == activeGroupId? (D122)"}
+        C16 -->|Nao| R18["REVERT: GroupNotActive(v.groupId, activeGroupId) - reemitir o voucher (D61)"]
+        C16 -->|Sim| C07{"v.deliveryKind == OnChain?"}
         C07 -->|Sim| C08{"deliveryAssets[v.deliveryAsset] == v.deliveryStandard e standard in ERC20, ERC721?"}
         C08 -->|Nao| R08["REVERT: DeliveryAssetNotAllowed(v.deliveryAsset)"]
         C08 -->|Sim| C09{"standard == ERC721 ou v.deliveryAmountOrId > 0?"}
@@ -54,20 +56,21 @@ flowchart TD
 
     subgraph Effects
         C14 -->|Sim| E01["WRITE: voucherStatus[v.escrowId] Unused → Used"]
-        E01 --> S05["READ: feeSnapshot = feeBps (D64)"]
+        E01 --> S05["READ: feeSnapshot = feeBps (D64); holdSnapshot = settlementHold (D133)"]
+        S05 --> S06["READ: groupBeacon = beaconOf[v.groupId]"]
     end
 
     subgraph Interactions
-        S05 --> I05[/"EXTERNAL: escrow = new BeaconProxy{salt: v.escrowId}(beacon, '')"/]
+        S06 --> I05[/"EXTERNAL: escrow = new BeaconProxy{salt: v.escrowId}(groupBeacon, '')"/]
         I05 -->|falha| R15["REVERT: erro do CREATE2 - endereco ja ocupado"]
-        I05 -->|ok| C15{"escrow == predictEscrowAddress(v.escrowId)?"}
+        I05 -->|ok| C15{"escrow == predictEscrowAddress(v.escrowId, v.groupId)?"}
         C15 -->|Nao| R16["REVERT: Panic - assert de endereco (nao deve acontecer)"]
-        C15 -->|Sim| E02["WRITE: isEscrow[escrow] false → true - antes do initialize, porque o NFT confere isEscrow"]
-        E02 --> I06[["INTERNAL/EXTERNAL: Escrow(escrow).initialize(v, feeSnapshot) - ver flows/escrow/initialize"]]
+        C15 -->|Sim| E02["WRITE: groupOf[escrow] 0 → v.groupId - antes do initialize, porque o NFT confere isEscrow"]
+        E02 --> I06[["INTERNAL/EXTERNAL: Escrow(escrow).initialize(v, feeSnapshot, holdSnapshot) - ver flows/escrow/initialize"]]
         I06 -->|falha| R17["REVERT: erro propagado do initialize ou do mint do NFT"]
     end
 
-    I06 -->|ok| V01["EMIT: EscrowCreated(v.escrowId, escrow, v.buyer, v.seller, v.arbiter, v.termsCommitment, feeSnapshot, v.deadline)"]
+    I06 -->|ok| V01["EMIT: EscrowCreated(v.escrowId, escrow, v.buyer, v.seller, v.arbiter, v.termsCommitment, feeSnapshot, v.deadline, v.groupId, holdSnapshot)"]
     V01 --> Z(["Sucesso: retorna escrow"])
     R00 --> F(["Revert: nada persiste"])
     R01 --> F
@@ -87,6 +90,7 @@ flowchart TD
     R15 --> F
     R16 --> F
     R17 --> F
+    R18 --> F
 
     classDef check fill:#fef3c7,stroke:#b45309,color:#111827
     classDef read fill:#dbeafe,stroke:#2563eb,color:#111827
@@ -95,10 +99,10 @@ flowchart TD
     classDef event fill:#dcfce7,stroke:#15803d,color:#111827
     classDef fail fill:#fee2e2,stroke:#b91c1c,color:#111827
     classDef mod fill:#f3f4f6,stroke:#4b5563,color:#111827
-    class C00,C01,C02,C03,C04,C05,C06,C07,C08,C09,C10,C11,C12,C13,C14,C15 check
-    class S01,S02,S03,S04,S05 read
+    class C00,C01,C02,C03,C04,C05,C06,C07,C08,C09,C10,C11,C12,C13,C14,C15,C16 check
+    class S01,S02,S03,S04,S05,S06 read
     class E01,E02 effect
     class I01,I02,I03,I04,I05,I06 ext
     class V01,Z event
-    class R00,R01,R02,R03,R04,R05,R06,R07,R08,R09,R10,R11,R12,R13,R14,R15,R16,R17,F fail
+    class R00,R01,R02,R03,R04,R05,R06,R07,R08,R09,R10,R11,R12,R13,R14,R15,R16,R17,R18,F fail
     class M01,M02 mod

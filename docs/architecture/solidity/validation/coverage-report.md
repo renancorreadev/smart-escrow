@@ -8,7 +8,10 @@
 
 | Contrato | Função | Fluxo | Especificação | Status | Testes previstos | Pendências |
 | --- | --- | --- | --- | --- | --- | --- |
-| (topologia) | deploy + `DeploymentBootstrap` | `flows/deploy/deploy.mmd` | `deploy.md` | PROPOSED | 6 | OPEN-01, D103 (janela do `minSetback`) |
+| (topologia) | deploy + `DeploymentBootstrap` | `flows/deploy/deploy.mmd` | `deploy.md` | PROPOSED | 7 | OPEN-01; confirmar o `minSetback` (D118) |
+| EscrowFactory | `createGroup`, `setActiveGroup` | `governance/escrow-groups.mmd` | `escrow-groups.md` | PROPOSED | 8 + I-C19 | — |
+| EscrowFactory | `setSettlementHold` | `governance/set-settlement-hold.mmd` | `escrow-groups.md` | PROPOSED | 3 | — |
+| Escrow | `reversePayment` | `escrow/reverse-payment.mmd` | `reverse-payment.md` | PROPOSED | 7 + I-C18 | P34 (simulador e signer) |
 | EscrowFactory | `createEscrow` | `escrow-factory/create-escrow.mmd` | `create-escrow.md` | PROPOSED | 18 reverts + sucesso + fuzz | OPEN-21 (gás P-256) |
 | EscrowFactory | `revokeVoucher` | `escrow-factory/revoke-voucher.mmd` | `revoke-voucher.md` | PROPOSED | 5 | — |
 | EscrowFactory | `pause`, `unpause` | `governance/pause.mmd`, `unpause.mmd` | `pause-unpause.md` | PROPOSED | 5 | — |
@@ -18,10 +21,10 @@
 | Escrow | `fundPayment` | `escrow/fund-payment.mmd` | `fund-payment.md` | PROPOSED | 9 reverts + invariantes | — |
 | Escrow | `depositDelivery` | `escrow/deposit-delivery.mmd` | `deposit-delivery.md` | PROPOSED | 10 reverts + fuzz | — |
 | Escrow | `attest` | `escrow/attest.mmd` | `attest.md` | PROPOSED | 9 reverts + fuzz | — |
-| Escrow | `settle` | `escrow/settle.mmd` | `settle.md` | PROPOSED | 2 caminhos × 3 tipos de entrega + fuzz | — |
+| Escrow | `settle` | `escrow/settle.mmd` | `settle.md` | PROPOSED | 2 caminhos × 3 tipos de entrega + fuzz + 3 de carência | — |
 | Escrow | `releaseHeldPayment` | `escrow/release-held-payment.mmd` | `release-held-payment.md` | PROPOSED | 5 | P14 (prazo de regularização, compliance) |
 | Escrow | `openDispute` | `escrow/open-dispute.mmd` | `open-dispute.md` | PROPOSED | 5 | — |
-| Escrow | `resolveDispute` | `escrow/resolve-dispute.mmd` | `resolve-dispute.md` | PROPOSED | 7 reverts + 2 desfechos | — |
+| Escrow | `resolveDispute` | `escrow/resolve-dispute.mmd` | `resolve-dispute.md` | PROPOSED | 8 reverts + 2 desfechos | — |
 | Escrow | `reassignArbiter` | `escrow/reassign-arbiter.mmd` | `reassign-arbiter.md` | PROPOSED | 5 | — |
 | Escrow | `refund` | `escrow/refund.mmd` | `refund.md` | PROPOSED | 10 | — |
 | Escrow | `withdrawReturnedDelivery` | `escrow/withdraw-returned-delivery.mmd` | `withdraw-returned-delivery.md` | PROPOSED | 6 | — |
@@ -43,7 +46,7 @@
 
 | Ferramenta | Comando | Resultado | Observação |
 | --- | --- | --- | --- |
-| Parser Mermaid (`docs/architecture/tooling`) | `npm --prefix docs/architecture/tooling run check` (no sandbox) | **PASS**: 39 PASS, 0 FAIL, 1 NOT RUN | os 24 fluxos de função, o mapa de dependências e o grafo de chamadas estão entre os PASS; o NOT RUN é o DSL do C4, validado à parte |
+| Parser Mermaid (`docs/architecture/tooling`) | `npm --prefix docs/architecture/tooling run check` (no sandbox) | **PASS** até 2026-12-12 (39 PASS); **NOT RUN** depois da P27 e da P28 | os 3 fluxos novos (`reverse-payment`, `escrow-groups`, `set-settlement-hold`) e as edições em `settle`, `fund-payment`, `resolve-dispute`, `create-escrow`, `initialize`, `deploy`, `upgrade` e no diagrama de estados ainda não passaram pelo parser: os comandos foram bloqueados na sessão |
 | Structurizr CLI | — | **NOT RUN** nesta etapa | o modelo C4 não mudou durante o LLD |
 | Compilação, testes, Slither | — | **NOT RUN** | não há código: esta etapa é só de design |
 
@@ -57,7 +60,8 @@ PASS do Mermaid só prova que o diagrama é válido. **Não** prova correção d
 | OPEN-21 | Precompile P-256 no Anvil e no Besu nas versões escolhidas | etapa de configuração, com teste |
 | — | Versão do `EntryPoint` compatível com o módulo ERC-4337 do Safe e com o bundler do laboratório; versões dos módulos do Safe e relatórios de auditoria | etapa de configuração |
 | — | `maxCostPerOp` do paymaster e validade da assinatura de patrocínio | depois de medir o gás real |
-| D103 | Confirmar o `minSetback` do `AccessManager` na versão fixada | etapa de configuração, com teste |
+| D118 | Confirmar o `minSetback` do `AccessManager` na versão fixada (a factory nasce pausada de qualquer forma) | etapa de configuração, com teste |
+| D137 | Texto do aceite dos termos sobre envio antes da carência | revisão jurídica antes de produção |
 | P14 | Prazo e rito de regularização de KYC em `PaymentHeld` | compliance |
 | P24 | Retenção de dados por coleção | compliance |
 
@@ -73,10 +77,11 @@ segurança. Cada passo só termina com testes, invariantes e Slither verdes.
 3. **`IdentityRegistry`** e **`AuditAnchor`**: menores, sem dependência de outros contratos nossos além da pausa.
 4. **`BrlToken`**: a trava de circulação no `_update` e o teste de que nenhuma rota circula.
 5. **`ReceivableNFT`**: as três rotas de transferência, KYC e trava (com um `Escrow` de teste).
-6. **`Escrow`**: na ordem `initialize` → `fundPayment` → `depositDelivery` → `attest` → `settle` →
-   `releaseHeldPayment` → `openDispute` → `resolveDispute` → `reassignArbiter` → `refund` →
+6. **`Escrow`**: na ordem `initialize` → `fundPayment` → `depositDelivery` → `attest` → `settle` (com carência) →
+   `releaseHeldPayment` → `openDispute` → `resolveDispute` → `reassignArbiter` → `refund` → `reversePayment` →
    `withdrawReturnedDelivery`, com a suíte de invariantes crescendo a cada função.
-7. **`EscrowFactory`**: voucher EIP-712, aceite ERC-1271, CREATE2, pausa com relógio acumulado, taxa e allowlist.
+7. **`EscrowFactory`**: voucher EIP-712 com `groupId`, aceite ERC-1271, grupos e CREATE2 por grupo, pausa com
+   relógio acumulado, taxa, carência e allowlist.
 8. **`DeploymentBootstrap`** e o script de deploy: endereços previstos, verificações finais, teste no Anvil.
 9. **Governança de ponta a ponta no Anvil**: Safe → Timelock → upgrade do Beacon e de um UUPS; pausa e despausa;
    `grantDelay`.

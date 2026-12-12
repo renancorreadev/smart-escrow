@@ -2,8 +2,8 @@
 
 - ID: SC-ESCROWFACTORY-CREATEESCROW
 - Status: PROPOSED
-- Referências: D24, D25, D43, D46, D47, D52, D56, D61, D63, D64, D66, D68, D72, D74, D84, D90, D92; ADR 0001,
-  ADR 0002; T23, T24, T25; I-C9
+- Referências: D24, D25, D43, D46, D47, D52, D56, D61, D63, D64, D66, D68, D72, D74, D84, D90, D92, D122, D133;
+  ADR 0001, ADR 0002, ADR 0018; T23, T24, T25, T52; I-C9
 - Diagrama: `create-escrow.mmd`
 - Responsabilidade: criar uma negociação a partir de um voucher aprovado pela plataforma e aceito pelo vendedor,
   num endereço determinístico, com inicialização atômica.
@@ -23,6 +23,7 @@
 | `v.paymentAmount` | `uint256` | BRL com 6 casas; > 0 e múltiplo de `CENT` (D90) |
 | `v.deliveryKind`, `v.deliveryStandard`, `v.deliveryAsset`, `v.deliveryAmountOrId` | — | on-chain: ativo da allowlist (D47, D63); off-chain: `None`, endereço zero, valor declarado em BRL |
 | `v.deadline`, `v.voucherDeadline` | `uint64` | segundos; `deadline > voucherDeadline` |
+| `v.groupId` | `uint32` | grupo de implementação em que a negociação nasce; precisa ser o grupo ativo (D122, PROP-33) |
 | `approverSig` | `bytes` | ECDSA do `TERMS_APPROVER` (chave do HSM, secp256k1) |
 | `sellerSig` | `bytes` | assinatura da smart account do vendedor (ERC-1271, passkey P-256 por dentro) |
 
@@ -37,6 +38,7 @@
 | C04 | partes não nulas, distintas, árbitro fora das partes | `InvalidParties()` |
 | C05 | `paymentAmount > 0` e múltiplo de `CENT` | `InvalidAmount` |
 | C06 | `deadline > voucherDeadline` | `InvalidDeadline` |
+| C16 | `v.groupId == activeGroupId` | `GroupNotActive(groupId, activeGroupId)` |
 | C07–C10 | entrega on-chain: ativo e padrão na allowlist, valor > 0 se ERC-20; entrega off-chain: `None`, endereço zero, valor > 0 e múltiplo de `CENT` | `DeliveryAssetNotAllowed` ou `InvalidAmount` |
 | C11 | assinatura do voucher recupera um `TERMS_APPROVER` com atraso zero | `InvalidApproverSignature()` |
 | C12 | aceite do vendedor válido por ERC-1271 sobre `SellerAcceptance(escrowId, termsCommitment)` | `InvalidSellerSignature()` |
@@ -48,17 +50,18 @@
 | Nó | Ação |
 | --- | --- |
 | E01 | `voucherStatus[escrowId] = Used` **antes** de qualquer criação: uma reentrada pela `isValidSignature` já encontraria o voucher usado, e o `nonReentrant` bloqueia de qualquer forma |
-| S05 | `feeSnapshot = feeBps` (D64) |
-| I05 | `new BeaconProxy{salt: escrowId}(beacon, "")`: sem dados de inicialização, o hash do código é constante e o endereço é calculável fora da chain (D25) |
-| C15 | confere o endereço criado contra `predictEscrowAddress` (assert de sanidade) |
-| E02 | `isEscrow[escrow] = true` **antes** do `initialize`: o `ReceivableNFT.mint` confere `factory.isEscrow(msg.sender)` |
-| I06 | `Escrow(escrow).initialize(v, feeSnapshot)`: grava a negociação e faz o mint do NFT ao vendedor (`flows/escrow/initialize`) |
-| V01 | `EscrowCreated(escrowId, escrow, buyer, seller, arbiter, termsCommitment, feeSnapshot, deadline)`, emitido pelo proxy da factory |
+| S05 | `feeSnapshot = feeBps` (D64) e `holdSnapshot = settlementHold` (D133): os dois valem para a negociação inteira, mesmo que a governança mude depois |
+| S06 | `groupBeacon = beaconOf[v.groupId]` (D122) |
+| I05 | `new BeaconProxy{salt: escrowId}(groupBeacon, "")`: sem dados de inicialização, o hash do código depende só do beacon do grupo, e o endereço é calculável fora da chain com `(escrowId, groupId)` (D25) |
+| C15 | confere o endereço criado contra `predictEscrowAddress(escrowId, groupId)` (assert de sanidade) |
+| E02 | `groupOf[escrow] = groupId` **antes** do `initialize`: o `ReceivableNFT.mint` confere `factory.isEscrow(msg.sender)`, que é `groupOf[account] != 0` |
+| I06 | `Escrow(escrow).initialize(v, feeSnapshot, holdSnapshot)`: grava a negociação e faz o mint do NFT ao vendedor (`flows/escrow/initialize`) |
+| V01 | `EscrowCreated(escrowId, escrow, buyer, seller, arbiter, termsCommitment, feeSnapshot, deadline, groupId, holdSnapshot)`, emitido pelo proxy da factory. O indexer recalcula o CREATE2 com o beacon do `groupId` do evento |
 
 ## Pós-condições e invariantes
 
-- Existe um contrato em `CREATE2(factory, escrowId)`, registrado em `isEscrow`, em `Active`, com o NFT do
-  recebível na smart account do vendedor.
+- Existe um contrato em `CREATE2(factory, escrowId, beacon do grupo)`, registrado em `groupOf`, em `Active`, com o
+  NFT do recebível na smart account do vendedor, preso para sempre ao grupo em que nasceu (D122).
 - O voucher não pode ser usado de novo (I-C9). Qualquer revert desfaz tudo, inclusive o `Used`.
 
 ## Cenários de ataque e falha
@@ -73,6 +76,8 @@
 | Smart account do vendedor reentra pela `isValidSignature` | chamada via `staticcall` (não muda estado), `nonReentrant` e voucher já marcado |
 | Endereço CREATE2 já ocupado | revert do CREATE2 (R15): o mesmo `escrowId` não cria duas negociações |
 | `TERMS_APPROVER` revogado em emergência (D41) | vouchers assinados por ele deixam de valer na hora (C11 consulta `hasRole` no momento da criação) |
+| Governança troca o grupo ativo com vouchers emitidos | `GroupNotActive`: o voucher antigo não cria negociação num grupo que não está mais ativo; a API reemite (D61) |
+| Voucher com `groupId` de um grupo com defeito conhecido | o grupo não é o ativo, então não cria; o comprador nunca escolhe o grupo, porque ele está assinado no voucher |
 
 ## Testes
 
@@ -106,3 +111,6 @@
 | I05 | `BeaconProxy` por CREATE2 sem dados de init | D25 | APPROVED |
 | S05 | taxa fotografada | D64 | APPROVED |
 | E02 | registro antes do `initialize` | D95 | APPROVED |
+| C16, S06 | beacon por grupo; negociação presa ao grupo | D122 | APPROVED |
+| C16 | `groupId` assinado no voucher e igual ao grupo ativo | D136 (PROP-33) | APPROVED |
+| S05 | carência fotografada na criação | D133 | APPROVED |

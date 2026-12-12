@@ -23,7 +23,10 @@
 **Interação com a pausa:** durante a pausa, o relógio da arbitragem para (D94). Na prática, só negociações em
 `Active` com o prazo vencido são reembolsáveis durante uma pausa; as disputas voltam a contar quando a pausa acaba.
 
-## Subfluxo `_refund(reason)` (também usado por `resolveDispute(Refund)`)
+## Subfluxo `_refund(reason)` (também usado por `resolveDispute(Refund)` e por `reversePayment`)
+
+Motivos (`RefundReason`): `DeadlinePassed`, `ArbiterDecision`, `ArbitrationExpired` e `PaymentReversed` (MED, D135).
+Em todos eles, o Pix de volta vai à **conta de origem** do Pix de entrada (D135).
 
 | Nó | Ação |
 | --- | --- |
